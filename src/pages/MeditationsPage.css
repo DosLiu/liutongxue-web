@@ -1829,7 +1829,9 @@
   left: var(--x);
   top: var(--y);
   opacity: var(--base-op, 1);
-  transform: translate3d(-50%, -50%, 0) rotate(var(--rot, 0deg)) scale(1);
+  transform: translate3d(-50%, -50%, 0) rotate(var(--rot, 0deg));
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   white-space: nowrap;
   line-height: 1.35;
   will-change: transform, opacity;
@@ -1839,11 +1841,11 @@
 @keyframes medQuoteEnter {
   0% {
     opacity: 0;
-    transform: translate3d(-50%, calc(-50% + 10px), 0) rotate(var(--rot, 0deg)) scale(0.975);
+    transform: translate3d(-50%, calc(-50% + 10px), 0) rotate(var(--rot, 0deg));
   }
   100% {
     opacity: var(--base-op, 1);
-    transform: translate3d(-50%, -50%, 0) rotate(var(--rot, 0deg)) scale(1);
+    transform: translate3d(-50%, -50%, 0) rotate(var(--rot, 0deg));
   }
 }
 
@@ -2020,11 +2022,10 @@
   .med-iq {
     left: var(--x, 50%);
     white-space: normal;
-    width: max-content;
-    max-width: 84vw;
+    width: 84vw;
+    max-width: 340px;
     text-align: center;
     line-height: 1.44;
-    text-wrap: balance;
   }
 
   .med-iq__src {
@@ -2034,22 +2035,21 @@
 
   .med-iq--hero-blue {
     font-size: 16.5px;
-    max-width: 86vw;
+    width: 86vw;
+    max-width: 356px;
+    text-shadow: none;
   }
 
   .med-iq--subhero {
     font-size: 14px;
-    max-width: 84vw;
   }
 
   .med-iq--mid {
     font-size: 12.5px;
-    max-width: 84vw;
   }
 
   .med-iq--fine {
     font-size: 11px;
-    max-width: 80vw;
   }
 
   .med-iq.is-mobile-hide {
