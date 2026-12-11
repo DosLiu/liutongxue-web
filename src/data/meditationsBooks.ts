@@ -1104,62 +1104,64 @@ export type MeditationIntroQuote = {
   y: number;
   rot: number;
   op: number;
+  mobileX?: number;
+  mobileY?: number;
   mobileHide?: boolean;
 };
 
-/** 11 行紧密错位拼贴（36 句 1 对 1 完整覆盖全桌 36 本书，零重叠，且每句就近排布在对应书本所在象限，归位路径短直清晰、互不穿插） */
+/** 11 行紧密错位拼贴（36 句 1 对 1 完整覆盖全桌 36 本书，零重叠；移动端精选 7 句按竖屏居中排布，零裁切零重叠） */
 export const MEDITATION_INTRO_QUOTES: readonly MeditationIntroQuote[] = [
   // Row 1 (y=6%) · 顶部边缘书目（反脆弱 / 心流 / 人类简史 / 深度工作）
   { bookId: 'antifragile', text: '风会熄灭蜡烛，却使火越烧越旺。', src: '反脆弱', tier: 'fine', x: 13, y: 6, rot: -1.6, op: 0.62, mobileHide: true },
-  { bookId: 'flow', text: '挑战与能力匹配，即入心流。', src: '心流', tier: 'fine', x: 38, y: 6.5, rot: 1.2, op: 0.6 },
+  { bookId: 'flow', text: '挑战与能力匹配，即入心流。', src: '心流', tier: 'fine', x: 38, y: 6.5, rot: 1.2, op: 0.6, mobileX: 50, mobileY: 10 },
   { bookId: 'sapiens', text: '人类因共同故事而强大。', src: '人类简史', tier: 'fine', x: 63, y: 6, rot: -1.1, op: 0.58, mobileHide: true },
   { bookId: 'deepwork', text: '深度工作是稀缺超能力。', src: '深度工作', tier: 'fine', x: 87, y: 6.5, rot: 1.5, op: 0.58, mobileHide: true },
 
   // Row 2 (y=14%) · 上层左中右（人月神话 / 原则 / 精益创业）
-  { bookId: 'mythical', text: '向落后项目加人只会让它更慢。', src: '人月神话', tier: 'mid', x: 19, y: 14, rot: 1.4, op: 0.84 },
+  { bookId: 'mythical', text: '向落后项目加人只会让它更慢。', src: '人月神话', tier: 'mid', x: 19, y: 14, rot: 1.4, op: 0.84, mobileHide: true },
   { bookId: 'principles', text: '痛苦加反思，等于进步。', src: '原则', tier: 'fine', x: 51, y: 14, rot: -0.9, op: 0.62, mobileHide: true },
   { bookId: 'lean', text: '快速试错，验证认知闭环。', src: '精益创业', tier: 'fine', x: 83, y: 14.5, rot: -1.7, op: 0.62, mobileHide: true },
 
   // Row 3 (y=22.5%) · 上半主视觉（思考快与慢 / 学会提问 / 一个广告人的自白）
-  { bookId: 'fastslow', text: '你看到的，就是全部。', src: '思考，快与慢', tier: 'subhero', x: 21, y: 22.5, rot: -2.0, op: 0.93 },
-  { bookId: 'xuehuitiwen', text: '好的问题，比急于给出答案更接近真相。', src: '学会提问', tier: 'subhero-blue', x: 50, y: 22.5, rot: 1.4, op: 0.96 },
+  { bookId: 'fastslow', text: '你看到的，就是全部。', src: '思考，快与慢', tier: 'subhero', x: 21, y: 22.5, rot: -2.0, op: 0.93, mobileHide: true },
+  { bookId: 'xuehuitiwen', text: '好的问题，比急于给出答案更接近真相。', src: '学会提问', tier: 'subhero-blue', x: 50, y: 22.5, rot: 1.4, op: 0.96, mobileX: 50, mobileY: 21 },
   { bookId: 'guanggaorendezibai', text: '标题要能单独带出品牌与利益。', src: '一个广告人的自白', tier: 'mid-blue', x: 81, y: 22.5, rot: -1.6, op: 0.9, mobileHide: true },
 
   // Row 4 (y=31%) · 中上层（系统之美 / 金字塔原理 / 潜意识 / 纳瓦尔宝典）
   { bookId: 'systems', text: '杠杆点常在不显眼处。', src: '系统之美', tier: 'fine', x: 13, y: 31, rot: 1.8, op: 0.62, mobileHide: true },
-  { bookId: 'pyramid', text: '先说结论，逻辑递进。', src: '金字塔原理', tier: 'mid', x: 38, y: 31, rot: -1.1, op: 0.84 },
+  { bookId: 'pyramid', text: '先说结论，逻辑递进。', src: '金字塔原理', tier: 'mid', x: 38, y: 31, rot: -1.1, op: 0.84, mobileX: 50, mobileY: 33 },
   { bookId: 'qianyishi', text: '把模糊愿望落成可排练的下一步。', src: '潜意识', tier: 'mid-blue', x: 64, y: 31, rot: 1.3, op: 0.9, mobileHide: true },
   { bookId: 'naval', text: '用杠杆放大判断力。', src: '纳瓦尔宝典', tier: 'mid-blue', x: 87, y: 31, rot: -1.8, op: 0.88, mobileHide: true },
 
   // Row 5 (y=39%) · 中上内圈（黑天鹅 / 引爆点 / 一切从广告开始）
   { bookId: 'blackswan', text: '极端事件改写世界。', src: '黑天鹅', tier: 'fine', x: 19, y: 39, rot: -1.5, op: 0.62, mobileHide: true },
-  { bookId: 'yinbaodian', text: '微小的局部变化，也能越过引爆点。', src: '引爆点', tier: 'mid-blue', x: 50, y: 38.5, rot: 0.7, op: 0.9 },
+  { bookId: 'yinbaodian', text: '微小的局部变化，也能越过引爆点。', src: '引爆点', tier: 'mid-blue', x: 50, y: 38.5, rot: 0.7, op: 0.9, mobileHide: true },
   { bookId: 'yiqiecongguanggaokaishi', text: '把广告当作一场可追踪的销售。', src: '一切从广告开始', tier: 'mid-blue', x: 82, y: 39, rot: 1.4, op: 0.9, mobileHide: true },
 
   // Row 6 (y=49%) · 中央主焦点（沉思录 / 我的奋斗[C位] / 启示录）
   { bookId: 'meditations', text: '我们听到的只是观点，而非事实。', src: '沉思录', tier: 'fine', x: 11.5, y: 49, rot: -2.0, op: 0.6, mobileHide: true },
-  { bookId: 'wodefendou', text: '把陈述、出处与竞争解释逐项拆开，才看得清历史叙述。', src: '我的奋斗', tier: 'hero-blue', x: 50, y: 49, rot: -0.9, op: 1 },
+  { bookId: 'wodefendou', text: '把陈述、出处与竞争解释逐项拆开，才看得清历史叙述。', src: '我的奋斗', tier: 'hero-blue', x: 50, y: 49, rot: -0.9, op: 1, mobileX: 50, mobileY: 46 },
   { bookId: 'inspired', text: '先验证价值，再投入规模。', src: '启示录', tier: 'fine', x: 89.5, y: 49, rot: 2.0, op: 0.58, mobileHide: true },
 
   // Row 7 (y=59.5%) · 中下内圈（设计心理学 / 主角 / 创新者的窘境）
   { bookId: 'designthings', text: '好设计不言自明。', src: '设计心理学', tier: 'fine', x: 18, y: 59.5, rot: 1.6, op: 0.58, mobileHide: true },
-  { bookId: 'zhujue', text: '让自己值钱，是更好的商业模式。', src: '主角', tier: 'mid-blue', x: 50, y: 59.5, rot: -0.8, op: 0.9 },
-  { bookId: 'innovator', text: '好公司常死于把旧事做得太好。', src: '创新者的窘境', tier: 'fine', x: 82, y: 59.5, rot: -1.5, op: 0.62 },
+  { bookId: 'zhujue', text: '让自己值钱，是更好的商业模式。', src: '主角', tier: 'mid-blue', x: 50, y: 59.5, rot: -0.8, op: 0.9, mobileX: 50, mobileY: 59 },
+  { bookId: 'innovator', text: '好公司常死于把旧事做得太好。', src: '创新者的窘境', tier: 'fine', x: 82, y: 59.5, rot: -1.5, op: 0.62, mobileHide: true },
 
   // Row 8 (y=68%) · 下半层（第一性原理 / 潜意识之门 / 定位 / 真需求）
   { bookId: 'diyixingyuanli', text: '回到基石假设，重推系统的起点。', src: '第一性原理', tier: 'mid-blue', x: 15, y: 68, rot: -1.5, op: 0.9, mobileHide: true },
-  { bookId: 'qianyishizhimen', text: '回到中正，让意识与潜意识合作。', src: '潜意识之门', tier: 'mid-blue', x: 38, y: 68, rot: 1.1, op: 0.9 },
+  { bookId: 'qianyishizhimen', text: '回到中正，让意识与潜意识合作。', src: '潜意识之门', tier: 'mid-blue', x: 38, y: 68, rot: 1.1, op: 0.9, mobileHide: true },
   { bookId: 'dingwei', text: '真正的战场从来在心智。', src: '定位', tier: 'mid-blue', x: 64, y: 68, rot: -1.2, op: 0.9, mobileHide: true },
   { bookId: 'trueneed', text: '产品交付的是被满足的真需求。', src: '真需求', tier: 'fine', x: 87, y: 68, rot: 1.5, op: 0.62, mobileHide: true },
 
   // Row 9 (y=76.5%) · 下半主视觉（生命 3.0 / 镜头的语法 / 从 0 到 1）
   { bookId: 'life3', text: '智能是达成复杂目标的能力。', src: '生命 3.0', tier: 'fine', x: 19, y: 76.5, rot: -1.5, op: 0.6, mobileHide: true },
-  { bookId: 'jingtoudeyufa', text: '先决定观众必须看懂什么，再选景别。', src: '镜头的语法', tier: 'subhero', x: 50, y: 76.5, rot: 0.9, op: 0.93 },
+  { bookId: 'jingtoudeyufa', text: '先决定观众必须看懂什么，再选景别。', src: '镜头的语法', tier: 'subhero', x: 50, y: 76.5, rot: 0.9, op: 0.93, mobileX: 50, mobileY: 70 },
   { bookId: 'zero2one', text: '竞争是失败者的游戏。', src: '从 0 到 1', tier: 'mid', x: 83, y: 76.5, rot: 1.4, op: 0.86, mobileHide: true },
 
   // Row 10 (y=85%) · 底层（失控 / 博弈论与经济行为 / 刻意练习 / 借势）
   { bookId: 'outofcontrol', text: '真正的生命力诞生在失控边缘。', src: '失控', tier: 'fine', x: 13, y: 85, rot: 1.4, op: 0.6, mobileHide: true },
-  { bookId: 'boyilun', text: '先求可保障的底线，再验联盟的稳定。', src: '博弈论与经济行为', tier: 'mid-blue', x: 36, y: 85, rot: -1.1, op: 0.9 },
+  { bookId: 'boyilun', text: '先求可保障的底线，再验联盟的稳定。', src: '博弈论与经济行为', tier: 'mid-blue', x: 36, y: 85, rot: -1.1, op: 0.9, mobileX: 50, mobileY: 81 },
   { bookId: 'peak', text: '走出舒适区的刻意练习。', src: '刻意练习', tier: 'mid', x: 65, y: 85, rot: 1.2, op: 0.82, mobileHide: true },
   { bookId: 'jieshi', text: '小品牌不必为每条认知从头付钱。', src: '借势', tier: 'mid-blue', x: 87, y: 85, rot: -1.4, op: 0.9, mobileHide: true },
 

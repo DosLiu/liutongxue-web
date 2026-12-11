@@ -356,7 +356,7 @@ export default function EmailLoginModal({
           ×
         </button>
 
-        <div className="email-auth-modal__eyebrow">LIUTONGXUE · 邮箱验证</div>
+        <div className="email-auth-modal__eyebrow">Liutongxue · 邮箱验证</div>
         <h2 id="email-auth-modal-title" className="email-auth-modal__title">
           邮箱快捷登录
         </h2>

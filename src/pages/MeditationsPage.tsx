@@ -1297,10 +1297,14 @@ export default function MeditationsPage() {
           <div className="med-intro__quotes" aria-hidden="true">
             {MEDITATION_INTRO_QUOTES.map((quote, idx) => {
               const targetBook = MEDITATION_BOOK_MAP.get(quote.bookId) ?? LIT_MEDITATION_BOOKS[0];
+              const isMobileIntro = introSnapshot.vw < 768;
+              const qx = isMobileIntro && quote.mobileX !== undefined ? quote.mobileX : quote.x;
+              const qy = isMobileIntro && quote.mobileY !== undefined ? quote.mobileY : quote.y;
+              const qrot = isMobileIntro ? Number((quote.rot * 0.45).toFixed(2)) : quote.rot;
               const headerOffset = 56;
               const qh = Math.max(320, introSnapshot.vh - headerOffset);
-              const quoteScreenX = (quote.x / 100) * introSnapshot.vw;
-              const quoteScreenY = headerOffset + (quote.y / 100) * qh;
+              const quoteScreenX = (qx / 100) * introSnapshot.vw;
+              const quoteScreenY = headerOffset + (qy / 100) * qh;
 
               // 方案 B（各归其书）精准位移至对应书本中心
               const halfW = targetBook.isLit ? 98 : 90;
@@ -1312,8 +1316,8 @@ export default function MeditationsPage() {
               const returnDelay = targetBook.isLit ? 180 : Math.round((idx % 6) * 42);
 
               // 方案 A（径向拨云）径向向外散开位移（完整保留备用）
-              const dxPct = quote.x - 50;
-              const dyPct = quote.y - 49;
+              const dxPct = qx - 50;
+              const dyPct = qy - 49;
               const dist = Math.hypot(dxPct, dyPct) || 0.1;
               const ux = dxPct / dist;
               const uy = dyPct / dist;
@@ -1336,9 +1340,9 @@ export default function MeditationsPage() {
                           : 'med-iq--fine';
 
               const quoteStyle = {
-                '--x': `${quote.x}%`,
-                '--y': `${quote.y}%`,
-                '--rot': `${quote.rot}deg`,
+                '--x': `${qx}%`,
+                '--y': `${qy}%`,
+                '--rot': `${qrot}deg`,
                 '--base-op': `${quote.op}`,
                 '--enter-delay': `${Math.min(420, idx * 14)}ms`,
                 '--out-x': `${outX}px`,

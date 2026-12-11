@@ -2018,29 +2018,38 @@
 
 @media (max-width: 767px) {
   .med-iq {
-    left: clamp(24%, var(--x, 50%), 76%);
+    left: var(--x, 50%);
     white-space: normal;
-    max-width: 72vw;
+    width: max-content;
+    max-width: 84vw;
     text-align: center;
-    line-height: 1.4;
+    line-height: 1.44;
+    text-wrap: balance;
+  }
+
+  .med-iq__src {
+    display: inline-block;
+    white-space: nowrap;
   }
 
   .med-iq--hero-blue {
-    left: 50%;
-    font-size: 18px;
+    font-size: 16.5px;
     max-width: 86vw;
   }
 
   .med-iq--subhero {
     font-size: 14px;
+    max-width: 84vw;
   }
 
   .med-iq--mid {
-    font-size: 12px;
+    font-size: 12.5px;
+    max-width: 84vw;
   }
 
   .med-iq--fine {
-    font-size: 10.5px;
+    font-size: 11px;
+    max-width: 80vw;
   }
 
   .med-iq.is-mobile-hide {

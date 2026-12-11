@@ -345,7 +345,7 @@ const buildVerificationEmailHtml = (code, ttlMinutes) => `<!doctype html>
 <head><meta charset="UTF-8" /></head>
 <body style="margin:0;padding:32px 16px;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei',sans-serif;color:#1d1d1f;">
   <div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:20px;padding:36px 32px;border:1px solid #e8e8ed;">
-    <p style="margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:0.06em;color:#0071e3;">LIUTONGXUE · 登录验证</p>
+    <p style="margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:0.02em;color:#0071e3;">Liutongxue · 登录验证</p>
     <h1 style="margin:0 0 14px;font-size:22px;line-height:1.35;color:#1d1d1f;">你的 6 位登录验证码</h1>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#6e6e73;">请在页面中输入以下验证码完成登录，验证码 <strong>${ttlMinutes} 分钟</strong>内有效：</p>
     <div style="margin:0 0 24px;padding:18px 20px;border-radius:14px;background:#f5f5f7;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#1d1d1f;">${code}</div>

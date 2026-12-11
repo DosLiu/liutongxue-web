@@ -285,6 +285,12 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
   }, []);
 
   useEffect(() => {
+    if (messages.length === 0 && !isSending) {
+      if (chatStreamRef.current) {
+        chatStreamRef.current.scrollTop = 0;
+      }
+      return;
+    }
     scrollStreamToBottom(shouldReduceMotion ? 'auto' : 'smooth');
   }, [messages, isSending, shouldReduceMotion]);
 

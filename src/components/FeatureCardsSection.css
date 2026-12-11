@@ -66,19 +66,24 @@
   white-space: nowrap;
 }
 
-/* 前边半透明，越往后越凸显至纯白；装饰性延伸位通过伪元素绘制，不污染 SEO/GEO 真实文本 */
+/* 前边半透明，越往后越凸显至纯白；使用 mask-image 规避 iOS Safari background-clip:text + ::after 渲染异常 */
 .bento-num-rise {
   display: inline-block;
-  background: linear-gradient(
+  color: #ffffff;
+  -webkit-mask-image: linear-gradient(
     90deg,
-    rgba(245, 245, 247, 0.22) 0%,
-    rgba(245, 245, 247, 0.56) 52%,
-    #ffffff 92%,
-    #ffffff 100%
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.56) 52%,
+    #000000 92%,
+    #000000 100%
   );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.56) 52%,
+    #000000 92%,
+    #000000 100%
+  );
 }
 
 .bento-num-rise[data-visual-tail]::after {
@@ -106,6 +111,12 @@
   .bento-card:hover {
     background: var(--bg-elevated);
     box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (max-width: 599px) {
+  .bento-card__value {
+    font-size: clamp(2rem, 8.6vw, 2.6rem);
   }
 }
 
