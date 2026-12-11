@@ -386,7 +386,7 @@ export default function EmailLoginModal({
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="next"
-              placeholder="输入 QQ / 163 / 企业邮箱"
+              placeholder="输入 QQ / 163 / 企业等邮箱"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);

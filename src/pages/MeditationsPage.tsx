@@ -674,6 +674,17 @@ export default function MeditationsPage() {
     }
   }, []);
 
+  const stepBookCinema = useCallback(
+    (delta: number) => {
+      resetBookComposer();
+      setCinemaTab('chat');
+      setActiveLitIdx((prev) =>
+        prev === null ? null : (prev + delta + LIT_MEDITATION_BOOKS.length) % LIT_MEDITATION_BOOKS.length
+      );
+    },
+    [resetBookComposer]
+  );
+
   // 键盘 Esc / 左右切书（登录弹窗打开或焦点在输入框内时不拦截）
   useEffect(() => {
     if (activeLitIdx === null || isLoginModalOpen) return undefined;
@@ -691,17 +702,15 @@ export default function MeditationsPage() {
       }
       if (LIT_MEDITATION_BOOKS.length > 1 && event.key === 'ArrowLeft') {
         event.preventDefault();
-        resetBookComposer();
-        setActiveLitIdx((prev) => (prev === null ? null : (prev - 1 + LIT_MEDITATION_BOOKS.length) % LIT_MEDITATION_BOOKS.length));
+        stepBookCinema(-1);
       } else if (LIT_MEDITATION_BOOKS.length > 1 && event.key === 'ArrowRight') {
         event.preventDefault();
-        resetBookComposer();
-        setActiveLitIdx((prev) => (prev === null ? null : (prev + 1) % LIT_MEDITATION_BOOKS.length));
+        stepBookCinema(1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeLitIdx, isLoginModalOpen, resetBookComposer]);
+  }, [activeLitIdx, isLoginModalOpen, stepBookCinema]);
 
   const activeBookMessages = activeBook ? bookChats[activeBook.id] ?? [] : [];
   const activeBookSending = activeBook ? Boolean(bookSendingById[activeBook.id]) : false;
@@ -1516,13 +1525,7 @@ export default function MeditationsPage() {
             const dx = event.changedTouches[0].clientX - swipe.x;
             const dy = event.changedTouches[0].clientY - swipe.y;
             if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-              resetBookComposer();
-              setActiveLitIdx((prev) => {
-                if (prev === null) return null;
-                return dx < 0
-                  ? (prev + 1) % LIT_MEDITATION_BOOKS.length
-                  : (prev - 1 + LIT_MEDITATION_BOOKS.length) % LIT_MEDITATION_BOOKS.length;
-              });
+              stepBookCinema(dx < 0 ? 1 : -1);
             }
           }}
           onClick={(event) => {
@@ -1545,12 +1548,7 @@ export default function MeditationsPage() {
                     type="button"
                     className="med-cinema__nav-btn"
                     aria-label="上一本已点亮书目"
-                    onClick={() => {
-                      resetBookComposer();
-                      setActiveLitIdx((prev) =>
-                        prev === null ? 0 : (prev - 1 + LIT_MEDITATION_BOOKS.length) % LIT_MEDITATION_BOOKS.length
-                      );
-                    }}
+                    onClick={() => stepBookCinema(-1)}
                   >
                     ←
                   </button>
@@ -1561,10 +1559,7 @@ export default function MeditationsPage() {
                     type="button"
                     className="med-cinema__nav-btn"
                     aria-label="下一本已点亮书目"
-                    onClick={() => {
-                      resetBookComposer();
-                      setActiveLitIdx((prev) => (prev === null ? 0 : (prev + 1) % LIT_MEDITATION_BOOKS.length));
-                    }}
+                    onClick={() => stepBookCinema(1)}
                   >
                     →
                   </button>
