@@ -1054,6 +1054,18 @@
   align-self: start;
 }
 
+.med-cinema__sync-inline {
+  display: none;
+}
+
+.med-cinema__hint-mobile {
+  display: none;
+}
+
+.med-cinema__quota-hint .med-auth-inline-btn {
+  margin-left: 0;
+}
+
 .med-cinema__title {
   margin: 0;
   font-family: var(--font-display);
@@ -1614,7 +1626,7 @@
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(10px + env(safe-area-inset-bottom, 0px));
   }
 
   .med-cinema__topbar {
@@ -1622,85 +1634,188 @@
   }
 
   .med-cinema__stage {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 10px;
     flex: 1 1 auto;
     min-height: 0;
-    gap: 10px;
     margin: 0 auto;
     overflow: hidden;
   }
 
-  .med-cinema__book-col {
-    flex: none;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    padding-top: 0;
+  .med-cinema__book-col,
+  .med-cinema__right-col {
+    display: contents;
+  }
+
+  .med-cinema__book-col .med-cinema__sync-pill {
+    display: none;
   }
 
   .med-cinema__big-book {
+    grid-column: 1;
+    grid-row: 1;
     width: 52px;
-    flex: none;
+    align-self: center;
+    box-shadow:
+      0 14px 32px rgba(0, 0, 0, 0.56),
+      0 4px 10px rgba(0, 0, 0, 0.36);
   }
 
-  .med-cinema__sync-pill {
-    margin-top: 0;
-    font-size: 11.5px;
-    padding: 5px 10px;
+  .med-cinema__big-book::after {
+    right: -5px;
+    top: 5px;
+    bottom: 5px;
+    width: 6px;
   }
 
-  .med-cinema__right-col {
+  .med-cinema__meta {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
-    gap: 10px;
+    justify-content: center;
+    gap: 3px;
   }
 
   .med-cinema__title {
-    font-size: 20px;
-    line-height: 1.22;
+    font-size: 19px;
+    line-height: 1.2;
   }
 
   .med-cinema__author {
-    font-size: 12px;
-    margin-top: 3px;
+    font-size: 11.5px;
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .med-cinema__sync-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-start;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.74);
+    text-decoration: none;
+  }
+
+  .med-cinema__sync-inline i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--med-ok);
+    flex: none;
   }
 
   .med-cinema__thesis {
-    font-size: 13px;
-    line-height: 1.48;
-    margin-top: 4px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: none;
   }
 
   .med-cinema__tabs {
-    flex: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0;
+    padding: 3px;
+  }
+
+  .med-cinema__tab {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  .med-cinema__panel {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 0;
+    min-height: 0;
+    height: 100%;
   }
 
   .med-cinema__panel--chat {
     flex: 1 1 auto;
-    height: auto;
+    height: 100%;
     min-height: 0;
   }
 
   .med-cinema__panel--digest {
     flex: 1 1 auto;
-    height: auto;
+    height: 100%;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
 
+  .med-cinema__stream {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
   .med-cinema__stream.is-empty {
     justify-content: flex-start;
+  }
+
+  .med-cinema__section-label {
+    font-size: 11.5px;
+    margin-bottom: 6px;
+  }
+
+  .med-cinema__quick-row {
+    gap: 7px;
+  }
+
+  .med-cinema__quick-chip {
+    padding: 10px 12px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+
+  .med-cinema__quick-q {
+    font-size: 13.5px;
+    line-height: 1.42;
+  }
+
+  .med-cinema__quick-meta {
+    font-size: 11.5px;
+  }
+
+  .med-cinema__input-bar {
+    padding: 5px 5px 5px 12px;
+    border-radius: 13px;
+  }
+
+  .med-cinema__input {
+    padding: 5px 0;
+    line-height: 1.4;
+  }
+
+  .med-cinema__send-btn {
+    padding: 7px 14px;
+    font-size: 13.5px;
+    border-radius: 9px;
+  }
+
+  .med-cinema__quota-hint {
+    margin-top: 6px;
+    font-size: 11.5px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .med-cinema__hint-left {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .med-cinema__rules-list {
@@ -1709,6 +1824,10 @@
 
   .med-cinema__hint-desktop {
     display: none;
+  }
+
+  .med-cinema__hint-mobile {
+    display: inline;
   }
 }
 
@@ -2022,9 +2141,9 @@
   .med-iq {
     left: var(--x, 50%);
     white-space: normal;
-    width: 84vw;
+    width: var(--mw, 80vw);
     max-width: 340px;
-    text-align: center;
+    text-align: var(--m-align, center);
     line-height: 1.44;
   }
 
@@ -2035,7 +2154,6 @@
 
   .med-iq--hero-blue {
     font-size: 16.5px;
-    width: 86vw;
     max-width: 356px;
     text-shadow: none;
   }

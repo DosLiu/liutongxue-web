@@ -1101,6 +1101,12 @@ export default function MeditationsPage() {
     return `今日剩余体验 ${quota.remaining} / ${quota.limit} 次`;
   }, [quota]);
 
+  const compactQuotaHintText = useMemo(() => {
+    if (!quota || quota.remaining === null) return '';
+    if (quota.remaining <= 0) return '今日次数已用完';
+    return `剩余 ${quota.remaining}/${quota.limit}`;
+  }, [quota]);
+
   return (
     <div className="meditations-shell">
       <SiteHeader activeKey="about" />
@@ -1300,7 +1306,9 @@ export default function MeditationsPage() {
               const isMobileIntro = introSnapshot.vw < 768;
               const qx = isMobileIntro && quote.mobileX !== undefined ? quote.mobileX : quote.x;
               const qy = isMobileIntro && quote.mobileY !== undefined ? quote.mobileY : quote.y;
-              const qrot = isMobileIntro ? Number((quote.rot * 0.45).toFixed(2)) : quote.rot;
+              const qrot = isMobileIntro ? Number((quote.rot * 0.85).toFixed(2)) : quote.rot;
+              const qmw = quote.mobileWidth ?? 80;
+              const qmAlign = quote.mobileAlign ?? 'center';
               const headerOffset = 56;
               const qh = Math.max(320, introSnapshot.vh - headerOffset);
               const quoteScreenX = (qx / 100) * introSnapshot.vw;
@@ -1342,6 +1350,8 @@ export default function MeditationsPage() {
               const quoteStyle = {
                 '--x': `${qx}%`,
                 '--y': `${qy}%`,
+                '--mw': `${qmw}vw`,
+                '--m-align': qmAlign,
                 '--rot': `${qrot}deg`,
                 '--base-op': `${quote.op}`,
                 '--enter-delay': `${Math.min(420, idx * 14)}ms`,
@@ -1594,11 +1604,15 @@ export default function MeditationsPage() {
             </div>
 
             <div className="med-cinema__right-col">
-              <div>
+              <div className="med-cinema__meta">
                 <h2 className="med-cinema__title">{activeBook.title}</h2>
                 <p className="med-cinema__author">
                   {activeBook.author} · {MEDITATION_CATEGORY_LABELS[activeBook.category]}
                 </p>
+                <a href={sitePaths.figuresLiuDongsheng} className="med-cinema__sync-inline">
+                  <i aria-hidden="true" />
+                  <span>所思所想，已融入数字分身 ↗</span>
+                </a>
                 {activeBook.thesis ? <p className="med-cinema__thesis">{activeBook.thesis}</p> : null}
               </div>
 
@@ -1708,7 +1722,7 @@ export default function MeditationsPage() {
                       value={bookInput}
                       onChange={(event) => setBookInput(event.target.value)}
                       onKeyDown={handleBookInputKeyDown}
-                      placeholder={`写下你想让《${activeBook.title}》帮你审视的问题…`}
+                      placeholder={`向《${activeBook.title}》提问…`}
                       aria-label={`向《${activeBook.title}》提问`}
                       enterKeyHint="send"
                       maxLength={1200}
@@ -1722,14 +1736,20 @@ export default function MeditationsPage() {
                     </button>
                   </form>
                   <div className="med-cinema__quota-hint">
-                    <span>
-                      <span className="med-cinema__hint-desktop">Enter 发送 · Shift+Enter 换行 · </span>
-                      刷新后对话自动清空
-                      {quotaHintText ? ` · ${quotaHintText}` : ''}
+                    <span className="med-cinema__hint-left">
+                      <span className="med-cinema__hint-desktop">
+                        Enter 发送 · Shift+Enter 换行 · 刷新后对话自动清空
+                        {quotaHintText ? ` · ${quotaHintText}` : ''}
+                      </span>
+                      {compactQuotaHintText ? (
+                        <span className="med-cinema__hint-mobile">{compactQuotaHintText}</span>
+                      ) : null}
                       {auth.loginReady ? (
                         auth.authenticated && auth.user ? (
                           <>
-                            {' · '}
+                            <span className={compactQuotaHintText ? 'med-cinema__hint-sep' : 'med-cinema__hint-desktop'}>
+                              {' · '}
+                            </span>
                             <span className="med-auth-inline-user">
                               ● {auth.user.emailMasked || auth.user.displayName}
                             </span>{' '}
@@ -1746,7 +1766,9 @@ export default function MeditationsPage() {
                           </>
                         ) : (
                           <>
-                            {' · '}
+                            <span className={compactQuotaHintText ? 'med-cinema__hint-sep' : 'med-cinema__hint-desktop'}>
+                              {' · '}
+                            </span>
                             <button
                               type="button"
                               className="med-auth-inline-btn"
