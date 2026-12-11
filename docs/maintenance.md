@@ -1,56 +1,152 @@
 # 维护指南
 
-日常启动、环境配置和检查命令见[项目 README](../README.md)。这份文档记录页面改动与发布时需要同步的文件。
+[README](../README.md) 介绍项目本身和启动方法。本文是改动手册：改某块内容该动哪些文件、哪些地方要同步、发布前要核对什么。
 
-## 常用修改入口
+> 约定：下文路径都相对仓库根目录。「同步清单」中漏掉任何一项，`npm run check` 基本都会报错，提交前务必跑一次。
 
-| 内容 | 文件 |
+## 1. 先了解的几条约定
+
+- **多页入口**：每个页面对应一个 `index.html` 入口和一个 `src/<入口>.tsx` 挂载脚本。Vite 会自动收集根目录下 `index.html` 以及 `figures/`、`scene/`、`meditations/`、`roadshow/` 中所有 `index.html`，新增页面不需要修改 `vite.config.ts`。
+- **SSG 与水合**：`src/ssg/renderPage.tsx` 中的 `SSG_ROUTES` 会在构建时预渲染进 `dist/`，挂载脚本检测到 `#root` 已有内容时用 `hydrateRoot` 水合。因此组件首屏渲染不能依赖 `window`、`localStorage` 等浏览器 API，这类逻辑要放进 `useEffect`。
+- **前后端共享代码**：`api/_lib/*.js` 是纯 JS 加同名 `.d.ts`，服务端和前端都会引用。例如 `src/features/figure-chat/core.ts` 直接 re-export `api/_lib/figure-chat.js`。修改函数签名时，要同步更新 `.d.ts`。只能在服务端运行的模块（`bookshelf-skill.js`、`remote-skill.js`、`digital-human-skill.js`、`auth.js`）不能被前端引用。
+- **视觉规范**：样式改动遵循 [DESIGN.md](../DESIGN.md)。整体为 Apple 风格，颜色只用 CSS 变量，不使用 `transition: all`，移动端用 `100dvh`，输入框字号不小于 16px。
+
+## 2. 内容入口速查
+
+| 要改的内容 | 文件 |
 | --- | --- |
-| 首页标题、首屏布局 | [HomePage.tsx](../src/pages/HomePage.tsx)、[index.css](../src/index.css) |
-| 首页项目卡片 | [toolsShowcase.ts](../src/constants/toolsShowcase.ts) |
-| 数智灵言和数智履痕 | [testimonials.ts](../src/constants/testimonials.ts)、[FeatureCardsSection.tsx](../src/components/FeatureCardsSection.tsx) |
-| 联系区和二维码 | [StartBuildingSection.tsx](../src/components/StartBuildingSection.tsx)、[联系区图片](../src/assets/contact/) |
-| 案发现场项目卡片 | [sceneProjects.ts](../src/constants/sceneProjects.ts) |
-| 导航、页脚和品牌标识 | [site.ts](../src/site.ts)、[SiteHeader.tsx](../src/components/SiteHeader.tsx)、[SiteFooter.tsx](../src/components/SiteFooter.tsx)、[BrandWordmark.tsx](../src/components/BrandWordmark.tsx) |
+| 导航、「关于我的」菜单、联系锚点、站内路径 | [site.ts](../src/site.ts)、[SiteHeader.tsx](../src/components/SiteHeader.tsx)、[SiteFooter.tsx](../src/components/SiteFooter.tsx)、[BrandWordmark.tsx](../src/components/BrandWordmark.tsx) |
+| 首页首屏（黑胶唱片） | [HomeHeroVinylSection.tsx](../src/components/HomeHeroVinylSection.tsx) |
+| 首页项目卡片 | [toolsShowcase.ts](../src/constants/toolsShowcase.ts)，展示组件为 [ToolsSection.tsx](../src/components/ToolsSection.tsx) |
+| 首页「数智灵言」语录 | [testimonials.ts](../src/constants/testimonials.ts) |
+| 首页「数智履痕」 | [FeatureCardsSection.tsx](../src/components/FeatureCardsSection.tsx) |
+| 首页联系区与二维码 | [StartBuildingSection.tsx](../src/components/StartBuildingSection.tsx)、[src/assets/contact/](../src/assets/contact/) |
+| 案发现场作品卡片 | [sceneProjects.ts](../src/constants/sceneProjects.ts)，卡片插图在 [ProjectCardMockup.tsx](../src/components/ProjectCardMockup.tsx) 中按 `id` 匹配 |
+| 本地 AI 群组演示 | [LocalAiGroupPage.tsx](../src/features/local-ai-group/LocalAiGroupPage.tsx)、[demoData.ts](../src/features/local-ai-group/demoData.ts) |
+| 思维现场列表 | [FiguresPage.tsx](../src/pages/FiguresPage.tsx) |
+| 人物对话页 | [FigureChatPage.tsx](../src/features/figure-chat/FigureChatPage.tsx)、[shared.ts](../src/features/figure-chat/shared.ts) |
+| 集思录书目与书桌 | [meditationsBooks.ts](../src/data/meditationsBooks.ts)、[MeditationsPage.tsx](../src/pages/MeditationsPage.tsx) |
+| 路演大厅 | [roadshowDecks.ts](../src/data/roadshowDecks.ts)、[RoadshowPage.tsx](../src/pages/RoadshowPage.tsx)、[standbyRenderer.ts](../src/components/roadshow/standbyRenderer.ts) |
+| 页面 SEO、结构化数据、日志维护页 | [criticalPageContent.ts](../src/seo/criticalPageContent.ts) |
 
-「与我链接」使用首页的 `#contact` 锚点，入口在 `site.ts`。昵称、文案和图片变更可沿上述入口定位。
+**卡片状态字段**（`sceneProjects.ts` / `toolsShowcase.ts` 通用）：
 
-## 角色对话
+| 字段 | 效果 |
+| --- | --- |
+| `href` | 点击跳转的地址，`toolsShowcase` 中站外链接加 `isExternal` |
+| `qr` | 点击后弹窗显示二维码，不跳转 |
+| `underMaintenance` | 卡片贴上「检修中」封条，禁止点击 |
+| `isPlaceholder` | 作为版式占位卡片 |
 
-四个对话页共用[聊天启动入口](../src/figure-chat.tsx)和[聊天页面组件](../src/features/figure-chat/FigureChatPage.tsx)。每个 HTML 页的 `body[data-figure-id]` 选择对应角色。[前端角色配置](../src/features/figure-chat/shared.ts)维护展示名、简介、助手标签和演示配置。[共享角色实现](../api/_lib/figure-chat.js)维护模型提示词、直出规则和演示回复，前后端都引用它。
+## 3. 新增页面 / 路由的同步清单
 
-### 新增角色
+1. 新建 HTML 入口 `<路径>/index.html`，按页面主题填写 `<title>` 和 `description` 作为兜底，并引用对应的 `src/<入口>.tsx`。
+2. 新建挂载脚本，写法参照 [meditations.tsx](../src/meditations.tsx)：`hydrateRoot` / `createRoot` 二选一，外层包 `MotionProvider`。
+3. 在 [site.ts](../src/site.ts) 的 `sitePaths` 中加入路径，站内链接一律引用这里。需要出现在导航中时，更新 `siteNavItems` 或 `siteAboutMenu`。
+4. 需要预渲染时，在 [renderPage.tsx](../src/ssg/renderPage.tsx) 的 `SSG_ROUTES` 和 `renderPage` 中登记该路由。
+5. 在 [criticalPageContent.ts](../src/seo/criticalPageContent.ts) 中补充页面元数据、FAQ 和结构化数据。
+6. 在 [sitemap.xml](../public/sitemap.xml) 中加入正式网址（smoke check 会核对 sitemap 与真实入口是否一一对应）。
+7. 关键页面要加进 [smoke-check.mjs](../tools/smoke-check.mjs) 的 `requiredEntries`，并在 [llms.txt](../public/llms.txt) / [llms-full.txt](../public/llms-full.txt) 中写上简介。
+8. 深色页面（目前是 `/figures/`、`/roadshow/`）需要在 [vite.config.ts](../vite.config.ts) 中把 `theme-color`、`color-scheme` 和首屏背景的判断条件一并加上。
 
-1. 确定角色 ID，在 [site.ts](../src/site.ts) 增加 `withBaseUrl('/figures/<角色 ID>/')` 路径。站内链接统一沿用这个路径。
-2. 以[现有角色页](../figures/steve-jobs/index.html)为模板，建立 `figures/<角色 ID>/index.html`。将 `data-figure-id` 设为角色 ID，模块入口指向 `/src/figure-chat.tsx`。Vite 会自动收集该 HTML。
-3. 在[角色列表页](../src/pages/FiguresPage.tsx)添加卡片，再在[前端角色配置](../src/features/figure-chat/shared.ts)补齐 `title`、`description`、`assistantLabel`、`panelAriaLabel`、`storageKey`、`freeLimit` 和演示回复。使用头像时，素材放在 `src/assets/figures/`。
-4. 在[共享角色实现](../api/_lib/figure-chat.js)登记角色 ID、模型配置和回复逻辑，同步[类型声明](../api/_lib/figure-chat.d.ts)中的 `FigureChatId`。`freeLimit` 控制本地演示口径，真实对话额度由服务端校验。
-5. 在 [SEO 配置](../src/seo/criticalPageContent.ts)的角色定义中登记新页，在 [sitemap.xml](../public/sitemap.xml)补上正式网址。
-6. 运行 `npm run check`。打开新角色页核对标题、演示回复和发送请求中的 `figureId`。
+## 4. 思维现场：人物对话
 
-### 接口与访客额度
+### 结构
 
-[前端接口解析](../src/features/figure-chat/runtime.ts)默认使用同域 `/api/chat`。分域部署时用 `VITE_JOBS_CHAT_API_BASE_URL` 指定 API 基地址，或用优先级更高的 `VITE_CHAT_API_URL` 指定完整请求地址。在服务端的 `ALLOWED_ORIGINS` 加入实际使用的前端来源，部署后确认浏览器能保存并发送游客 Cookie。
+- 6 个人物页共用 [figure-chat.tsx](../src/figure-chat.tsx) 入口，HTML 中的 `body[data-figure-id]` 决定显示哪个人物。
+- 前端分两层配置：[shared.ts](../src/features/figure-chat/shared.ts) 存放标题、助手标签、额度存储 key 和演示回复；[FigureChatPage.tsx](../src/features/figure-chat/FigureChatPage.tsx) 中的 `FIGURE_PRESENTATION_META` 存放头像、裁切位置、开场白和推荐问题。
+- 服务端：[figure-chat.js](../api/_lib/figure-chat.js) 中的 `FIGURE_CHAT_MODEL_DEFINITIONS` 维护内置提示词、温度、演示回复和直出规则（马斯克、张一鸣有 `resolveDirectReply`），`normalizeFigureChatId` 是人物 ID 白名单。
 
-[聊天接口](../api/chat.ts)在真实模型调用前预留额度。访客由签名的 HttpOnly Cookie 识别，所有角色共享每日 5 次体验，北京时间 0 点重置。页面根据接口返回的 `quota` 更新显示，模型失败时服务端会尝试释放预留。额度用完会返回 HTTP 429，配置或 Redis 校验失败会暂停真实模型调用并显示对应提示。
+### 新增人物
 
-登录默认关闭。开启后端邮箱 6 位验证码登录时，按 [环境变量模板](../.env.example) 在 Resend 验证 `mail.liutongxue.com.cn` 并配置 `RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_SESSION_SECRET` 与 Upstash KV 变量，再设置 `AUTH_LOGIN_ENABLED=true`。[认证实现](../api/_lib/auth.js)负责验证码生成/防刷/哈希校验与会话 Cookie 签名，[认证入口](../api/auth/)提供 `/api/auth/send-code`、`/api/auth/verify-code`、`/api/auth/me` 与 `/api/auth/logout`。[账号额度](../api/_lib/quota.js)由 `AUTH_DAILY_LIMIT` 控制，默认每日 10 次。
+| # | 文件 | 改动 |
+| --- | --- | --- |
+| 1 | `figures/<id>/index.html` | 复制 [alan-turing/index.html](../figures/alan-turing/index.html)，修改 `data-figure-id` |
+| 2 | [site.ts](../src/site.ts) | 新增 `sitePaths.figures<Name>` |
+| 3 | `src/assets/figures/<id>.webp` | 头像（webp），裁切位置通过 `avatarObjectPosition` / `avatarPosition` 调整 |
+| 4 | [FiguresPage.tsx](../src/pages/FiguresPage.tsx) | 加入 `figureEntries`（商业人物）或 `pioneerFigureEntries`（先驱） |
+| 5 | [shared.ts](../src/features/figure-chat/shared.ts) | 在 `figureChatConfigs` 中加一项，`storageKey` 使用共享 key |
+| 6 | [FigureChatPage.tsx](../src/features/figure-chat/FigureChatPage.tsx) | 在 `FIGURE_PRESENTATION_META` 中加一项，并 import 头像 |
+| 7 | [figure-chat.js](../api/_lib/figure-chat.js) | 编写提示词和演示回复，登记到 `FIGURE_CHAT_MODEL_DEFINITIONS` 与 `normalizeFigureChatId` |
+| 8 | [figure-chat.d.ts](../api/_lib/figure-chat.d.ts) | 在 `FigureChatId` 联合类型中加入新 ID，同时导出新的 mock 函数类型 |
+| 9 | [criticalPageContent.ts](../src/seo/criticalPageContent.ts) | 在 `FigureId` 类型和 `figureSeoDefinitions` 中各加一项 |
+| 10 | [renderPage.tsx](../src/ssg/renderPage.tsx)、[smoke-check.mjs](../tools/smoke-check.mjs) | 在 `SSG_ROUTES` 和 `requiredEntries` 中加入新路由 |
+| 11 | [sitemap.xml](../public/sitemap.xml)、[llms.txt](../public/llms.txt)、[llms-full.txt](../public/llms-full.txt) | 加入正式网址和简介 |
+| 12 | （可选）[remote-skill.js](../api/_lib/remote-skill.js) | 有对应的 Fork Skill 仓库时登记 `repository` / `branch` / `files`，并补充 [test-remote-figure-skill.mjs](../tools/test-remote-figure-skill.mjs) |
 
-### 虚拟人物远程 Skill（Fork 热加载）
+完成后运行 `npm run check`，打开新页面核对头像、开场白、演示回复，以及请求体中的 `figureId`。
 
-[远程 Skill 加载模块](../api/_lib/remote-skill.js)用于按角色 ID 从自己 Fork 到 `DosLiu/*` 的开源 Skill 仓库动态拉取最新版资料（已接入乔布斯 `DosLiu/steve-jobs-skill` `main`、马斯克 `DosLiu/elon-musk-skill` `main`、张一鸣 `DosLiu/zhang-yiming-skill` `master`、冯·诺依曼 `DosLiu/vonneumann-skill` `master`、图灵 `DosLiu/turing-skill` `master`）。
+### 远程人物 Skill（Fork 热加载）
 
-运行时每 5 分钟检查一次更新，临时异常保留至多 24 小时上次成功缓存；读取前自动剥离 frontmatter、`## 关于作者` 与 `## 版本检查` 等本地 CLI 段落并叠加网页端安全护栏。未单独配置 `FIGURE_SKILL_GITHUB_TOKEN` 时自动复用 `DIGITAL_HUMAN_GITHUB_TOKEN`（细粒度令牌无权访问公开 Fork 时自动回退 `raw.githubusercontent.com`）；若远端完全不可达，则自动降级到 [figure-chat.js](../api/_lib/figure-chat.js) 的内置提示词，不影响访客对话。上游更新时只需在对应 Fork 仓库点击 `Sync fork`，线上最多 5 分钟自动生效。
+[remote-skill.js](../api/_lib/remote-skill.js) 按人物 ID 从 `DosLiu/*` 的 Fork 仓库拉取 `SKILL.md`（以及可选的 `references/*`）：
 
-### 数字分身资料
+| 人物 | 仓库 | 分支 |
+| --- | --- | --- |
+| 乔布斯 | `DosLiu/steve-jobs-skill` | `main` |
+| 马斯克 | `DosLiu/elon-musk-skill` | `main` |
+| 张一鸣 | `DosLiu/zhang-yiming-skill` | `master` |
+| 冯·诺依曼 | `DosLiu/vonneumann-skill` | `master` |
+| 图灵 | `DosLiu/turing-skill` | `master` |
 
-[资料加载模块](../api/_lib/digital-human-skill.js)使用 `DIGITAL_HUMAN_GITHUB_TOKEN` 读取私有仓库 `DosLiu/liudongsheng-skill` 的 `main` 分支。同一次刷新固定使用同一个 Git 提交，读取 `SKILL.md`、`references/profile.md` 和 `references/evidence.md`。
+- 每 5 分钟检查一次更新。临时异常时，最多沿用 24 小时内上次成功的缓存；远端完全不可达时，退回 `figure-chat.js` 中的内置提示词。
+- 读取时会剥离 frontmatter、`## 关于作者`、`## 版本检查` 等本地 CLI 段落，再叠加网页端安全护栏。
+- 令牌优先级：`FIGURE_SKILL_GITHUB_TOKEN` → `DIGITAL_HUMAN_GITHUB_TOKEN`。细粒度令牌无权访问公开 Fork 时，会自动改走 `raw.githubusercontent.com`。设置 `FIGURE_SKILLS_REMOTE_ENABLED=false` 可强制只用内置提示词。
+- 远程 Skill 生效期间，马斯克和张一鸣的直出规则会跳过，全部交给模型回答。
+- 上游有更新时，在对应 Fork 仓库点击 **Sync fork**，线上最多 5 分钟后生效。
 
-每个服务实例在收到请求时约每 5 分钟检查一次更新。临时故障时，同一实例可使用至多 24 小时内上次验证成功的版本。权限失效时暂停使用缓存，实例重启后重新拉取资料。实际对话会把这些资料交给配置的模型服务，发布资料前应确认适合用于对外对话。页面显示「资料已连接」后，可发送一条消息核对真实模型回复。
+### 刘同学数字分身
 
-## 工作日志
+[digital-human-skill.js](../api/_lib/digital-human-skill.js) 使用 `DIGITAL_HUMAN_GITHUB_TOKEN` 读取私有仓库 `DosLiu/liudongsheng-skill`（`main`）中的 `SKILL.md`、`references/profile.md`、`references/evidence.md`，同一次刷新固定读取同一个提交。刷新和缓存策略与远程 Skill 相同；令牌失效时不再使用缓存。
 
-[日志路由](../src/data/scene/routes.ts)中的 `SCENE_LOGS_UNDER_MAINTENANCE` 控制所有工作日志入口。当前设为 `true`。正式站会为汇总、团队列表和详情页生成「AI 工作日志正在整理」维护页并标记 `noindex`，同时暂不列入[站点地图](../public/sitemap.xml)。资料整理完成后设为 `false`、补回站点地图并重新部署，项目卡片和原网址即恢复访问。
+每次对话还会通过书架路由挑书（见下一节），把选中书的方法论作为附录追加到提示词中。这一步失败时只用核心资料，对话不受影响。
+
+页面显示「资料已连接」，说明健康检查通过（`GET /api/chat?figureId=liu-dongsheng`）。要确认模型可用，需要实际发送一条消息。资料会交给模型服务，发布前确认其中内容适合对外。
+
+## 5. 集思录（书架）
+
+### 数据流
+
+```mermaid
+flowchart LR
+  A["MeditationsPage"] -->|"figureId: bookshelf, bookId"| B["/api/chat"]
+  B --> C{"指定了 bookId?"}
+  C -->|是| D["只加载该书 Skill"]
+  C -->|"否 (all)"| E["关键词打分 + 可选 LLM 路由，最多 3 本"]
+  D --> F["DosLiu/shujia-skill"]
+  E --> F
+  F -->|"失败"| G["单书兜底提示词 / BOOKSHELF_FALLBACK_SYSTEM_PROMPT"]
+```
+
+- 前端书目（封面、坐标、原则、推荐问题）放在 [meditationsBooks.ts](../src/data/meditationsBooks.ts)。服务端书目注册表（路由关键词、Skill 文件路径）是 [bookshelf-skill.js](../api/_lib/bookshelf-skill.js) 中的 `BOOKSHELF_SKILL_BOOKS`。
+- 远端目录取自 `DosLiu/shujia-skill` 的 `index.json`。内置注册表中已有、但远端 `index.json` 尚未登记的书会被自动并入目录。
+- 开关：`BOOKSHELF_SKILLS_ENABLED=false` 关闭远程书架，`BOOKSHELF_LLM_ROUTER_ENABLED=false` 只用关键词路由，`BOOKSHELF_ROUTER_MODEL` 指定路由使用的模型（默认与对话模型相同，超时 2.5 秒）。
+
+### 上架一本书
+
+1. 封面：`src/assets/meditations/<id>-cover.webp`。
+2. [meditationsBooks.ts](../src/data/meditationsBooks.ts)：import 封面，在 `MEDITATION_BOOKS` 中添加条目（`no`、`id`、`category`、`x` / `y` 书桌坐标、`tilt`、`tone`、`thesis`、`principles`、`starterPrompts`）。只有 `isLit: true` 的书可以对话；书桌尺寸为 `MEDITATION_WORLD_WIDTH × HEIGHT`（2480 × 1620）。
+3. [bookshelf-skill.js](../api/_lib/bookshelf-skill.js)：在 `BOOKSHELF_SKILL_BOOKS` 中加入同 `id` 的条目（`files`、`brief`、`aliases`、`strongTerms`、`sceneTerms`、`nonTriggers`）。
+4. `DosLiu/shujia-skill` 仓库：提交 `<id>/SKILL.md`（以及可选的 `references/`），并更新 `index.json`。
+5. （可选）[MeditationsPage.tsx](../src/pages/MeditationsPage.tsx) 的 `buildLocalPreviewFallback` 中加入本地预览用的兜底回复。
+6. 在 [test-bookshelf-skill.mjs](../tools/test-bookshelf-skill.mjs) 中补充路由用例，运行 `npm run check`。
+
+## 6. 路演大厅
+
+- **上架 PPT**：把单文件 HTML 版 PPT 放到 `public/roadshow/decks/<id>/index.html`，再在 [roadshowDecks.ts](../src/data/roadshowDecks.ts) 的 `ROADSHOW_DECKS` 中登记（`slot`、盒面标题、`totalSlides`、主色）。`/roadshow/decks/*` 由 `vercel.json` 设为 `noindex`，缓存 1 小时。
+- **展位**：`ROADSHOW_WALL_SLOTS` 共有 4 个展位，右下角目前留空，写着「下一站 — 杭州」。上架第 4 盘时，要去掉该展位的 `emptyLabel`。
+- **iframe 通信协议**：PPT 在巨幕 iframe 中放映，必须实现以下 `postMessage` 协议，可直接参照 [grok-bot-team](../public/roadshow/decks/grok-bot-team/index.html)：
+
+| 方向 | 消息 | 内容 |
+| --- | --- | --- |
+| 宿主 → PPT | `ROADSHOW_HOST_CMD` | `cmd`：`next`、`prev`、`home`、`end`、`overview`、`fit` |
+| PPT → 宿主 | `ROADSHOW_DECK_STATE` | `index`、`total`、`theme`（`dark` / `mist` / `light`）、`label`、`overview` |
+| PPT → 宿主 | `ROADSHOW_DECK_CMD` | `cmd: 'toggleFocus' \| 'escape'` |
+
+- **待机动画**：修改 `ROADSHOW_STANDBY_MODE`，可选 `tree`（粒子圣诞树，默认）、`earth`（粒子地球）、`torus`（蓝色光环）。只能在代码里切换，页面上不提供按钮。
+
+## 7. AI 工作日志
+
+[routes.ts](../src/data/scene/routes.ts) 中的 `SCENE_LOGS_UNDER_MAINTENANCE` 控制所有日志入口，**当前为 `true`**：构建时汇总页、团队页和详情页都会替换成「AI 工作日志正在整理」维护页（`noindex, follow`），这些页面不进 sitemap，案发现场的日志卡片会贴上检修封条。恢复的步骤是：改为 `false` → 补回 sitemap 条目 → 重新部署。
 
 | 团队 | 路径 | 列表数据 | 详情正文 |
 | --- | --- | --- | --- |
@@ -58,26 +154,76 @@
 | 博客运营 | `/scene/blog-ops/` | [blog-ops.ts](../src/data/scene/blog-ops.ts) | [blog-ops.detail.ts](../src/data/scene/blog-ops.detail.ts) |
 | 站点运维 | `/scene/site-ops/` | [site-ops.ts](../src/data/scene/site-ops.ts) | [site-ops.detail.ts](../src/data/scene/site-ops.detail.ts) |
 
-### 给已有团队加一条日志
+**新增一篇日志**：
 
-1. 在该团队的列表 `logs` 中添加条目，填写 `id`、`publishedAt`、`title`、`preview`、`summary`、`seoTitle` 和 `seoDescription`。如详情页需要不同标题，可填 `detailTitle`。
-2. 在对应的 `*.detail.ts` 中以相同的日期补上 `detailContent` 段落数组。按需填写 `detailImageAlt`、`detailImageCaption`、`sourceHref` 和 `sourceLabel`。
-3. 按[现有详情入口](../scene/blog-ops/2026-04-01/index.html)新建 `scene/<团队>/<YYYY-MM-DD>/index.html`，共用 [sceneLogDetail.tsx](../src/sceneLogDetail.tsx)。
-4. 封面放到 `src/assets/scene/<团队>/<YYYY-MM-DD>/cover.webp`。[封面映射](../src/data/scene/assets.ts)按团队和日期自动匹配。
-5. 将正式网址加入 [sitemap.xml](../public/sitemap.xml)，运行 `npm run check`。使用本地副本开启日志，查看团队列表、详情、封面和来源链接。
+1. 在该团队列表的 `logs` 中添加条目：`id`、`publishedAt`、`title`、`preview`、`summary`、`seoTitle`、`seoDescription`，可选 `detailTitle`。
+2. 在对应的 `*.detail.ts` 中，按同一日期补充 `detailContent` 段落数组，可选 `detailImageAlt`、`detailImageCaption`、`sourceHref`、`sourceLabel`。
+3. 复制[现有详情入口](../scene/blog-ops/2026-04-01/index.html)为 `scene/<团队>/<YYYY-MM-DD>/index.html`。
+4. 封面放到 `src/assets/scene/<团队>/<YYYY-MM-DD>/cover.webp`，[assets.ts](../src/data/scene/assets.ts) 会自动匹配。
+5. 日志开放时再加入 sitemap；如果篇数有变化，同步修改 `sceneProjects.ts` 中卡片上的「13 篇」。
 
-新增团队时，还要在 [types.ts](../src/data/scene/types.ts)、[routes.ts](../src/data/scene/routes.ts)、[catalog.ts](../src/data/scene/catalog.ts)、[runtime.ts](../src/data/scene/runtime.ts) 和 [assets.ts](../src/data/scene/assets.ts) 注册团队，添加集合页 HTML、SEO 定义和 sitemap 条目。需要导航或项目卡片时，再更新 [site.ts](../src/site.ts) 与对应卡片配置。
+**新增团队**：在 [types.ts](../src/data/scene/types.ts)、[routes.ts](../src/data/scene/routes.ts)、[catalog.ts](../src/data/scene/catalog.ts)、[runtime.ts](../src/data/scene/runtime.ts)、[assets.ts](../src/data/scene/assets.ts) 中注册，再补充集合页 HTML、`criticalPageContent.ts` 中的 `sceneSeoDefinitions`，以及 smoke check 的 `requiredEntries`。
 
-## SEO 与发布
+## 8. 接口、额度与登录
 
-[criticalPageContent.ts](../src/seo/criticalPageContent.ts)维护页面元数据、结构化数据和静态快照。[Vite 配置](../vite.config.ts)在构建时注入这些内容，单页 HTML 的 `title` 和 `description` 用于兜底。发布用的 PNG 放在 [public/og/](../public/og/)，可编辑的 [分享图 SVG 源稿](../design/og/liutongxue-share.svg)归在 `design/og/`。
+### `/api/chat`
 
-新增或迁移路由时，核对 HTML 入口、[site.ts](../src/site.ts)、SEO 定义和 [sitemap.xml](../public/sitemap.xml)。`/tools/` 是历史迁移入口，重定向规则由 [vercel.json](../vercel.json) 维护。
+| 方法 | 作用 |
+| --- | --- |
+| `GET ?figureId=` | 健康检查，返回服务状态和当前额度，不扣次数 |
+| `POST` | `{ figureId, bookId?, messages }`，保留最近 `FIGURE_CHAT_HISTORY_LIMIT`（12）条消息 |
 
-更换正式域名时，要同步 `VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`ALLOWED_ORIGINS`、Vite 和 smoke check 的默认值，以及 [robots.txt](../public/robots.txt)、[sitemap.xml](../public/sitemap.xml)、[llms.txt](../public/llms.txt) 和 [llms-full.txt](../public/llms-full.txt) 中的站点地址。启用登录时也要核对回调地址。
+POST 处理顺序：校验 Origin 和 JSON → 判断是否走直出回复 → **预留额度** → 组装提示词（数字分身 / 书架 / 远程 Skill / 内置）→ 调用模型（20 秒超时）→ 成功则提交额度，失败则回滚额度并返回演示回复。
 
-### 发布检查
+| 状态码 | 含义 |
+| --- | --- |
+| 200 | 正常回复；`mode: 'mock'` 表示演示回复，`reason` 说明原因 |
+| 428 | 首次访问的游客还没有 Cookie，前端会自动重试 |
+| 429 | 今日次数已用完 |
+| 503 | 额度存储没有配置或出现故障，此时不会调用模型 |
 
-1. 运行 `npm run check`，再以 `npm run preview` 打开本次改动的页面核验视觉与交互。
-2. 涉及聊天时核对角色、演示回复和游客额度。部署后的服务验收要实际发送一条消息，确认接口和模型均可用。
-3. 按项目的发布流程在 `test` 分支留档，验收后合入 `main`。Vercel 按正式项目的生产分支配置根路径上线；预览构建可通过 `VITE_FORCE_NOINDEX=1` 强制添加 `noindex`，测试域名的抓取策略见 [vercel.json](../vercel.json)。
+前端默认请求同域的 `/api/chat`（见 [runtime.ts](../src/features/figure-chat/runtime.ts)）。分域部署时设置 `VITE_JOBS_CHAT_API_BASE_URL`，或优先级更高的 `VITE_CHAT_API_URL`，并在服务端 `ALLOWED_ORIGINS` 中加入前端来源。未配置时使用 [figure-chat.js](../api/_lib/figure-chat.js) 中的 `DEFAULT_ALLOWED_ORIGINS`。在 `localhost` 预览且接口不可用时，页面自动改用本地演示回复。
+
+### 额度
+
+- **游客**：Cookie `liutongxue_guest`（签名、HttpOnly、有效期 1 年），每日 5 次，所有人物和集思录共享，北京时间 0 点重置。额度存储在 Redis Hash 中，用 Lua 脚本原子执行「预留 → 提交 / 回滚」，单次预留 55 秒后过期。实现见 [guest-quota.js](../api/_lib/guest-quota.js)。
+- **登录账号**：按 `subject` 计数，每日 `AUTH_DAILY_LIMIT` 次（默认 10），实现见 [quota.js](../api/_lib/quota.js)。
+- 两种额度都依赖 `AUTH_SESSION_SECRET`、`AUTH_KV_ENABLED=true`、`KV_REST_API_URL` 和 `KV_REST_API_TOKEN`，缺一项都不会调用真实模型。
+
+### 邮箱验证码登录（默认关闭）
+
+1. 在 Resend 中验证 `mail.liutongxue.com.cn`。
+2. 配置 `RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_SESSION_SECRET` 和 KV 变量。
+3. 设置 `AUTH_LOGIN_ENABLED=true` 并重新部署。
+
+接口：`/api/auth/send-code`、`/api/auth/verify-code`、`/api/auth/me`（前端据此判断 `loginEnabled`）、`/api/auth/logout`。防刷参数包括 `AUTH_EMAIL_CODE_TTL_SECONDS`、`AUTH_EMAIL_COOLDOWN_SECONDS`、`AUTH_EMAIL_DAILY_SEND_LIMIT`、`AUTH_EMAIL_IP_HOURLY_SEND_LIMIT`。实现见 [auth.js](../api/_lib/auth.js)，前端见 [email-auth/](../src/features/email-auth/)，思维现场列表、人物页和集思录都接入了登录。
+
+## 9. SEO / GEO
+
+- [vite.config.ts](../vite.config.ts) 在构建时为每个入口注入 title、description、canonical、hreflang、OG / Twitter、JSON-LD（主体、面包屑、FAQ）和 robots。内容来自 [criticalPageContent.ts](../src/seo/criticalPageContent.ts)，HTML 中的 `<title>` 和 `description` 只作兜底。
+- `VITE_SITE_URL` 与 `VITE_CANONICAL_SITE_URL` 不一致，或设置了 `VITE_FORCE_NOINDEX=1` 时，整站输出 `noindex`（用于预览 / 测试构建）。测试域名 `test.liutongxue.com.cn` 另由 [vercel.json](../vercel.json) 下发 `X-Robots-Tag`。
+- 分享图：发布用的 PNG 放在 [public/og/](../public/og/)（1200 × 630），可编辑的源稿是 [design/og/liutongxue-share.svg](../design/og/liutongxue-share.svg)。
+- `/tools/*` 是历史地址，由 `vercel.json` 301 重定向到 `/scene/`。
+
+**更换正式域名**时，需要同步修改：`VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`ALLOWED_ORIGINS`、`vite.config.ts` 与 `smoke-check.mjs` 的默认值、`DEFAULT_ALLOWED_ORIGINS`、`vercel.json` 中的测试域名，以及 `robots.txt`、`sitemap.xml`、`llms.txt`、`llms-full.txt` 中的站点地址。
+
+## 10. 发布流程
+
+1. `npm run check` 全部通过。
+2. `npm run preview`，桌面端和移动端各检查一遍本次改动的页面，确认视觉、交互和减弱动态效果模式下的表现。
+3. 涉及对话时，核对人物、演示回复和额度显示。
+4. 在 `test` 分支留档验收，通过后合入 `main`。Vercel 从 `main` 自动部署到正式站。
+5. 部署后实际发送一条消息，确认接口、模型和额度扣减都正常。
+
+## 11. 故障排查
+
+| 现象 | 可能原因 |
+| --- | --- |
+| 所有人物都返回演示回复 | 没有配置 `OPENAI_API_KEY`；模型接口超时或报错（看 `reason`） |
+| 提示「次数校验暂时不可用」/ 返回 503 | `AUTH_SESSION_SECRET`、`AUTH_KV_ENABLED` 或 KV REST 变量缺失，或 Redis 故障 |
+| 数字分身显示「资料暂时无法连接」 | `DIGITAL_HUMAN_GITHUB_TOKEN` 缺失、过期或无权访问私有仓库 |
+| 人物回答风格变回旧版 | 远程 Skill 拉取失败，已退回内置提示词。检查令牌和 Fork 仓库是否存在 |
+| 返回 403 `forbidden_origin` / 跨域时不带 Cookie | 前端来源不在 `ALLOWED_ORIGINS`（或默认白名单）中 |
+| 返回 415 | 请求没有带 `Content-Type: application/json` |
+| smoke check 报 sitemap 不一致 | 新增或删除了入口，但 `sitemap.xml` 没有同步 |
+| 页面闪烁或出现 hydration 警告 | 组件首屏渲染时读取了浏览器 API，挪到 `useEffect` 中 |

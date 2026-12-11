@@ -1,126 +1,138 @@
 # liutongxue-web
 
-刘同学（Liutongxue）的个人 AI 作品集网站。前端用 Vite + React 19 + TypeScript + Motion 构建为多页静态站（MPA），并对关键页面做 SSG 预渲染。后端是部署在 Vercel 的 Serverless 函数，提供人物对话、集思录书架对话和邮箱验证码登录。
+刘同学（Liutongxue）的个人 AI 作品集网站：展示 AI 端到端交付的作品，提供可以对话的人物数字分身，并把读过的书整理成可以对话的方法论书架。
 
-[正式站 ai.liutongxue.com.cn](https://ai.liutongxue.com.cn/) · [维护指南](docs/maintenance.md) · [视觉与交互规范](DESIGN.md)
+**[ai.liutongxue.com.cn](https://ai.liutongxue.com.cn/)** · [维护指南](docs/maintenance.md) · [视觉与交互规范](DESIGN.md)
 
 ## 站点内容
 
-| 页面 | 路径 | 说明 |
+| 页面 | 路径 | 内容 |
 | --- | --- | --- |
-| 首页 | `/` | 黑胶唱片首屏、项目卡片、数智灵言、数智履痕，以及 `#contact` 联系区（微信 / 飞书二维码）。 |
-| 案发现场 | `/scene/` | AI 交付的作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、YOLO × 跑跑卡丁车（进行中）、AI 工作日志（维护中）。 |
-| 本地 AI 群组 | `/scene/local-ai-group/` | 多 Bot 群聊协同的交互演示，数据在前端本地模拟。 |
-| 思维现场 | `/figures/` | 人物对话入口，下设 6 个对话页。 |
-| 人物对话 | `/figures/<id>/` | `liu-dongsheng`（刘同学数字分身）、`steve-jobs`、`elon-musk`、`zhang-yiming`、`john-von-neumann`、`alan-turing`。 |
-| 集思录 | `/meditations/` | 书桌式书架，已点亮 14 本书，可按「思辨 / 产品 / 认知」筛选，选中某本书后与该书的 Skill 对话。 |
-| 路演大厅 | `/roadshow/` | 演播厅式场景：巨幕待机时播放 3D 粒子动画，两侧亚克力展架陈列路演 PPT（HTML 版），点击后在巨幕上全屏放映。 |
-| AI 工作日志 | `/scene/ai-logs/`、`/scene/<团队>/` | 数字居民、博客运营、站点运维三支团队共 13 篇日志。目前处于整理状态，构建产物为 `noindex` 维护页。 |
+| 首页 | `/` | 黑胶唱片首屏、项目卡片、数智灵言、数智履痕，以及 `#contact` 联系区 |
+| 案发现场 | `/scene/` | 作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、YOLO × 跑跑卡丁车（进行中）、AI 工作日志（整理中） |
+| 本地 AI 群组 | `/scene/local-ai-group/` | 多 Bot 群聊协同的只读交互演示 |
+| 思维现场 | `/figures/` | 人物对话入口 |
+| 人物对话 | `/figures/<id>/` | 刘同学数字分身，以及乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 |
+| 集思录 | `/meditations/` | 书桌式书架，14 本书已点亮，可以和单本书或整个书架对话 |
+| 路演大厅 | `/roadshow/` | 演播厅场景：巨幕待机时播放 3D 粒子动画，点击展架上的 PPT 盒在巨幕全屏放映 |
 
-顶部导航包含「首页 / 案发现场 / 思维现场」，「关于我的」下拉菜单收录集思录和路演大厅，右侧的「与我链接」按钮跳转到首页联系区。
+导航：首页 · 案发现场 · 思维现场 · 「关于我的」（集思录 / 路演大厅）· 与我链接。
 
-## 技术栈
+## 架构
 
-- **前端**：React 19、TypeScript 5、Vite 5、[Motion](https://motion.dev/)。项目没有使用 CSS 框架，每个组件配一个独立 CSS 文件，配色等取值统一使用 CSS 变量（规范见 [DESIGN.md](DESIGN.md)，整体为 Apple 风格）。
-- **构建**：Vite 多入口，自动收集 `figures/`、`scene/`、`meditations/`、`roadshow/` 下所有 `index.html`。`react` 与 `motion` 单独拆包。
-- **SEO / GEO**：[vite.config.ts](vite.config.ts) 在构建时注入 canonical、OG / Twitter 卡片、JSON-LD（主体 / 面包屑 / FAQ）和 robots 标记；[tools/prerender-ssg.mjs](tools/prerender-ssg.mjs) 把 12 个核心路由预渲染进 `dist/`；[public/](public/) 中提供 `sitemap.xml`、`robots.txt`、`llms.txt` 和 `llms-full.txt`。
-- **后端**：Vercel Serverless（`api/`），通过 OpenAI 兼容的 `/chat/completions` 接口调用模型。额度与验证码存储在 Upstash / Vercel KV（REST），验证码邮件由 Resend 发送。
+```mermaid
+flowchart LR
+  subgraph Browser["浏览器"]
+    P["多页静态站<br/>React 19 + Motion"]
+  end
+  subgraph Vercel
+    S["dist/<br/>SSG 预渲染"]
+    C["/api/chat"]
+    A["/api/auth/*"]
+  end
+  P --> S
+  P --> C
+  P --> A
+  C --> M["OpenAI 兼容模型"]
+  C --> K["Upstash / Vercel KV<br/>额度"]
+  A --> K
+  A --> R["Resend<br/>验证码邮件"]
+  C --> G["GitHub Skill 仓库<br/>人物 / 数字分身 / 书架"]
+```
+
+- **前端**：Vite 5 多入口 + React 19 + TypeScript + [Motion](https://motion.dev/)。不使用 CSS 框架，每个组件配一个独立 CSS 文件，颜色统一用 CSS 变量，整体为 Apple 风格（见 [DESIGN.md](DESIGN.md)）。
+- **构建**：`tsc` → `vite build` → [prerender-ssg.mjs](tools/prerender-ssg.mjs) 预渲染 12 个核心路由，客户端随后水合。
+- **SEO / GEO**：构建时注入 canonical、OG / Twitter 卡片、JSON-LD（主体 / 面包屑 / FAQ）和 robots，提供 `sitemap.xml`、`llms.txt`、`llms-full.txt`。
+- **后端**：Vercel Serverless。人物提示词从 GitHub 上的 Skill 仓库热加载（约每 5 分钟刷新），拉取失败时依次降级为缓存、内置提示词、演示回复，访客端不会报错。
 
 ## 快速开始
 
-需要 Node.js 24（`smoke-check` 会直接 import `.ts` 文件，依赖 Node 的原生类型剥离）。
+需要 **Node.js 24**（见 `.nvmrc`；smoke check 会直接 import `.ts` 文件，依赖 Node 的原生类型剥离）。
 
 ```bash
 npm ci
-npm run dev        # 本地开发
-npm run build      # tsc 类型检查 → vite build → SSG 预渲染，输出 dist/
-npm run preview    # 本地预览 dist/
-npm run check      # 构建 + 全部检查（提交前必跑）
+npm run dev       # 本地开发
+npm run build     # 类型检查 + 构建 + SSG，输出 dist/
+npm run preview   # 预览 dist/
+npm run check     # 构建 + 全部检查，提交前必跑
 ```
 
-本地没有配置模型 Key 时，页面可以正常浏览，对话会自动切换为演示回复。要使用真实对话，需要一个可用的 `/api/chat`（Vercel 部署或 `vercel dev`）。
+本地不配置模型 Key 也可以浏览全站，对话会自动使用演示回复。要使用真实对话，需要一个可用的 `/api/chat`（Vercel 部署或 `vercel dev`）。
 
-### 检查脚本
-
-| 命令 | 内容 |
+| 检查 | 覆盖内容 |
 | --- | --- |
-| `check:smoke` | 构建产物中的路由入口、canonical、robots、sitemap、SEO 标签及工作日志维护态。 |
-| `check:digital-human` | 数字分身资料仓库的拉取、缓存和降级。 |
-| `check:remote-skill` | 人物远程 Skill（Fork 仓库）的加载、清洗和回退。 |
-| `check:bookshelf-skill` | 集思录书架 Skill 的目录、选书路由和单书作用域。 |
-| `check:chat-review` | 聊天接口安全回归：JSON 容错、CORS 白名单、错误信息不外泄、验证码登录防刷等。 |
-| `check:guest-quota` / `check:account-quota` | 游客 / 登录账号的每日额度预留、提交与回滚。 |
+| `check:smoke` | 构建产物的入口、canonical、robots、SEO 标签，以及 sitemap 与真实路由是否一致 |
+| `check:digital-human` / `check:remote-skill` / `check:bookshelf-skill` | 数字分身、人物 Skill、书架 Skill 的拉取、缓存、降级和选书路由 |
+| `check:chat-review` | 接口安全回归：JSON 容错、CORS 白名单、错误信息不外泄、登录防刷 |
+| `check:guest-quota` / `check:account-quota` | 每日额度的预留、提交和回滚 |
 
-## 对话服务
-
-所有对话都走 [api/chat.ts](api/chat.ts)，请求体中的 `figureId` 决定提示词的来源：
+## 对话与额度
 
 | 对话对象 | 提示词来源 |
 | --- | --- |
-| 刘同学数字分身 | 私有仓库 `DosLiu/liudongsheng-skill`（`SKILL.md` + `references/`），会按问题从书架挑书追加到提示词中。 |
-| 乔布斯 / 马斯克 / 张一鸣 / 冯·诺依曼 / 图灵 | 远程拉取 `DosLiu/*-skill` Fork 仓库，拉取失败时退回 [figure-chat.js](api/_lib/figure-chat.js) 中的内置提示词。 |
-| 集思录（`figureId: bookshelf`） | `DosLiu/shujia-skill` 书架仓库。指定 `bookId` 时只回答这本书的内容，未指定时由路由（关键词 + 可选的 LLM 路由）最多选 3 本书。 |
+| 刘同学数字分身 | 私有仓库 `DosLiu/liudongsheng-skill`，并按问题从书架挑书追加到提示词中 |
+| 五位人物 | Fork 仓库 `DosLiu/*-skill`，拉取失败时使用内置提示词 |
+| 集思录 | `DosLiu/shujia-skill`：指定书时只回答这本书的内容，未指定时最多选 3 本 |
 
-远程资料约每 5 分钟刷新一次。出现临时故障时，最多沿用 24 小时内上次成功拉取的版本；完全不可达时降级到内置提示词或演示回复。模型请求超时时间为 20 秒，失败时会回滚已预留的额度。
-
-**额度**：游客由签名的 HttpOnly Cookie 识别，所有对话页（含集思录）共享每日 5 次，北京时间 0 点重置；登录账号默认每日 10 次（`AUTH_DAILY_LIMIT`）。额度存储没有配置或出现故障时，服务端不会调用真实模型。
-
-**登录**：已实现邮箱 6 位验证码登录（`/api/auth/send-code`、`verify-code`、`me`、`logout`），带冷却、每日 / 每 IP 限流和防爆破，**默认关闭**（`AUTH_LOGIN_ENABLED=false`）。
+- **游客**：通过签名 Cookie 识别，所有对话共享每日 **5 次**，北京时间 0 点重置。
+- **登录账号**：每日 10 次。邮箱 6 位验证码登录已实现，**默认关闭**（`AUTH_LOGIN_ENABLED=false`）。
+- 额度存储没有配置或出现故障时，服务端不会调用真实模型。模型调用失败时，会自动归还已预留的次数。
 
 ## 环境变量
 
-完整示例见 [.env.example](.env.example)。`VITE_` 开头的变量会被打包进前端，任何密钥都不能加这个前缀。
+完整注释见 [.env.example](.env.example)。`VITE_` 开头的变量会被打包进前端，**任何密钥都不能加这个前缀**。
 
 | 用途 | 变量 |
 | --- | --- |
-| 模型 | `OPENAI_API_KEY`、`OPENAI_MODEL`（默认 `gpt-4.1-mini`）、`OPENAI_BASE_URL` |
-| 身份签名 | `AUTH_SESSION_SECRET`（≥ 32 字符，关闭登录时也必须配置，游客 Cookie 依赖它） |
-| 额度存储 | `AUTH_KV_ENABLED=true`、`KV_REST_API_URL`、`KV_REST_API_TOKEN` |
-| 资料仓库 | `DIGITAL_HUMAN_GITHUB_TOKEN`；可选 `FIGURE_SKILL_GITHUB_TOKEN`、`FIGURE_SKILLS_REMOTE_ENABLED` |
-| 书架开关（可选） | `BOOKSHELF_SKILLS_ENABLED`、`BOOKSHELF_LLM_ROUTER_ENABLED`、`BOOKSHELF_ROUTER_MODEL`（默认开启，设为 `false` 关闭） |
-| 登录（可选） | `AUTH_LOGIN_ENABLED`、`RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_EMAIL_*`、`AUTH_SESSION_*`、`AUTH_DAILY_LIMIT` |
-| 跨域 | `ALLOWED_ORIGINS`（逗号分隔，仅在前端与 API 不同域时需要） |
-| 构建期 | `VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`VITE_FORCE_NOINDEX=1`（强制整站 noindex） |
-| 前端 API 地址 | `VITE_JOBS_CHAT_API_BASE_URL` 或优先级更高的 `VITE_CHAT_API_URL`，默认使用同域 `/api/chat` |
+| 模型 | `OPENAI_API_KEY`、`OPENAI_MODEL`、`OPENAI_BASE_URL` |
+| 身份与额度 | `AUTH_SESSION_SECRET`（≥ 32 字符）、`AUTH_KV_ENABLED`、`KV_REST_API_URL`、`KV_REST_API_TOKEN` |
+| Skill 仓库 | `DIGITAL_HUMAN_GITHUB_TOKEN`，可选 `FIGURE_SKILL_GITHUB_TOKEN`、`FIGURE_SKILLS_REMOTE_ENABLED`、`BOOKSHELF_*` |
+| 登录（可选） | `AUTH_LOGIN_ENABLED`、`RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_EMAIL_*`、`AUTH_DAILY_LIMIT` |
+| 跨域 / 分域 | `ALLOWED_ORIGINS`，前端 `VITE_JOBS_CHAT_API_BASE_URL` / `VITE_CHAT_API_URL` |
+| 构建期 | `VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`VITE_FORCE_NOINDEX` |
 
 ## 目录结构
 
 ```text
-├─ index.html, figures/, scene/, meditations/, roadshow/   # 各页面 HTML 入口（Vite 自动收集）
+├─ index.html · figures/ · scene/ · meditations/ · roadshow/   页面 HTML 入口（Vite 自动收集）
 ├─ src/
-│  ├─ *.tsx                 # 各入口的挂载脚本（main / figures / figure-chat / meditations / roadshow / scene…）
-│  ├─ site.ts               # 站内路径、导航、「关于我的」菜单、联系锚点
-│  ├─ pages/                # 页面：Figures / Meditations / Roadshow / Scene / 日志页
-│  ├─ components/           # 共用组件：SiteHeader、首页各区块、项目卡片、roadshow 粒子渲染器
-│  ├─ features/
-│  │  ├─ figure-chat/       # 人物对话页（6 个人物共用）、前端角色配置、请求与运行时
-│  │  ├─ email-auth/        # 邮箱验证码登录弹窗与 useEmailAuth
-│  │  └─ local-ai-group/    # 本地 AI 群组交互演示
-│  ├─ data/                 # 集思录书目、路演片库、工作日志数据
-│  ├─ constants/            # 首页 / 案发现场卡片配置
-│  ├─ seo/                  # 页面元数据、结构化数据、静态快照、日志维护页
-│  └─ ssg/renderPage.tsx    # SSG 路由表与渲染入口
+│  ├─ *.tsx                各入口的挂载脚本
+│  ├─ site.ts              站内路径与导航
+│  ├─ pages/               页面
+│  ├─ components/          共用组件、首页区块、路演粒子渲染器
+│  ├─ features/            figure-chat · email-auth · local-ai-group
+│  ├─ data/                集思录书目、路演片库、工作日志
+│  ├─ constants/           首页 / 案发现场卡片
+│  ├─ seo/                 元数据、结构化数据、维护页
+│  └─ ssg/                 SSG 路由表与渲染入口
 ├─ api/
-│  ├─ chat.ts               # 对话接口
-│  ├─ auth/                 # 登录接口
-│  └─ _lib/                 # 共享服务端逻辑（*.js + 同名 .d.ts）：人物、书架、远程 Skill、额度、认证、HTTP 工具
-├─ public/                  # 静态资源、sitemap / robots / llms、路演 HTML PPT
-├─ design/og/               # 分享图 SVG 源稿
-├─ tools/                   # SSG 预渲染、smoke check 与 node:test 测试
-├─ docs/maintenance.md      # 维护指南（新增人物、日志、SEO 与发布细节）
-├─ DESIGN.md                # Apple 风格视觉与交互规范
-└─ vercel.json              # 安全响应头、缓存策略、/tools → /scene/ 重定向、测试域名 noindex
+│  ├─ chat.ts              对话接口
+│  ├─ auth/                登录接口
+│  └─ _lib/                服务端共享逻辑（.js + .d.ts，部分由前端复用）
+├─ public/                 sitemap · robots · llms · 分享图 · 路演 HTML PPT
+├─ tools/                  SSG、smoke check、node:test
+├─ docs/maintenance.md     维护指南
+├─ DESIGN.md               视觉与交互规范
+└─ vercel.json             安全头、缓存、重定向、测试域名 noindex
 ```
 
 ## 常见修改
 
-- **新增人物**：HTML 入口 → `site.ts` → `FiguresPage.tsx` → `features/figure-chat/shared.ts` → `api/_lib/figure-chat.js`（以及 `.d.ts`）→ SEO 定义与 `sitemap.xml`。详细步骤见[维护指南](docs/maintenance.md#新增角色)。
-- **集思录加书**：在 [meditationsBooks.ts](src/data/meditationsBooks.ts) 添加书目，封面放到 `src/assets/meditations/`，并在 [bookshelf-skill.js](api/_lib/bookshelf-skill.js) 和 `DosLiu/shujia-skill` 中登记对应的 Skill。
-- **路演上架新 PPT**：把 HTML 版 PPT 放到 `public/roadshow/decks/<id>/index.html`，再在 [roadshowDecks.ts](src/data/roadshowDecks.ts) 中登记展位。巨幕待机动画由 `ROADSHOW_STANDBY_MODE` 切换（`tree` / `earth` / `torus`）。
-- **恢复工作日志**：把 [routes.ts](src/data/scene/routes.ts) 中的 `SCENE_LOGS_UNDER_MAINTENANCE` 改为 `false`，补回 sitemap 条目后重新部署。
+改动前先读[维护指南](docs/maintenance.md)，每项都附有完整的同步清单：
+
+- [新增页面 / 路由](docs/maintenance.md#3-新增页面--路由的同步清单)
+- [新增人物](docs/maintenance.md#新增人物)
+- [集思录上架一本书](docs/maintenance.md#上架一本书)
+- [路演上架 PPT、切换待机动画](docs/maintenance.md#6-路演大厅)
+- [恢复 / 新增 AI 工作日志](docs/maintenance.md#7-ai-工作日志)
+- [开启邮箱登录](docs/maintenance.md#邮箱验证码登录默认关闭)
+- [故障排查](docs/maintenance.md#11-故障排查)
 
 ## 分支与发布
 
-- `main`：生产分支，Vercel 从仓库根目录部署页面和 `api/` 函数，正式地址为 https://ai.liutongxue.com.cn/
-- `test`：留档与验收分支，对应测试域名 `test.liutongxue.com.cn`（由 `vercel.json` 统一设置为 noindex）。
-- 发布流程：`npm run check` → `npm run preview` 本地验收 → 在 `test` 留档 → 合入 `main`。部署后实际发送一条消息，确认接口和模型都可用。
+| 分支 | 用途 |
+| --- | --- |
+| `main` | 生产分支，Vercel 部署到 https://ai.liutongxue.com.cn/ |
+| `test` | 留档与验收，测试域名 `test.liutongxue.com.cn` 统一设为 noindex |
+
+流程：`npm run check` → `npm run preview` 验收 → 在 `test` 留档 → 合入 `main` → 线上实际发送一条消息，确认对话正常。
