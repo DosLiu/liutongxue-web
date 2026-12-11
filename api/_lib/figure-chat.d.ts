@@ -1,4 +1,5 @@
-export type FigureChatId = 'steve-jobs' | 'elon-musk' | 'zhang-yiming' | 'customer-service' | 'sales-assistant' | 'video-script-assistant' | 'liu-dongsheng';
+export type FigureChatId = 'steve-jobs' | 'elon-musk' | 'zhang-yiming' | 'john-von-neumann' | 'alan-turing' | 'liu-dongsheng';
+export type ChatTargetId = FigureChatId | 'bookshelf';
 export type FigureChatRole = 'assistant' | 'user';
 export type FigureChatMode = 'api' | 'mock';
 export type FigureChatServiceStatus = 'checking' | 'api' | 'mock' | 'offline' | 'preview';
@@ -10,6 +11,7 @@ export type FigureChatQuota = {
     mode: FigureChatQuotaMode;
     limit: number;
     remaining: number | null;
+    used?: number | null;
     resetAt?: string | null;
     exhausted?: boolean;
     enforced?: boolean;
@@ -33,7 +35,8 @@ export type IncomingMessage = {
     content: string;
 };
 export type RequestBody = {
-    figureId?: FigureChatId;
+    figureId?: ChatTargetId;
+    bookId?: string;
     messages?: IncomingMessage[];
 };
 type FigureChatModelDefinition = {
@@ -49,12 +52,11 @@ declare const resolveElonMuskDirectReply: (message: string) => FigureDirectReply
 declare const buildElonMuskMockReply: (message: string) => string;
 declare const resolveZhangYimingDirectReply: (message: string) => FigureDirectReply | null;
 declare const buildZhangYimingMockReply: (message: string) => string;
-declare const buildCustomerServiceMockReply: (message: string) => string;
-declare const buildSalesAssistantMockReply: (message: string) => string;
-declare const buildVideoScriptAssistantMockReply: (message: string) => string;
+declare const buildVonNeumannMockReply: (message: string) => string;
+declare const buildTuringMockReply: (message: string) => string;
 export declare const polishZhangYimingReply: (reply: string, message?: string) => string;
-export declare const getFigureChatModelDefinition: (figureId: FigureChatId) => FigureChatModelDefinition;
-export declare const resolveFigureChatDirectReply: (figureId: FigureChatId, message: string) => FigureDirectReply | null;
+export declare const getFigureChatModelDefinition: (figureId: ChatTargetId) => FigureChatModelDefinition;
+export declare const resolveFigureChatDirectReply: (figureId: ChatTargetId, message: string) => FigureDirectReply | null;
 export declare const buildFigureChatResponse: ({ error, quota, reply, mode, status, reason, shouldConsume }: {
     error?: string;
     quota?: FigureChatQuota;
@@ -64,7 +66,7 @@ export declare const buildFigureChatResponse: ({ error, quota, reply, mode, stat
     reason: string;
     shouldConsume: boolean;
 }) => FigureChatApiResponse;
-export declare const buildFigureChatMockResponse: (figureId: FigureChatId, message: string, reason: string, status?: FigureChatResolvedStatus, quota?: FigureChatQuota) => FigureChatApiResponse;
+export declare const buildFigureChatMockResponse: (figureId: ChatTargetId, message: string, reason: string, status?: FigureChatResolvedStatus, quota?: FigureChatQuota) => FigureChatApiResponse;
 export declare const getFigureChatHealthPayload: (hasApiKey: boolean) => FigureChatApiResponse;
 export declare const DEFAULT_ALLOWED_ORIGINS: string[];
 export declare const parseFigureChatAllowedOrigins: (configured?: string) => Set<string>;
@@ -74,5 +76,6 @@ export declare const parseFigureChatRequestBody: (body: unknown) => RequestBody;
 export declare const isFigureChatApiResponse: (value: unknown) => value is FigureChatApiResponse;
 export declare const sanitizeFigureChatMessages: (messages: unknown) => IncomingMessage[];
 export declare const normalizeFigureChatId: (value: unknown) => FigureChatId;
+export declare const normalizeChatTargetId: (value: unknown) => ChatTargetId;
 export declare const resolveFigureChatServiceStatus: (status?: FigureChatApiResponse["status"], mode?: FigureChatApiResponse["mode"], fallbackStatus?: FigureChatResolvedStatus) => FigureChatResolvedStatus;
-export { buildSteveJobsMockReply, buildElonMuskMockReply, buildZhangYimingMockReply, buildCustomerServiceMockReply, buildSalesAssistantMockReply, buildVideoScriptAssistantMockReply, resolveElonMuskDirectReply, resolveZhangYimingDirectReply };
+export { buildSteveJobsMockReply, buildElonMuskMockReply, buildZhangYimingMockReply, buildVonNeumannMockReply, buildTuringMockReply, resolveElonMuskDirectReply, resolveZhangYimingDirectReply };

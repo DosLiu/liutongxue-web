@@ -3,7 +3,7 @@ import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import { type SceneLogCollection } from '../data/scene';
 import { getSceneDetailHref } from '../site';
-import './ScenePage.css';
+import './SceneLogPages.css';
 
 type SceneTeamLogPageProps = {
   collection: SceneLogCollection;
@@ -21,31 +21,23 @@ export default function SceneTeamLogPage({ collection }: SceneTeamLogPageProps) 
       <SiteHeader activeKey="scene" />
 
       <main className="scene-log-page">
-        <div className="scene-log-page__ambient scene-log-page__ambient--left" aria-hidden="true" />
-        <div className="scene-log-page__ambient scene-log-page__ambient--right" aria-hidden="true" />
-        <div className="scene-log-page__grid" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--left" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--right" aria-hidden="true" />
-
-        <div className="scene-log-shell scene-log-shell--resident">
+        <div className="scene-log-shell">
           <section className="scene-log-hero" aria-labelledby="scene-log-title">
-            <h1 id="scene-log-title" className="scene-log-title scene-log-title--single">
+            <h1 id="scene-log-title" className="scene-log-title">
               {collection.title}
             </h1>
           </section>
 
-          <section className="scene-log-timeline scene-log-timeline--compact scene-log-timeline--resident" aria-labelledby="scene-log-timeline-title">
+          <section className="scene-log-timeline" aria-labelledby="scene-log-timeline-title">
             <div className="scene-log-timeline__header">
-              <div>
-                <h2 id="scene-log-timeline-title" className="scene-log-panel__title">
-                  工作日志
-                </h2>
-              </div>
+              <h2 id="scene-log-timeline-title" className="scene-log-panel__title">
+                工作日志
+              </h2>
             </div>
 
             <ol className="scene-log-timeline__list">
               {currentLogs.map((log) => (
-                <li key={log.id} className="scene-log-timeline__item scene-log-timeline__item--plain">
+                <li key={log.id}>
                   <a href={getSceneDetailHref(collection.key, log.publishedAt)} className="scene-log-timeline__card scene-log-timeline__card--link">
                     <p className="scene-log-timeline__date">{log.publishedAt}</p>
                     <h3 className="scene-log-timeline__title">{log.title}</h3>
@@ -55,7 +47,7 @@ export default function SceneTeamLogPage({ collection }: SceneTeamLogPageProps) 
               ))}
             </ol>
 
-            <div className="scene-log-pagination scene-log-pagination--right" aria-label="日志翻页">
+            <div className="scene-log-pagination" aria-label="日志翻页">
               <button
                 type="button"
                 className="scene-log-pagination__button"

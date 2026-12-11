@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { m } from 'motion/react';
 import { TOOL_SHOWCASE_ITEMS, type ToolShowcaseItem } from '../constants/toolsShowcase';
+import { APPLE_SPRING_DEFAULT } from '../motion';
 import { MaintenanceTapeOverlay, ProjectCardMockup } from './ProjectCardMockup';
-import SceneQrModal from './SceneQrModal';
 import './ToolsSection.css';
+
+const SceneQrModal = lazy(() => import('./SceneQrModal'));
 
 type ToolsSectionProps = {
   id?: string;
-  mobile?: boolean;
 };
 
 type ToolCardProps = {
@@ -16,41 +18,31 @@ type ToolCardProps = {
 };
 
 function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
-  const cardRef = useRef<HTMLElement | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
   const isMaintenance = Boolean(tool.underMaintenance);
   const isPlaceholder = Boolean(tool.isPlaceholder);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          window.setTimeout(() => setIsVisible(true), index * 100);
-        }
-      },
-      { threshold: 0.2 }
-    );
-
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [index]);
+  const revealInitial = { y: 16 };
+  const revealInView = { y: 0 };
+  const revealTransition = { ...APPLE_SPRING_DEFAULT, delay: Math.min(index * 0.06, 0.16) };
 
   if (isPlaceholder) {
     return (
-      <div
-        ref={cardRef as React.RefObject<HTMLDivElement>}
-        className={`tool-showcase-card tool-showcase-card--placeholder${isVisible ? ' visible' : ''}`}
+      <m.div
+        className="tool-showcase-card tool-showcase-card--placeholder"
         aria-label="新项目占位框"
-      />
+        initial={revealInitial}
+        whileInView={revealInView}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={revealTransition}
+      >
+        <span className="tool-placeholder-label">新作品酝酿中</span>
+      </m.div>
     );
   }
 
-  const cardClassName = `tool-showcase-card${isVisible ? ' visible' : ''}${isMaintenance ? ' tool-showcase-card--maintenance' : ''}`;
+  const cardClassName = `tool-showcase-card${isMaintenance ? ' tool-showcase-card--maintenance' : ''}`;
   const actionLabel = tool.actionLabel ?? '进入现场探索';
-  const actionArrow = tool.isExternal ? '↗' : '→';
+  const actionArrow = tool.isExternal ? '↗' : '›';
 
   const innerContent = (
     <>
@@ -69,23 +61,20 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
           {tool.tag ? <span className="tool-card-tag">{tool.tag}</span> : null}
         </div>
 
-        <h3 className="tool-card-title">
-          <span>{tool.label}</span>
-          {!isMaintenance ? (
-            <span className="tool-card-arrow" aria-hidden="true">↗</span>
-          ) : null}
-        </h3>
+        <h3 className="tool-card-title">{tool.label}</h3>
 
         {tool.description ? <p className="tool-card-description">{tool.description}</p> : null}
 
         {isMaintenance ? (
           <div className="tool-card-footer-action tool-card-footer-action--disabled">
-            <span>内容检修中，暂未开放</span>
+            <span>内容整理中，暂未开放</span>
           </div>
         ) : (
           <div className="tool-card-footer-action">
             <span>{actionLabel}</span>
-            <span className="tool-action-arrow" aria-hidden="true">{actionArrow}</span>
+            <span className="tool-action-arrow" aria-hidden="true">
+              {actionArrow}
+            </span>
           </div>
         )}
       </div>
@@ -94,93 +83,96 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
 
   if (!isMaintenance && tool.qr) {
     return (
-      <button
-        type="button"
-        ref={cardRef as React.RefObject<HTMLButtonElement>}
-        className={cardClassName}
-        onClick={() => onOpenQr(tool)}
-        aria-haspopup="dialog"
+      <m.article
+        className={`${cardClassName} tool-showcase-card--interactive`}
+        initial={revealInitial}
+        whileInView={revealInView}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={revealTransition}
       >
         {innerContent}
-      </button>
+        <button
+          type="button"
+          className="tool-card-stretched-btn"
+          aria-label={`${tool.label}：${actionLabel}`}
+          aria-haspopup="dialog"
+          onClick={() => onOpenQr(tool)}
+        />
+      </m.article>
     );
   }
 
   if (isMaintenance || !tool.href) {
     return (
-      <div
-        ref={cardRef as React.RefObject<HTMLDivElement>}
+      <m.div
         className={cardClassName}
-        aria-disabled={isMaintenance || undefined}
+        initial={revealInitial}
+        whileInView={revealInView}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={revealTransition}
       >
         {isMaintenance ? <div className="card-body-dimmed">{innerContent}</div> : innerContent}
         {isMaintenance ? <MaintenanceTapeOverlay /> : null}
-      </div>
+      </m.div>
     );
   }
 
   return (
-    <a
+    <m.a
       href={tool.href}
-      ref={cardRef as React.RefObject<HTMLAnchorElement>}
       className={cardClassName}
       {...(tool.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      initial={revealInitial}
+      whileInView={revealInView}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={revealTransition}
     >
       {innerContent}
-    </a>
+    </m.a>
   );
 }
 
-export default function ToolsSection({ id, mobile = false }: ToolsSectionProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const [titleVisible, setTitleVisible] = useState(false);
+export default function ToolsSection({ id }: ToolsSectionProps) {
   const [qrTool, setQrTool] = useState<ToolShowcaseItem | null>(null);
+  const [hasLoadedQrModal, setHasLoadedQrModal] = useState(false);
 
-  useEffect(() => {
-    const target = mobile ? titleRef.current : sectionRef.current;
-    if (!target) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setTitleVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: mobile ? 0 : 0.3 }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [mobile]);
+  const handleOpenQr = (tool: ToolShowcaseItem) => {
+    setHasLoadedQrModal(true);
+    setQrTool(tool);
+  };
 
   return (
     <>
-      <section id={id} ref={sectionRef} className="tools-showcase-section tools-showcase-section--embedded">
+      <section id={id} className="tools-showcase-section" aria-labelledby="tools-showcase-title">
         <div className="tools-showcase-container">
-          <div className="tools-showcase-spacer tools-showcase-spacer--top" aria-hidden="true" />
-
-          <div className={`tools-showcase-header ${titleVisible ? 'visible' : ''}`}>
-            <h2 ref={titleRef} className="tools-showcase-title">案发现场</h2>
-          </div>
-
-          <div className="tools-showcase-spacer tools-showcase-spacer--gap" aria-hidden="true" />
+          <m.header
+            className="tools-showcase-header"
+            initial={{ y: 12 }}
+            whileInView={{ y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={APPLE_SPRING_DEFAULT}
+          >
+            <h2 id="tools-showcase-title" className="tools-showcase-title">
+              案发现场
+            </h2>
+          </m.header>
 
           <div className="tools-showcase-grid">
             {TOOL_SHOWCASE_ITEMS.map((tool, index) => (
-              <ToolCard key={tool.id} tool={tool} index={index} onOpenQr={setQrTool} />
+              <ToolCard key={tool.id} tool={tool} index={index} onOpenQr={handleOpenQr} />
             ))}
           </div>
-
-          <div className="tools-showcase-spacer tools-showcase-spacer--bottom" aria-hidden="true" />
         </div>
       </section>
 
-      <SceneQrModal
-        block={qrTool ? { title: qrTool.label, qr: qrTool.qr } : null}
-        onClose={() => setQrTool(null)}
-      />
+      {hasLoadedQrModal ? (
+        <Suspense fallback={null}>
+          <SceneQrModal
+            block={qrTool ? { title: qrTool.label, qr: qrTool.qr } : null}
+            onClose={() => setQrTool(null)}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }

@@ -1,11 +1,12 @@
 import { readSessionFromRequest } from './_lib/auth.js';
+import { assertAllowedPostRequest, readJsonBody } from './_lib/http.js';
 import {
   applyFigureChatCors,
   buildFigureChatMockResponse,
   buildFigureChatResponse,
   getFigureChatHealthPayload,
   getFigureChatModelDefinition,
-  normalizeFigureChatId,
+  normalizeChatTargetId,
   normalizeFigureChatText,
   parseFigureChatAllowedOrigins,
   parseFigureChatRequestBody,
@@ -18,14 +19,26 @@ import {
 import { getAccountQuotaSnapshot, reserveAccountQuotaSlot, rollbackAccountQuotaSlot } from './_lib/quota.js';
 import { buildDigitalHumanSystemPrompt, loadDigitalHumanKnowledge } from './_lib/digital-human-skill.js';
 import {
-  commitGuestQuotaSlot, getGuestQuotaSnapshot, readOrCreateGuestIdentity, reserveGuestQuotaSlot, rollbackGuestQuotaSlot,
+  buildBookshelfBookFallbackPrompt,
+  buildBookshelfSystemPrompt,
+  buildDigitalHumanBookshelfAppendix,
+  hasBookshelfBookSkill,
+  loadBookshelfBookSkill,
+  loadBookshelfCatalog,
+  loadBookshelfSkillsByIds,
+  selectBookshelfBooksForQuery
+} from './_lib/bookshelf-skill.js';
+import { buildRemoteFigureSkillSystemPrompt, hasRemoteFigureSkill, loadRemoteFigureSkill } from './_lib/remote-skill.js';
+import {
+  commitGuestQuotaSlot, getFreshGuestQuotaSnapshot, getGuestQuotaSnapshot, getUnavailableGuestQuota,
+  readOrCreateGuestIdentity, reserveGuestQuotaSlot, rollbackGuestQuotaSlot,
   type GuestReservation
 } from './_lib/guest-quota.js';
 
 const env = ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {});
-const allowedOrigins = parseFigureChatAllowedOrigins(env.ALLOWED_ORIGINS);
 
 export default async function handler(req: any, res: any) {
+  const allowedOrigins = parseFigureChatAllowedOrigins(env.ALLOWED_ORIGINS);
   applyFigureChatCors(req, res, allowedOrigins);
   res.setHeader('Cache-Control', 'no-store');
 
@@ -66,8 +79,19 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const body = parseFigureChatRequestBody(req.body);
-  const figureId = normalizeFigureChatId(body.figureId);
+  if (!assertAllowedPostRequest(req, res, { requireJson: true, allowedOrigins })) {
+    return;
+  }
+
+  const parsedBody = readJsonBody(req);
+  if (!parsedBody.ok) {
+    res.status(400).json({ error: 'invalid_json', message: '请求体 JSON 格式不正确。' });
+    return;
+  }
+
+  const body = parseFigureChatRequestBody(parsedBody.body);
+  const figureId = normalizeChatTargetId(body.figureId);
+  const bookId = typeof body.bookId === 'string' ? body.bookId.trim() : '';
   const messages = sanitizeFigureChatMessages(body.messages);
   const latestUserMessage = [...messages].reverse().find((item) => item.role === 'user');
   const content = latestUserMessage?.content || '';
@@ -82,19 +106,18 @@ export default async function handler(req: any, res: any) {
   const model = env.OPENAI_MODEL || 'gpt-4.1-mini';
   const baseUrl = trimTrailingSlash(env.OPENAI_BASE_URL || 'https://api.openai.com/v1');
   const figureDefinition = getFigureChatModelDefinition(figureId);
+  const remoteSkillToken = env.FIGURE_SKILL_GITHUB_TOKEN || env.DIGITAL_HUMAN_GITHUB_TOKEN;
+  const bookshelfSkillsEnabled = env.BOOKSHELF_SKILLS_ENABLED !== 'false';
   let systemPrompt = figureDefinition.systemPrompt;
   let usingStaleKnowledge = false;
-  if (figureId === 'liu-dongsheng' && apiKey) {
-    try {
-      const knowledge = await loadDigitalHumanKnowledge(env.DIGITAL_HUMAN_GITHUB_TOKEN);
-      systemPrompt = buildDigitalHumanSystemPrompt(knowledge);
-      usingStaleKnowledge = Boolean(knowledge.stale);
-    } catch {
-      res.status(200).json(buildFigureChatMockResponse(figureId, content, '数字分身资料暂时无法连接，请稍后再试。', 'offline'));
-      return;
-    }
+  if (figureId === 'liu-dongsheng' && apiKey && !env.DIGITAL_HUMAN_GITHUB_TOKEN?.trim()) {
+    res.status(200).json(buildFigureChatMockResponse(figureId, content, '数字分身资料暂时无法连接，请稍后再试。', 'offline'));
+    return;
   }
-  const directReply = resolveFigureChatDirectReply(figureId, content);
+  const remoteSkillsEnabled = env.FIGURE_SKILLS_REMOTE_ENABLED !== 'false' &&
+    Boolean(remoteSkillToken?.trim() || env.FIGURE_SKILLS_REMOTE_ENABLED === 'true');
+  const shouldUseRemoteFigureSkill = Boolean(hasApiKey && hasRemoteFigureSkill(figureId) && remoteSkillsEnabled);
+  const directReply = shouldUseRemoteFigureSkill ? null : resolveFigureChatDirectReply(figureId, content);
   const shouldUseDirectReply = Boolean(directReply);
   const shouldCallModel = hasApiKey && !shouldUseDirectReply;
   let accountQuota: FigureChatQuota | undefined;
@@ -159,7 +182,7 @@ export default async function handler(req: any, res: any) {
   if (!subject && shouldCallModel) {
     const guest = readOrCreateGuestIdentity(req, res);
     if (!guest.identity || guest.created) {
-      const quota = await getGuestQuotaSnapshot(guest.identity);
+      const quota = guest.identity ? getFreshGuestQuotaSnapshot() : getUnavailableGuestQuota();
       const ready = Boolean(quota.enforced);
       res.status(ready ? 428 : 503).json(buildFigureChatResponse({
         error: ready ? 'guest_session_required' : 'guest_quota_unavailable', quota, reply: '', mode: 'mock', status: 'offline',
@@ -201,6 +224,90 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  let usingRemoteFigureSkill = false;
+  const bookshelfLlmConfig = {
+    enabled: env.BOOKSHELF_LLM_ROUTER_ENABLED !== 'false',
+    apiKey,
+    baseUrl,
+    model,
+    routerModel: env.BOOKSHELF_ROUTER_MODEL?.trim() || model
+  };
+  if (figureId === 'liu-dongsheng') {
+    const [knowledgeResult, catalogResult] = await Promise.allSettled([
+      loadDigitalHumanKnowledge(env.DIGITAL_HUMAN_GITHUB_TOKEN),
+      bookshelfSkillsEnabled ? loadBookshelfCatalog(remoteSkillToken) : Promise.resolve(null)
+    ]);
+    if (knowledgeResult.status === 'rejected') {
+      const quota = await restoreQuota();
+      res.status(200).json(buildFigureChatMockResponse(figureId, content, '数字分身资料暂时无法连接，请稍后再试。', 'offline', quota));
+      return;
+    }
+    const knowledge = knowledgeResult.value;
+    systemPrompt = buildDigitalHumanSystemPrompt(knowledge);
+    usingStaleKnowledge = Boolean(knowledge.stale);
+
+    if (bookshelfSkillsEnabled && catalogResult.status === 'fulfilled' && catalogResult.value) {
+      try {
+        const catalog = catalogResult.value;
+        const selection = await selectBookshelfBooksForQuery({
+          catalog,
+          messages,
+          mode: 'digital-human',
+          llmConfig: bookshelfLlmConfig
+        });
+        const bookshelfSnapshots = selection.bookIds.length
+          ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
+          : [];
+        const appendix = buildDigitalHumanBookshelfAppendix(bookshelfSnapshots, catalog);
+        if (appendix) {
+          systemPrompt = `${systemPrompt}\n${appendix}`;
+        }
+      } catch {
+        // Keep core digital human prompt when bookshelf skill sync is transiently unavailable.
+      }
+    }
+  } else if (figureId === 'bookshelf' && bookshelfSkillsEnabled) {
+    try {
+      const catalog = await loadBookshelfCatalog(remoteSkillToken);
+      if (hasBookshelfBookSkill(bookId, catalog)) {
+        const snapshots = [await loadBookshelfBookSkill(bookId, remoteSkillToken, catalog)];
+        if (snapshots.length) {
+          systemPrompt = buildBookshelfSystemPrompt(bookId, snapshots, catalog);
+        }
+      } else {
+        const selection = await selectBookshelfBooksForQuery({
+          catalog,
+          messages,
+          mode: 'bookshelf',
+          llmConfig: bookshelfLlmConfig
+        });
+        const snapshots = selection.bookIds.length
+          ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
+          : [];
+        systemPrompt = buildBookshelfSystemPrompt('all', snapshots, catalog);
+      }
+    } catch {
+      // Preserve single-book scoping when remote bookshelf sync fails, otherwise keep BOOKSHELF_FALLBACK_SYSTEM_PROMPT.
+      const singleBookFallback = bookId ? buildBookshelfBookFallbackPrompt(bookId) : '';
+      if (singleBookFallback) {
+        systemPrompt = singleBookFallback;
+      }
+    }
+  } else if (figureId === 'bookshelf' && bookId) {
+    const singleBookFallback = buildBookshelfBookFallbackPrompt(bookId);
+    if (singleBookFallback) {
+      systemPrompt = singleBookFallback;
+    }
+  } else if (shouldUseRemoteFigureSkill) {
+    try {
+      const remoteSkill = await loadRemoteFigureSkill(figureId, remoteSkillToken);
+      systemPrompt = buildRemoteFigureSkillSystemPrompt(figureId, remoteSkill);
+      usingRemoteFigureSkill = true;
+    } catch {
+      // Keep the built-in systemPrompt as fallback when remote skill loading fails.
+    }
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 20000);
 
@@ -236,7 +343,7 @@ export default async function handler(req: any, res: any) {
 
     const data = await response.json();
     const reply = normalizeFigureChatText(data?.choices?.[0]?.message?.content);
-    const finalReply = figureId === 'zhang-yiming' ? polishZhangYimingReply(reply, content) : reply;
+    const finalReply = figureId === 'zhang-yiming' && !usingRemoteFigureSkill ? polishZhangYimingReply(reply, content) : reply;
 
     if (!finalReply) {
       const restoredQuota = await restoreQuota();
@@ -258,6 +365,8 @@ export default async function handler(req: any, res: any) {
       }
       guestReservation = undefined;
       replyQuota = Date.parse(reservation.resetAt) <= Date.now() ? await getGuestQuotaSnapshot(reservation.identity) : quota;
+    } else if (subject && replyQuota?.resetAt && Date.parse(replyQuota.resetAt) <= Date.now()) {
+      replyQuota = await getAccountQuotaSnapshot(subject);
     }
     res.status(200).json(
       buildFigureChatResponse({

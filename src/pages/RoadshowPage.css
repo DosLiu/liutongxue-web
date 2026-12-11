@@ -1,0 +1,1099 @@
+/* ==========================================================================
+   ROADSHOW PAGE — 路演大厅 · 方案 A（极夜 Apple Keynote 演播厅 × 透明亚克力壁挂卡盒架）
+   ========================================================================== */
+
+.roadshow-shell {
+  --rs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --rs-ease-cam: cubic-bezier(0.28, 0.12, 0.22, 1);
+  --rs-amb-r: 36;
+  --rs-amb-g: 178;
+  --rs-amb-b: 128;
+  --rs-amb-op: 0.42;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #020203;
+  color: #f5f5f7;
+}
+
+/* ==========================================================================
+   全屏建筑实拍演播厅主视口（100% 完整保留巨幕 + 黑镜舞台 + 4 排板凳 + 两侧透明亚克力架）
+   ========================================================================== */
+.roadshow-viewport {
+  position: fixed;
+  top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #020203;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+/* 超宽屏左右暗墙无缝延展背景（零黑边、绝不裁掉底部 4 排板凳） */
+.roadshow-wing-backdrop {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center bottom;
+  filter: blur(28px) brightness(0.42) saturate(0.85);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+/* 1376:768 像素级锁合坐标系（无 transform 阻隔，确保全屏观看时巨幕可 1:1 原生铺满视口） */
+.roadshow-camera-rig {
+  position: relative;
+  width: min(100vw, calc((100dvh - var(--header-height) - env(safe-area-inset-top, 0px)) * 1376 / 768));
+  height: min(calc(100dvh - var(--header-height) - env(safe-area-inset-top, 0px)), calc(100vw * 768 / 1376));
+  flex: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 2.6%, #000 97.4%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 2.6%, #000 97.4%, transparent 100%);
+}
+
+@property --rs-amb-r {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 16;
+}
+@property --rs-amb-g {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 196;
+}
+@property --rs-amb-b {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 142;
+}
+@property --rs-amb-op {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.34;
+}
+
+/* 全屏观看态：铺满整个视口（盖住顶栏，无缩放模糊，同时兼容原生 Fullscreen API） */
+.roadshow-viewport.is-focus {
+  top: 0;
+  z-index: 200;
+}
+
+.roadshow-viewport.is-focus .roadshow-wing-backdrop {
+  display: none;
+}
+
+.roadshow-viewport.is-focus .roadshow-camera-rig {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.roadshow-viewport.is-focus .roadshow-screen,
+.roadshow-screen:fullscreen {
+  position: fixed;
+  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 220;
+  background: #000000;
+  box-shadow: none;
+}
+
+.roadshow-viewport.is-focus .roadshow-pill {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.roadshow-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  display: block;
+}
+
+/* 实时环境光漫反射层（巨幕发光照亮左右吸音墙、舞台前沿与中轴过道） */
+.roadshow-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: --rs-amb-r 480ms ease, --rs-amb-g 480ms ease, --rs-amb-b 480ms ease, --rs-amb-op 480ms ease;
+  background:
+    radial-gradient(ellipse 14% 48% at 5% 42%, rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), calc(var(--rs-amb-op) * 0.55)), transparent 78%),
+    radial-gradient(ellipse 14% 48% at 95% 42%, rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), calc(var(--rs-amb-op) * 0.55)), transparent 78%),
+    radial-gradient(ellipse 56% 32% at 50% 35%, rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), calc(var(--rs-amb-op) * 0.34)), transparent 74%),
+    radial-gradient(ellipse 46% 24% at 50% 84%, rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), calc(var(--rs-amb-op) * 0.42)), transparent 80%);
+}
+
+/* ==========================================================================
+   顶部极简白色悬浮胶囊（精准悬停在巨幕上沿暗顶区，零遮挡）
+   ========================================================================== */
+.roadshow-pill {
+  position: absolute;
+  top: 2.8%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(242, 243, 246, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #141416;
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  transition: all 300ms var(--rs-ease-out);
+}
+
+.roadshow-pill.has-action {
+  padding-right: 4px;
+}
+
+.roadshow-pill__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roadshow-pill__hint--mobile {
+  display: none;
+}
+
+.roadshow-rotate-hint {
+  display: none;
+}
+
+.roadshow-mobile-controls {
+  display: none;
+}
+
+.roadshow-pill__btn {
+  position: relative;
+  border: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #141416;
+  color: #ffffff;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.roadshow-pill__btn::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.roadshow-pill__btn:active {
+  background: var(--accent);
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roadshow-pill__btn:hover {
+    background: var(--accent);
+    transform: scale(1.06);
+  }
+}
+
+/* ==========================================================================
+   像素级锁合巨幕（x: 21.73%..78.20%, y: 9.375%..59.90%）
+   ========================================================================== */
+.roadshow-screen {
+  position: absolute;
+  left: 21.73%;
+  top: 9.375%;
+  width: 56.47%;
+  height: 50.52%;
+  background: #000000;
+  overflow: hidden;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
+}
+
+.roadshow-screen:not(.is-playing) {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.roadshow-screen:not(.is-playing):active {
+  cursor: grabbing;
+}
+
+.roadshow-standby-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: opacity 420ms ease;
+}
+
+.roadshow-screen.is-playing .roadshow-standby-canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.roadshow-reg-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 340ms ease;
+}
+
+.roadshow-screen.is-playing .roadshow-reg-dots {
+  opacity: 0;
+}
+
+.roadshow-reg-dot {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.52);
+}
+
+.roadshow-reg-dot--tl { top: 4.5%; left: 2.8%; }
+.roadshow-reg-dot--tr { top: 4.5%; right: 2.8%; }
+.roadshow-reg-dot--bl { bottom: 4.5%; left: 2.8%; }
+.roadshow-reg-dot--br { bottom: 4.5%; right: 2.8%; }
+
+/* HTML PPT 放映层（待接入真实 PPT 后直接承载 16:9 无损放映） */
+.roadshow-deck-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms var(--rs-ease-out);
+}
+
+.roadshow-screen.is-playing .roadshow-deck-layer {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.roadshow-deck-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000000;
+}
+
+/* 装带微光过渡幕 */
+.roadshow-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(2, 3, 5, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.roadshow-loader.is-on {
+  opacity: 1;
+}
+
+.roadshow-loader__ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-top-color: #2997ff;
+  animation: roadshowSpin 640ms linear infinite;
+}
+
+@keyframes roadshowSpin {
+  to { transform: rotate(360deg); }
+}
+
+.roadshow-loader__msg {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* 放映中底部极轻控制条 */
+.roadshow-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 2.2%;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: calc(100% - 10px);
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 16px;
+  background: rgba(12, 13, 18, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.roadshow-screen.is-playing .roadshow-controls {
+  opacity: 0.74;
+  pointer-events: auto;
+}
+
+.roadshow-screen.is-playing:hover .roadshow-controls,
+.roadshow-controls:hover {
+  opacity: 0.98;
+}
+
+/* 全屏观看时控制条平时柔和淡隐不挡幻灯片，鼠标移至控制条即刻提亮 */
+.roadshow-viewport.is-focus .roadshow-screen.is-playing .roadshow-controls,
+.roadshow-screen.is-playing:fullscreen .roadshow-controls {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 5px 8px;
+  gap: 5px;
+  opacity: 0.38;
+}
+
+.roadshow-viewport.is-focus .roadshow-screen.is-playing .roadshow-controls:hover,
+.roadshow-viewport.is-focus .roadshow-screen.is-playing .roadshow-controls:focus-within,
+.roadshow-screen.is-playing:fullscreen .roadshow-controls:hover,
+.roadshow-screen.is-playing:fullscreen .roadshow-controls:focus-within {
+  opacity: 0.98;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .roadshow-viewport.is-focus .roadshow-screen.is-playing .roadshow-controls,
+  .roadshow-screen.is-playing:fullscreen .roadshow-controls {
+    opacity: 0.92;
+  }
+}
+
+.roadshow-viewport.is-focus .roadshow-ctrl-btn,
+.roadshow-screen:fullscreen .roadshow-ctrl-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.roadshow-viewport.is-focus .roadshow-ctrl-page,
+.roadshow-screen:fullscreen .roadshow-ctrl-page {
+  font-size: 11.5px;
+  padding: 0 7px;
+}
+
+.roadshow-ctrl-btn {
+  border: 0;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease;
+}
+
+.roadshow-ctrl-btn:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roadshow-ctrl-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+}
+
+.roadshow-ctrl-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.roadshow-ctrl-btn--primary {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roadshow-ctrl-btn--primary:hover {
+    background: #2997ff !important;
+  }
+}
+
+.roadshow-ctrl-btn.is-on {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.roadshow-ctrl-page {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.68);
+  padding: 0 5px;
+}
+
+.roadshow-ctrl-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   舞台黑镜地台 1:1 实时镜面倒影（严格裁切进真实黑镜舞台梯形）
+   ========================================================================== */
+.roadshow-mirror-zone {
+  position: absolute;
+  left: 15.99%;
+  top: 67.06%;
+  width: 68.02%;
+  height: 2.75%;
+  clip-path: polygon(6.19% 0%, 93.81% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: 0.94;
+}
+
+.roadshow-mirror-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: blur(1.8px) saturate(135%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.95) 68%, rgba(0, 0, 0, 0.72) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.95) 68%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.roadshow-stage-glint {
+  position: absolute;
+  left: 16.2%;
+  top: 69.58%;
+  width: 67.6%;
+  height: 2px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), 0.45) 22%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(var(--rs-amb-r), var(--rs-amb-g), var(--rs-amb-b), 0.45) 78%,
+    transparent 100%
+  );
+  filter: blur(0.8px);
+  transition: --rs-amb-r 480ms ease, --rs-amb-g 480ms ease, --rs-amb-b 480ms ease;
+}
+
+/* ==========================================================================
+   透明亚克力壁挂卡盒架（方案 A：纯净典藏蓝光盒、横平竖直、零浮动弹窗）
+   ========================================================================== */
+.roadshow-acrylic-wall {
+  position: absolute;
+  top: 16.5%;
+  width: 9.6%;
+  height: 44.5%;
+  z-index: 34;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: opacity 420ms ease;
+}
+
+.roadshow-acrylic-wall--left {
+  left: 10.8%;
+}
+
+.roadshow-acrylic-wall--right {
+  left: 79.6%;
+}
+
+.roadshow-viewport.is-focus .roadshow-acrylic-wall {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.roadshow-ledge {
+  position: relative;
+  width: 100%;
+  height: 45.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.roadshow-ledge__glow {
+  position: absolute;
+  inset: -12% -10% 0 -10%;
+  pointer-events: none;
+  opacity: 0.12;
+  transition: opacity 320ms var(--rs-ease-out);
+  background: radial-gradient(ellipse 72% 62% at 50% 45%, var(--case-accent, #2997ff), transparent 76%);
+  mix-blend-mode: screen;
+}
+
+.roadshow-ledge.is-playing .roadshow-ledge__glow {
+  opacity: 0.4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roadshow-ledge:hover .roadshow-ledge__glow {
+    opacity: 0.4;
+  }
+}
+
+.roadshow-ledge__backplate {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: 6%;
+  height: 22%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.roadshow-ledge__pin {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #98a2b3 48%, #343942 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+}
+
+.roadshow-ledge__pin--l { left: 5px; }
+.roadshow-ledge__pin--r { right: 5px; }
+
+.roadshow-ledge__lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12%;
+  z-index: 12;
+  pointer-events: none;
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(220, 236, 255, 0.09) 24%,
+    rgba(255, 255, 255, 0.04) 76%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.42);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.34);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* 方案 A 典藏蓝光实体盒（后续上架 PPT 时自动激活） */
+.roadshow-case-btn {
+  position: relative;
+  z-index: 6;
+  width: 78%;
+  aspect-ratio: 0.72;
+  margin-bottom: 2.5%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 320ms var(--rs-ease-out), opacity 280ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roadshow-case-btn:hover {
+    z-index: 20;
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+
+  .roadshow-ledge.is-playing .roadshow-case-btn:hover {
+    opacity: 0.92;
+    filter: none;
+    transform: translate3d(0, -8px, 0) scale(1.04);
+  }
+
+  .roadshow-case-btn:hover .roadshow-case {
+    box-shadow:
+      0 18px 34px rgba(0, 0, 0, 0.92),
+      0 0 24px rgba(var(--case-rgb, 0, 113, 227), 0.44),
+      0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+}
+
+.roadshow-case-btn:focus-visible {
+  outline: 2px solid #2997ff;
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+
+.roadshow-ledge.is-playing .roadshow-case-btn {
+  transform: translate3d(0, -3px, 0) scale(0.96);
+  opacity: 0.34;
+  filter: saturate(0.45);
+}
+
+.roadshow-case {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px 4px 4px 3px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #0d1016;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    var(--shadow-x, -7px) 10px 20px rgba(0, 0, 0, 0.86),
+    var(--spine-x, -4px) 1px 0 var(--case-spine, #004ea8),
+    var(--spine-x2, -5px) 2px 0 rgba(0, 0, 0, 0.72);
+  transition: box-shadow 320ms var(--rs-ease-out);
+}
+
+.roadshow-acrylic-wall--left .roadshow-case {
+  --shadow-x: -7px;
+  --spine-x: -4px;
+  --spine-x2: -5px;
+}
+
+.roadshow-acrylic-wall--right .roadshow-case {
+  --shadow-x: 7px;
+  --spine-x: 4px;
+  --spine-x2: 5px;
+}
+
+.roadshow-case__header {
+  flex: none;
+  height: 14%;
+  min-height: 14px;
+  padding: 0 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, var(--case-top-hi, #2997ff) 0%, var(--case-accent, #0071e3) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: var(--font-mono);
+  font-size: clamp(7px, 0.56vw, 8.5px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.roadshow-case__art {
+  position: relative;
+  flex: 1;
+  padding: 10% 9% 16%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6%;
+  overflow: hidden;
+  background: var(--art-bg);
+}
+
+.roadshow-case__art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.07) 26%,
+    rgba(255, 255, 255, 0) 44%,
+    rgba(255, 255, 255, 0) 72%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  pointer-events: none;
+  z-index: 4;
+}
+
+.roadshow-case__main {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.roadshow-case__title {
+  font-size: clamp(11.5px, 1.12vw, 17px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  white-space: pre-line;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.roadshow-case__sub {
+  font-size: clamp(8px, 0.72vw, 11px);
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(235, 244, 255, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.roadshow-in-deck-tag {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 10, 15, 0.86);
+  border: 1px solid var(--case-accent, #2997ff);
+  color: #ffffff;
+  font-size: clamp(7.5px, 0.6vw, 9.5px);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+}
+
+.roadshow-ledge.is-playing .roadshow-in-deck-tag {
+  opacity: 1;
+}
+
+/* 空透明亚克力托架极简蚀刻铭文（含右下角「下一站 — 杭州」） */
+.roadshow-empty-slot {
+  position: relative;
+  z-index: 8;
+  margin-bottom: 19%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: clamp(8px, 0.66vw, 10px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(220, 230, 246, 0.28);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.roadshow-empty-slot--tour {
+  font-family: var(--font-sans);
+  font-size: clamp(10px, 0.88vw, 13.5px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgba(235, 240, 248, 0.72);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.roadshow-empty-slot__dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: #2997ff;
+  box-shadow: 0 0 8px rgba(41, 151, 255, 0.88);
+  flex: none;
+}
+
+/* ==========================================================================
+   移动端响应式适配（保留完整演播厅主视觉 + 2×2 清晰展示 4 个亚克力展位）
+   ========================================================================== */
+@media (max-width: 767px) {
+  .roadshow-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .roadshow-viewport {
+    position: relative;
+    top: 0;
+    padding-top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 18px;
+  }
+
+  .roadshow-wing-backdrop {
+    display: none;
+  }
+
+  .roadshow-camera-rig {
+    width: 100vw;
+    height: calc(100vw * 768 / 1376);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* 手机竖屏播放 PPT 时，巨幕直接放大至满宽 16:9，避免 203×101px 邮票屏 */
+  .roadshow-camera-rig.is-playing {
+    height: calc(100vw * 9 / 16);
+  }
+
+  .roadshow-camera-rig.is-playing .roadshow-photo,
+  .roadshow-camera-rig.is-playing .roadshow-mirror-zone,
+  .roadshow-camera-rig.is-playing .roadshow-stage-glint,
+  .roadshow-camera-rig.is-playing .roadshow-pill {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .roadshow-viewport:not(.is-focus) .roadshow-camera-rig.is-playing .roadshow-screen {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+
+  .roadshow-viewport:not(.is-focus) .roadshow-screen .roadshow-controls {
+    display: none;
+  }
+
+  .roadshow-mobile-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: calc(100% - 28px);
+    max-width: 460px;
+    margin: -4px auto 0;
+    padding: 10px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    z-index: 20;
+  }
+
+  .roadshow-mobile-controls__row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+
+  .roadshow-mobile-ctrl-btn {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f5f5f7;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease, background-color 140ms ease;
+  }
+
+  .roadshow-mobile-ctrl-btn:active:not(:disabled) {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .roadshow-mobile-ctrl-btn:disabled {
+    opacity: 0.34;
+    cursor: not-allowed;
+  }
+
+  .roadshow-mobile-ctrl-btn--primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .roadshow-mobile-ctrl-btn.is-on {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .roadshow-mobile-ctrl-page {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: rgba(245, 245, 247, 0.78);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .roadshow-viewport.is-focus {
+    position: fixed;
+    inset: 0;
+    padding: 0;
+    gap: 0;
+  }
+
+  .roadshow-viewport.is-focus .roadshow-controls {
+    opacity: 0.94;
+    width: calc(100vw - 20px);
+    max-width: 440px;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .roadshow-viewport.is-focus .roadshow-ctrl-sep {
+    display: none;
+  }
+
+  .roadshow-viewport.is-focus .roadshow-ctrl-btn {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .roadshow-pill {
+    top: 3%;
+    max-width: calc(100vw - 24px);
+    height: 26px;
+    font-size: 10.5px;
+    padding: 0 10px;
+  }
+
+  .roadshow-pill__hint--desktop {
+    display: none;
+  }
+
+  .roadshow-pill__hint--mobile {
+    display: inline;
+  }
+
+  .roadshow-acrylic-wall {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .roadshow-rotate-hint {
+    display: block;
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 22;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(20, 22, 28, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(245, 245, 247, 0.82);
+    font-size: 11.5px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+
+/* 移动端底部 2×2 透明亚克力陈列区（桌面端隐藏） */
+.roadshow-mobile-rack {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .roadshow-mobile-rack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: calc(100% - 28px);
+    max-width: 460px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 20;
+  }
+
+  .roadshow-mobile-slot {
+    position: relative;
+    min-height: 82px;
+    border-radius: 12px;
+    padding: 14px 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.24);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    color: rgba(245, 245, 247, 0.78);
+    font-size: 12px;
+  }
+
+  .roadshow-mobile-slot--btn {
+    cursor: pointer;
+    font-family: inherit;
+    border-top: 3px solid var(--case-accent, #0071e3);
+    transition: transform 120ms ease, background-color 140ms ease;
+  }
+
+  .roadshow-mobile-slot--btn:active {
+    transform: scale(0.97);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  }
+
+  .roadshow-mobile-slot__title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .roadshow-mobile-slot__sub {
+    font-size: 11px;
+    color: rgba(245, 245, 247, 0.56);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="system"] .roadshow-camera-rig,
+  :root[data-motion="system"] .roadshow-case-btn,
+  :root[data-motion="system"] .roadshow-ambient,
+  :root[data-motion="system"] .roadshow-loader__ring {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+}

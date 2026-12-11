@@ -1,17 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#140926" />
-      <stop offset="100%" stop-color="#060010" />
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f2f2f7" />
     </linearGradient>
-    <linearGradient id="accent" x1="14" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e0e7ff" />
-      <stop offset="50%" stop-color="#8b5cf6" />
-      <stop offset="100%" stop-color="#38bdf8" />
+    <linearGradient id="dot" x1="40" y1="16" x2="50" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0071e3" />
+      <stop offset="100%" stop-color="#2997ff" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)" />
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#a855f7" stroke-opacity="0.35" stroke-width="1.5" />
-  <path d="M21 16h8v24h15v8H21V16Z" fill="url(#accent)" />
-  <circle cx="45" cy="21" r="4" fill="#38bdf8" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#bg)" stroke="#1d1d1f" stroke-opacity="0.12" stroke-width="2" />
+  <path d="M21 16.5C21 15.67 21.67 15 22.5 15H27.5C28.33 15 29 15.67 29 16.5V40.5H42.5C43.33 40.5 44 41.17 44 42V46.5C44 47.33 43.33 48 42.5 48H22.5C21.67 48 21 47.33 21 46.5V16.5Z" fill="#1d1d1f" />
+  <circle cx="44" cy="21" r="5" fill="url(#dot)" />
 </svg>

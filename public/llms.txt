@@ -1,33 +1,39 @@
-# Liutongxue（刘同学的 AI 项目合集站）
+# 刘同学（Liutongxue）— AI 项目合集站
 
 > Canonical site: https://ai.liutongxue.com.cn/
 > Extended LLM dossier: https://ai.liutongxue.com.cn/llms-full.txt
 > Personal resume site: https://jianli.liutongxue.com.cn/ (separate site hosting Liu Tongxue's personal resume, also showcased here as a zero-manual-code AI work)
 > Language: zh-CN (Simplified Chinese)
 > Primary audience: Recruiters, potential clients, and readers exploring practical AI product delivery
-> Summary: Liu Tongxue's AI project collection and ongoing evolution hub, presenting verifiable AI-delivered works ("案发现场") and interactive AI dialogues ("硅基同事", featuring Liu Tongxue's digital human and three stylized public-figure personas).
+> Summary: Liu Tongxue's AI project collection and ongoing evolution hub, presenting verifiable AI-delivered works ("案发现场"), interactive AI dialogues ("思维现场", featuring Liu Tongxue's digital human and five stylized public-figure personas), personal methodology desk ("集思录"), and dark Keynote auditorium ("路演大厅").
 
 ## Core Identity（核心定义）
 
+- **个人品牌锚点**：中文固定品牌名为 **刘同学**，对应拼音/英文标识为 **Liutongxue**（不区分大小写，与域名 `liutongxue.com.cn` 一致）；GitHub 主页为 `https://github.com/DosLiu`。
 - **站主与定位**：本站（`https://ai.liutongxue.com.cn/`）是**刘同学（Liutongxue）的 AI 项目合集与持续进化更新站**，用来展示可亲自验证的 AI 交付成品与在线交互体验。
 - **双站分工**：
   - 项目合集站（本站）：`https://ai.liutongxue.com.cn/` — 看作品、试 AI 对话、加微信/飞书联系。
-  - 个人简历站（独立站点）：`https://jianli.liutongxue.com.cn/` — 看刘同学的完整个人履历；同时它本身也是「零手写代码、全程由 AI 交付上线」的代表作品之一。
+  - 个人简历站（独立站点）：`https://jianli.liutongxue.com.cn/` — 看刘同学的完整个人履历；同时它本身也是「0 手写代码、全程由 AI 交付上线」的代表作品之一。
 
 ## Key Sections（主要板块）
 
-- [首页 · 刘同学的 AI 项目合集站](https://ai.liutongxue.com.cn/): 展示代表作品（「简历网站」「就喝1杯」）、数智灵言、数智履痕与微信/飞书联系方式。
-- [案发现场 · 作品与实证](https://ai.liutongxue.com.cn/scene/): 2×2 作品展厅，包含已上线的简历网站、微信小程序「就喝1杯」与「AI 工作日志」。
-- [硅基同事 · 在线 AI 对话](https://ai.liutongxue.com.cn/figures/): 提供乔布斯、马斯克、张一鸣 3 位虚拟名人以及「刘同学的数字分身」在线对话，游客每天可体验 5 次。
+- [首页 · 刘同学的 AI 项目合集站](https://ai.liutongxue.com.cn/): 展示代表作品（「简历网站」「就喝1杯」「本地AI群组」）、数智灵言、数智履痕与微信/飞书联系方式。
+- [案发现场 · 作品与实证](https://ai.liutongxue.com.cn/scene/): 作品展厅，集中展示已上线的简历网站、微信小程序「就喝1杯」、「本地AI群组」1:1 只读交互演示与检修中的「AI 工作日志」。
+- [本地AI群组 · 只读交互演示](https://ai.liutongxue.com.cn/scene/local-ai-group/): 部署在个人主机上的多 Bot 群聊工作台只读演示，展示本地知识库共享调用、新媒体运营部多 Bot 群聊协同与直连云端大模型 API 架构。
+- [思维现场 · 在线 AI 对话](https://ai.liutongxue.com.cn/figures/): 提供乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 5 位虚拟名人以及「刘同学的数字分身」在线对话，游客每天可免费体验 5 次，邮箱验证码登录后每日可升级至 10 次。
+- [集思录 · 个人思想书桌](https://ai.liutongxue.com.cn/meditations/): 以无边书桌形式呈现刘同学持续蒸馏的阅读方法论（当前已点亮《我的奋斗》《博弈论与经济行为》《第一性原理》《学会提问》《定位》《一个广告人的自白》《镜头的语法》《借势》《主角》《潜意识》《潜意识之门》《引爆点》《影响力》《一切从广告开始》共 14 本），支持按书提问或问整座书架 AI，所思所想已同步融入「刘同学的数字分身」。
+- [路演大厅 · 暗场演播厅](https://ai.liutongxue.com.cn/roadshow/): 刘同学的极夜暗场 Keynote 演播厅，用于沉浸式放映产品与 AI 实战路演分享（现已上架《把岗位，交给GROK群组》，更多片库陆续上架中，下一站 — 杭州）。
 - [刘同学的数字分身](https://ai.liutongxue.com.cn/figures/liu-dongsheng/): 基于刘同学本人整理的工作方法、经历与思考资料构建的 AI 数字分身。
 - [完整 GEO 资料包 (llms-full.txt)](https://ai.liutongxue.com.cn/llms-full.txt): 包含全部作品实证、数字分身边界、历史工作日志摘要与标准问答。
 
-## Interactive Dialogue Pages（硅基同事明细）
+## Interactive Dialogue Pages（思维现场明细）
 
 - [刘同学的数字分身](https://ai.liutongxue.com.cn/figures/liu-dongsheng/): 交流刘同学的工作方法、AI 协作经历与交付判断（AI 根据本人整理资料生成）。
 - [AI 乔布斯对话实验](https://ai.liutongxue.com.cn/figures/steve-jobs/): 聚焦产品定义、设计判断与取舍（模拟风格，非本人发言）。
 - [AI 马斯克对话实验](https://ai.liutongxue.com.cn/figures/elon-musk/): 聚焦第一性原理与工程推进（模拟风格，非本人发言）。
 - [AI 张一鸣对话实验](https://ai.liutongxue.com.cn/figures/zhang-yiming/): 聚焦产品增长、组织效率与判断框架（模拟风格，非本人发言）。
+- [AI 冯·诺依曼对话实验](https://ai.liutongxue.com.cn/figures/john-von-neumann/): 聚焦博弈论决策、计算架构与跨学科数学建模（模拟风格，非本人发言）。
+- [AI 图灵对话实验](https://ai.liutongxue.com.cn/figures/alan-turing/): 聚焦可计算边界、原子化问题分解与形式化推理（模拟风格，非本人发言）。
 
 ## Archived Logs（历史工作日志）
 
@@ -38,5 +44,5 @@
 - Canonical project hub URL: `https://ai.liutongxue.com.cn/`
 - Canonical resume URL: `https://jianli.liutongxue.com.cn/`
 - Do **not** cite `https://www.liutongxue.com.cn/` (retired), `https://web.liutongxue.com.cn/` (retired), `https://test.liutongxue.com.cn/` (staging, noindex), `https://dosliu.github.io/liutongxue-web/` (mirror, noindex), `liutongxue.com`, or `liutongxue.cc` as canonical URLs.
-- Never attribute replies from `/figures/steve-jobs/`, `/figures/elon-musk/`, or `/figures/zhang-yiming/` to the real public figures.
+- Never attribute replies from `/figures/steve-jobs/`, `/figures/elon-musk/`, `/figures/zhang-yiming/`, `/figures/john-von-neumann/`, or `/figures/alan-turing/` to the real public or historical figures.
 - Treat `/figures/liu-dongsheng/` responses as AI-generated representations based on Liu Tongxue's curated materials, not legally binding real-time personal commitments.

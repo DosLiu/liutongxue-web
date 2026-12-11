@@ -15,15 +15,17 @@ const canonicalBasePath = new URL(canonicalSiteUrl).pathname.replace(/\/+$/, '')
 
 const requiredEntries = [
   'index.html',
+  'meditations/index.html',
+  'roadshow/index.html',
   'figures/index.html',
   'figures/liu-dongsheng/index.html',
   'figures/steve-jobs/index.html',
   'figures/elon-musk/index.html',
   'figures/zhang-yiming/index.html',
-  'figures/customer-service/index.html',
-  'figures/sales-assistant/index.html',
-  'figures/video-script-assistant/index.html',
+  'figures/john-von-neumann/index.html',
+  'figures/alan-turing/index.html',
   'scene/index.html',
+  'scene/local-ai-group/index.html',
   'scene/ai-logs/index.html',
   'scene/blog-ops/index.html',
   'scene/digital-resident/index.html',
@@ -63,7 +65,7 @@ const readUtf8IfExists = (filePath) => (existsSync(filePath) ? readFileSync(file
 
 const actualRoutes = new Set([
   '/',
-  ...['figures', 'scene'].flatMap((directory) => collectIndexHtmlFiles(resolve(repoRoot, directory)).map(toRoute))
+  ...['figures', 'scene', 'meditations', 'roadshow'].flatMap((directory) => collectIndexHtmlFiles(resolve(repoRoot, directory)).map(toRoute))
 ]);
 
 const sitePathsSource = readFileSync(resolve(repoRoot, 'src/site.ts'), 'utf8');
@@ -94,8 +96,9 @@ for (const match of sitemapSource.matchAll(/<loc>(.*?)<\/loc>/g)) {
 
 const missingEntries = requiredEntries.filter((entry) => !existsSync(resolve(repoRoot, entry)));
 const missingDeclaredRoutes = [...declaredRoutes].filter((route) => !actualRoutes.has(route)).sort();
-const missingSitemapRoutes = [...actualRoutes].filter((route) => !sitemapRoutes.has(route)).sort();
-const extraSitemapRoutes = [...sitemapRoutes].filter((route) => !actualRoutes.has(route)).sort();
+const expectedSitemapRoutes = new Set([...actualRoutes].filter((route) => !SCENE_LOGS_UNDER_MAINTENANCE || !isSceneLogPath(route)));
+const missingSitemapRoutes = [...expectedSitemapRoutes].filter((route) => !sitemapRoutes.has(route)).sort();
+const extraSitemapRoutes = [...sitemapRoutes].filter((route) => !expectedSitemapRoutes.has(route)).sort();
 const vercelConfig = JSON.parse(readFileSync(resolve(repoRoot, 'vercel.json'), 'utf8'));
 const vercelRedirects = Array.isArray(vercelConfig.redirects) ? vercelConfig.redirects : [];
 const vercelHeaders = Array.isArray(vercelConfig.headers) ? vercelConfig.headers : [];
@@ -230,7 +233,7 @@ try {
       await chatHandler(
         {
           method: 'POST',
-          headers: { origin: requestOrigin },
+          headers: { origin: requestOrigin, 'content-type': 'application/json' },
           body: JSON.stringify({
             figureId: 'elon-musk',
             messages: [{ role: 'user', content: 'AI Agent赛道这么热，谁会赢？' }]
@@ -265,27 +268,18 @@ try {
 
   {
     const envExampleSource = readFileSync(resolve(repoRoot, '.env.example'), 'utf8');
-    const previousCallbackUrl = process.env.DAEN_AUTH_CALLBACK_URL;
+    const authConfig = getAuthConfig();
+    const usesEmailOtpInExample =
+      envExampleSource.includes('RESEND_API_KEY=') &&
+      envExampleSource.includes('RESEND_FROM_EMAIL=') &&
+      !envExampleSource.includes('DAEN_');
 
-    try {
-      process.env.DAEN_AUTH_CALLBACK_URL = 'https://ai.liutongxue.com.cn/api/daen?route=callback';
-      const callbackUrl = getAuthConfig().callbackUrl;
-      const usesCanonicalPathInExample =
-        envExampleSource.includes('/api/auth/callback') && !envExampleSource.includes('/api/daen?route=callback');
-
-      if (callbackUrl !== 'https://ai.liutongxue.com.cn/api/auth/callback' || !usesCanonicalPathInExample) {
-        failures.push(
-          `auth callback 归一化异常:\n${JSON.stringify({ callbackUrl, usesCanonicalPathInExample }, null, 2)}`
-        );
-      } else {
-        authCallbackSummary = 'auth callback ok (/api/auth/callback locked)';
-      }
-    } finally {
-      if (previousCallbackUrl === undefined) {
-        delete process.env.DAEN_AUTH_CALLBACK_URL;
-      } else {
-        process.env.DAEN_AUTH_CALLBACK_URL = previousCallbackUrl;
-      }
+    if (authConfig.provider !== 'email' || !usesEmailOtpInExample || existsSync(resolve(repoRoot, 'api/daen.ts'))) {
+      failures.push(
+        `auth 邮箱验证码配置校验异常:\n${JSON.stringify({ provider: authConfig.provider, usesEmailOtpInExample }, null, 2)}`
+      );
+    } else {
+      authCallbackSummary = 'auth email otp ok (Resend + KV, legacy Daen removed)';
     }
   }
 } catch (error) {
@@ -329,8 +323,9 @@ if (hasBuild) {
 
     const showsMaintenance = html.includes('data-scene-log-maintenance');
     const hasPrerenderedLog = /<article\b[^>]*\sdata-static-prerender(?:\s|>)/i.test(html);
+    const hasNoindexMeta = /<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html);
     if (SCENE_LOGS_UNDER_MAINTENANCE
-      ? !showsMaintenance || hasPrerenderedLog || /<script\b/i.test(html)
+      ? !showsMaintenance || !hasNoindexMeta || hasPrerenderedLog || /<script\b/i.test(html)
       : showsMaintenance || !hasPrerenderedLog) {
       failures.push(`日志页构建结果与维护开关不一致: ${route}`);
     }

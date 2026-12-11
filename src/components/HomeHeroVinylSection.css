@@ -1,0 +1,517 @@
+/* ==========================================================================
+   HOME HERO VINYL LYRIC STAGE — Apple Keynote Title + Vinyl Sleeve + Flying AI
+   ========================================================================== */
+
+.home-hero--vinyl {
+  --vinyl-ink: #141416;
+  --vinyl-yellow: #ffd60a;
+  position: relative;
+  overflow: hidden;
+  min-height: min(84svh, 760px);
+  padding:
+    calc(var(--header-height) + env(safe-area-inset-top, 0px) + clamp(3rem, 6.5vw, 5rem))
+    var(--page-gutter)
+    clamp(4rem, 7.5vw, 6rem);
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 74%, var(--bg-canvas) 100%),
+    radial-gradient(rgba(20, 20, 22, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+}
+
+.home-hero__inner--vinyl {
+  position: relative;
+  z-index: 2;
+  max-width: 58rem;
+}
+
+.home-hero__title--vinyl {
+  font-size: clamp(3.375rem, 7vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  white-space: nowrap;
+}
+
+.home-hero__ai.home-ai-slot {
+  position: relative;
+  display: inline-block;
+  color: var(--accent);
+}
+
+/* 槽位空置态：彻底留白隐藏文字，保证绝不同时出现两个 AI */
+.home-ai-slot.is-empty {
+  color: transparent !important;
+  user-select: none;
+}
+
+.home-lyric-ai-slot {
+  position: relative;
+  display: inline-block;
+  color: var(--accent);
+  font-weight: 700;
+  margin-right: 1px;
+}
+
+.home-ai-trail-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 19;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #5ac8fa 0%, var(--accent) 100%);
+  box-shadow: 0 0 8px rgba(0, 113, 227, 0.36);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* 唯一飞行实体 AI：在 Hero 舞台层沿随机螺旋轨迹往返 */
+.home-ai-flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.032em;
+  color: var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 6px 14px rgba(0, 113, 227, 0.22));
+}
+
+.home-ai-flyer.is-flying {
+  opacity: 1;
+  visibility: visible;
+}
+
+@keyframes home-sleeve-catch-bounce {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+
+.home-vinyl-sleeve.is-catching {
+  animation: home-sleeve-catch-bounce 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes home-hero-ai-land-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+.home-hero__ai.is-landed {
+  animation: home-hero-ai-land-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Vinyl Sleeve Card Container --- */
+.home-vinyl-wrap {
+  position: relative;
+  margin-top: 3.5rem;
+  width: 100%;
+  max-width: 496px;
+  padding-right: 64px;
+  transform: rotate(-1.5deg) translateZ(0);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-vinyl-wrap:hover {
+    transform: rotate(-0.7deg) translateY(-2px) translateZ(0);
+  }
+
+  .home-vinyl-wrap:hover .home-vinyl-player-unit {
+    transform: translateX(7px);
+  }
+
+  .home-vinyl-wrap:hover .home-vinyl-backsheet {
+    transform: rotate(-2.5deg) translate(-4px, 4px);
+  }
+
+  .home-vinyl-wrap:hover .home-vinyl-sleeve {
+    box-shadow: 7px 7px 0 var(--vinyl-ink);
+  }
+
+  .home-vinyl-wrap:hover .home-lyric-focus-badge {
+    transform: rotate(-0.4deg) translateY(-1px);
+  }
+}
+
+/* --- Unified Vinyl Disc + Tonearm Assembly --- */
+.home-vinyl-player-unit {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 128px;
+  height: 128px;
+  margin-top: -64px;
+  z-index: 1;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-vinyl-disc-btn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-vinyl-disc-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.home-vinyl-disc-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(4px 6px 0 rgba(20, 20, 22, 0.16));
+}
+
+.home-vinyl-spin-group {
+  transform-origin: 90px 90px;
+  animation: home-vinyl-spin 14s linear infinite;
+}
+
+.home-vinyl-wrap.is-paused .home-vinyl-spin-group,
+.home-hero--vinyl.is-offscreen .home-vinyl-spin-group {
+  animation-play-state: paused;
+}
+
+@keyframes home-vinyl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.home-vinyl-tonearm {
+  position: absolute;
+  right: -4%;
+  top: -10%;
+  width: 44%;
+  height: 52%;
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: 72% 18.6%;
+  transform: rotate(0deg);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-vinyl-wrap.is-paused .home-vinyl-tonearm {
+  transform: rotate(-24deg);
+}
+
+/* --- Tilted Warm-Yellow Backsheet --- */
+.home-vinyl-backsheet {
+  position: absolute;
+  left: 0;
+  right: 64px;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  border-radius: 16px;
+  background: #fff6c8;
+  border: 2px solid var(--vinyl-ink);
+  transform: rotate(-1.8deg) translate(-2px, 3px);
+  transform-origin: center center;
+  pointer-events: none;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Main Vinyl Sleeve Card --- */
+.home-vinyl-sleeve {
+  position: relative;
+  z-index: 2;
+  padding: 16px 20px 16px 26px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid var(--vinyl-ink);
+  box-shadow: 5px 5px 0 var(--vinyl-ink);
+  text-align: left;
+  overflow: hidden;
+  transition: box-shadow 220ms ease;
+}
+
+.home-vinyl-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: #f6f7fa;
+  border-right: 1px solid rgba(20, 20, 22, 0.14);
+}
+
+.home-vinyl-spine::after {
+  content: "";
+  position: absolute;
+  left: 3.5px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent) 0 42%, var(--vinyl-yellow) 42% 100%);
+}
+
+.home-vinyl-thumb-notch {
+  position: absolute;
+  right: -11px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--vinyl-ink);
+  box-shadow: inset 2px 0 0 rgba(20, 20, 22, 0.08);
+}
+
+/* --- Lyrics Typography (2× SSAA Supersampled Smooth Diagonal Layer) --- */
+.home-lyric-setup-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.home-lyric-setup {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #515158;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+.home-lyric-setup > span {
+  display: block;
+}
+
+.home-lyric-setup--sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-lyric-setup--hd {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  font-size: 27px;
+  line-height: 1.6;
+  transform: scale(0.5) translateZ(0);
+  transform-origin: 0 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.home-lyric-setup--hd .home-lyric-ai-slot {
+  margin-right: 2px;
+}
+
+.home-lyric-focus-row {
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px dashed rgba(20, 20, 22, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.home-lyric-focus-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: var(--vinyl-yellow);
+  color: var(--vinyl-ink);
+  border: 2px solid var(--vinyl-ink);
+  box-shadow: 3.5px 3.5px 0 var(--vinyl-ink);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  transform: rotate(-1.2deg);
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Real 6-Syllable Staff + Dancing EQ Bars on Triple Beam --- */
+.home-vinyl-music-meta {
+  display: inline-flex;
+  align-items: center;
+  padding-right: 2px;
+  min-width: 0;
+}
+
+.home-vinyl-staff {
+  width: 142px;
+  height: 41px;
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.home-staff-eq {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: home-staff-eq-groove 1.05s ease-in-out infinite;
+}
+.home-staff-eq--1 { animation-delay: 0s; }
+.home-staff-eq--2 { animation-delay: 0.16s; }
+.home-staff-eq--3 { animation-delay: 0.3s; }
+.home-staff-eq--4 { animation-delay: 0.1s; }
+.home-staff-eq--5 { animation-delay: 0.24s; }
+
+.home-vinyl-wrap.is-paused .home-staff-eq,
+.home-hero--vinyl.is-offscreen .home-staff-eq {
+  animation-play-state: paused;
+  transform: scaleY(0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="system"] .home-vinyl-spin-group,
+  :root[data-motion="system"] .home-staff-eq {
+    animation: none;
+  }
+}
+
+@keyframes home-staff-eq-groove {
+  0%, 100% { transform: scaleY(0.42); }
+  50% { transform: scaleY(1.08); }
+}
+
+/* --- CTA Spacing --- */
+.home-hero__actions--vinyl {
+  margin-top: 3.25rem;
+  gap: 1rem;
+}
+
+.home-hero__btn-secondary {
+  background: var(--bg-canvas);
+}
+
+/* --- Mobile Responsive (<= 640px) --- */
+@media (max-width: 640px) {
+  .home-hero--vinyl {
+    min-height: min(78svh, 620px);
+    padding:
+      calc(var(--header-height) + env(safe-area-inset-top, 0px) + 2.75rem)
+      1rem
+      3.5rem;
+  }
+
+  .home-hero__title--vinyl {
+    font-size: clamp(2.125rem, 9.2vw, 2.5rem);
+    white-space: normal;
+  }
+
+  .home-vinyl-wrap {
+    margin-top: 2.5rem;
+    max-width: 334px;
+    padding-right: 44px;
+    transform: rotate(-1.1deg) translateZ(0);
+  }
+
+  .home-vinyl-player-unit {
+    width: 112px;
+    height: 112px;
+    margin-top: -56px;
+    right: -8px;
+  }
+
+  .home-vinyl-backsheet {
+    right: 44px;
+    border-radius: 14px;
+    transform: rotate(-1.5deg) translate(-2px, 2px);
+  }
+
+  .home-vinyl-sleeve {
+    padding: 13px 14px 13px 20px;
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 var(--vinyl-ink);
+  }
+
+  .home-lyric-setup {
+    font-size: 12px;
+    line-height: 1.52;
+  }
+
+  .home-lyric-setup--hd {
+    font-size: 24px;
+    line-height: 1.52;
+  }
+
+  .home-lyric-focus-row {
+    gap: 6px;
+  }
+
+  .home-lyric-focus-badge {
+    flex: none;
+    font-size: 15px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    box-shadow: 2.5px 2.5px 0 var(--vinyl-ink);
+  }
+
+  .home-vinyl-staff {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 64px;
+    max-width: 96px;
+    height: 28px;
+  }
+
+  .home-hero__actions--vinyl {
+    margin-top: 2.375rem;
+  }
+}
+
+/* --- Ultra-Narrow Mobile (<= 359px) --- */
+@media (max-width: 359px) {
+  .home-vinyl-wrap {
+    padding-right: 36px;
+  }
+
+  .home-vinyl-backsheet {
+    right: 36px;
+  }
+
+  .home-vinyl-player-unit {
+    width: 96px;
+    height: 96px;
+    margin-top: -48px;
+    right: -8px;
+  }
+
+  .home-lyric-focus-badge {
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+
+  .home-vinyl-staff {
+    width: 88px;
+    height: 26px;
+  }
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import MotionProvider from './components/MotionProvider';
 import SceneLogDetailPage from './pages/SceneLogDetailPage';
 import { resolveSceneLogDetailRoute } from './data/scene';
 import { loadSceneLogDetail } from './data/scene/runtime';
@@ -20,7 +21,8 @@ async function mount() {
 
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <SceneLogDetailPage
+      <MotionProvider>
+        <SceneLogDetailPage
         logDate={log.publishedAt}
         logTitle={log.detailTitle ?? log.title}
         paragraphs={log.detailContent}
@@ -29,7 +31,8 @@ async function mount() {
         imageCaption={log.detailImageCaption}
         sourceHref={log.sourceHref}
         sourceLabel={log.sourceLabel}
-      />
+        />
+      </MotionProvider>
     </React.StrictMode>
   );
 }

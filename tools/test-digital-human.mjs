@@ -37,7 +37,19 @@ test('digital human loads only the agreed files, refreshes atomically, and fails
     }
     if (url.hostname === 'kv.example.test') {
       const commands = JSON.parse(options.body);
-      return Response.json(commands.map(([command]) => ({ result: command === 'INCR' ? ++accountUsage : command === 'DECR' ? --accountUsage : command === 'GET' ? accountUsage : 1 })));
+      return Response.json(commands.map(([command, script, _numKeys, _key, limitArg]) => {
+        if (command === 'EVAL' && typeof script === 'string' && script.startsWith('-- account-quota-reserve-v1')) {
+          const limit = Number(limitArg);
+          if (accountUsage >= limit) return { result: [0, accountUsage] };
+          accountUsage += 1;
+          return { result: [1, accountUsage] };
+        }
+        if (command === 'EVAL' && typeof script === 'string' && script.startsWith('-- account-quota-rollback-v1')) {
+          accountUsage = Math.max(0, accountUsage - 1);
+          return { result: accountUsage };
+        }
+        return { result: command === 'INCR' ? ++accountUsage : command === 'DECR' ? --accountUsage : command === 'GET' ? accountUsage : 1 };
+      }));
     }
     assert.equal(url.href, 'https://example.test/v1/chat/completions');
     modelRequest = JSON.parse(options.body);

@@ -1,22 +1,26 @@
-import ReactBitsLogo from './ReactBitsLogo';
-import { sitePaths } from '../site';
 import './SiteFooter.css';
 
-export default function SiteFooter() {
+type SiteFooterProps = {
+  surface?: 'light' | 'dark';
+};
+
+export default function SiteFooter({ surface = 'light' }: SiteFooterProps) {
   return (
-    <footer className="landing-footer">
-      <div className="footer-content">
-        <div className="footer-left">
-          <div className="footer-logo-wrap" aria-label="Liutongxue logo">
-            <ReactBitsLogo />
-          </div>
-          <p className="footer-description">
-            Built with <span className="footer-heart">♥</span> — GPT5.4 · Opus5.5 · Gemini4
+    <footer
+      className="site-footer"
+      data-surface={surface === 'dark' ? 'dark' : undefined}
+    >
+      <div className="site-footer__inner">
+        <div className="site-footer__note-row">
+          <p className="site-footer__description">
+            Built with <span className="site-footer__heart" aria-hidden="true">♥</span> — GPT5.4 · Opus5.5 · Gemini4
           </p>
-          <a className="footer-link" href={sitePaths.resumeSite} target="_blank" rel="noopener noreferrer">
-            简历网站 ↗
-          </a>
-          <p className="footer-copyright">© {new Date().getFullYear()} Liutongxue</p>
+        </div>
+
+        <div className="site-footer__legal-row">
+          <p className="site-footer__copyright">
+            Copyright © {new Date().getFullYear()} Liutongxue. 保留所有权利。
+          </p>
         </div>
       </div>
     </footer>

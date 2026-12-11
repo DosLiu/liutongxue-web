@@ -33,7 +33,7 @@ type SnapshotDefinition = {
   keywords?: string[];
 };
 
-type FigureId = 'steve-jobs' | 'elon-musk' | 'zhang-yiming' | 'customer-service' | 'sales-assistant' | 'video-script-assistant' | 'liu-dongsheng';
+type FigureId = 'steve-jobs' | 'elon-musk' | 'zhang-yiming' | 'john-von-neumann' | 'alan-turing' | 'liu-dongsheng';
 
 type FigureSeoDefinition = {
   id: FigureId;
@@ -48,9 +48,6 @@ type FigureSeoDefinition = {
   keywords: string[];
   faq: SnapshotFaq[];
 };
-
-const isJobFigure = (figure: FigureSeoDefinition) =>
-  figure.id === 'customer-service' || figure.id === 'sales-assistant' || figure.id === 'video-script-assistant';
 
 type SceneSeoDefinition = {
   key: SceneLogKey;
@@ -76,12 +73,12 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
     path: '/figures/liu-dongsheng/',
     name: '刘同学的数字分身',
     personName: '刘同学',
-    title: '刘同学的数字分身 · Liutongxue',
+    title: '刘同学的数字分身：AI 工作流与交付思考 · Liutongxue',
     description: '与刘同学的 AI 数字分身交流工作方法、经历和思考。',
     heading: '刘同学的数字分身',
     lead: '我的想法、经历与思考，在这里继续和你对话。这里的回答由 AI 根据本人整理的资料生成。',
     focusSummary: ['适合讨论工作协作、AI 工作流、团队交接和交付判断。', '个人经历以已提供的资料为依据，资料不足时保留未知。'],
-    keywords: ['刘同学', '数字分身', 'AI 工作流'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', '刘同学数字分身', 'AI 工作流'],
     faq: [{ question: '这里的回答来自真人吗？', answer: '回答由 AI 根据刘同学整理的工作资料生成，不能作为本人即时表态或承诺。' }]
   },
   {
@@ -89,8 +86,8 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
     path: '/figures/steve-jobs/',
     name: '乔布斯',
     personName: 'Steve Jobs',
-    title: 'Liutongxue · 与 AI 乔布斯对话：产品定义、设计判断与创新方法',
-    description: '在 Liutongxue 和 AI 乔布斯聊产品与设计，用一种熟悉的风格把问题想得更深；这是人物实验，不是乔布斯本人发言。',
+    title: '与 AI 乔布斯对话：产品定义与设计判断 · 刘同学（Liutongxue）',
+    description: '在刘同学（Liutongxue）的思维现场与 AI 乔布斯聊产品与设计，用一种熟悉的风格把问题想得更深；这是人物实验，不是乔布斯本人发言。',
     heading: 'AI 乔布斯人物对话实验',
     lead:
       '这是 Liutongxue 的人物实验页。你在这里对话的，是一个借 Steve Jobs 公开表达风格搭起的 AI 角色；它不是本人账号，也不代表其团队。',
@@ -98,7 +95,7 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
       '适合讨论产品定义、设计判断、用户体验、发布节奏、聚焦取舍与创新方法。',
       '页面强调的是“借一种风格帮你把问题想清楚”，而不是生成可以被当作本人原话引用的内容。'
     ],
-    keywords: ['AI 乔布斯', '产品定义', '设计判断', '创新方法'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 乔布斯', '产品定义', '设计判断', '创新方法'],
     faq: [
       {
         question: '这个页面是什么？',
@@ -119,8 +116,8 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
     path: '/figures/elon-musk/',
     name: '马斯克',
     personName: 'Elon Musk',
-    title: 'Liutongxue · 与 AI 马斯克对话：第一性原理、工程决策与未来产业',
-    description: '在 Liutongxue 和 AI 马斯克聊第一性原理与工程推进，用一种高压思考风格把问题拆开；这是人物实验，不是马斯克本人发言。',
+    title: '与 AI 马斯克对话：第一性原理与工程推进 · 刘同学（Liutongxue）',
+    description: '在刘同学（Liutongxue）的思维现场与 AI 马斯克聊第一性原理与工程推进，用一种高压思考风格把问题拆开；这是人物实验，不是马斯克本人发言。',
     heading: 'AI 马斯克人物对话实验',
     lead:
       '这是 Liutongxue 的人物实验页。你在这里对话的，是一个借 Elon Musk 公开表达风格搭起的 AI 角色；它不是本人账号，也不代表其团队。',
@@ -128,7 +125,7 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
       '适合讨论第一性原理拆解、工程推进、创业节奏、技术路线与未来产业。',
       '页面更像一个高压思考入口，帮你把问题拆开，但不提供任何官方背书或真实身份映射。'
     ],
-    keywords: ['AI 马斯克', '第一性原理', '工程决策', '未来产业'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 马斯克', '第一性原理', '工程决策', '未来产业'],
     faq: [
       {
         question: '这个页面是什么？',
@@ -149,8 +146,8 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
     path: '/figures/zhang-yiming/',
     name: '张一鸣',
     personName: '张一鸣',
-    title: 'Liutongxue · 与 AI 张一鸣对话：产品增长、组织效率与全球化判断',
-    description: '在 Liutongxue 和 AI 张一鸣聊增长与组织效率，用一种冷静清晰的风格继续拆问题；这是人物实验，不是张一鸣本人发言。',
+    title: '与 AI 张一鸣对话：产品增长与组织效率 · 刘同学（Liutongxue）',
+    description: '在刘同学（Liutongxue）的思维现场与 AI 张一鸣聊增长与组织效率，用一种冷静清晰的风格继续拆问题；这是人物实验，不是张一鸣本人发言。',
     heading: 'AI 张一鸣人物对话实验',
     lead:
       '这是 Liutongxue 的人物实验页。你在这里对话的，是一个借张一鸣公开表达风格搭起的 AI 角色；它不是本人账号，也不代表其团队。',
@@ -158,7 +155,7 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
       '适合讨论产品增长、组织效率、管理方法、内容平台与全球化判断。',
       '页面更像借一种冷静、结构化的思路陪你拆问题，不应被引用为真实人物的官方表述。'
     ],
-    keywords: ['AI 张一鸣', '产品增长', '组织效率', '全球化判断'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 张一鸣', '产品增长', '组织效率', '全球化判断'],
     faq: [
       {
         question: '这个页面是什么？',
@@ -175,98 +172,68 @@ const figureSeoDefinitions: FigureSeoDefinition[] = [
     ]
   },
   {
-    id: 'customer-service',
-    path: '/figures/customer-service/',
-    name: '客服助理',
-    personName: '客服助理',
-    title: 'Liutongxue · AI 客服助理：客户咨询、异议处理与成交推进话术',
-    description: '在 Liutongxue 和 AI 客服助理演练客户咨询、嫌贵、砍价、考虑一下和不回复等场景，拿到更自然、更专业的话术。',
-    heading: 'AI 客服助理岗位对话实验',
+    id: 'john-von-neumann',
+    path: '/figures/john-von-neumann/',
+    name: '冯·诺依曼',
+    personName: 'John von Neumann',
+    title: '与 AI 冯·诺依曼对话：博弈论决策与系统架构 · 刘同学（Liutongxue）',
+    description: '在刘同学（Liutongxue）的思维现场与 AI 冯·诺依曼聊博弈论决策、计算架构与跨学科数学建模；这是人物实验，不是本人发言。',
+    heading: 'AI 冯·诺依曼人物对话实验',
     lead:
-      '这是 Liutongxue 的岗位实验页。你在这里对话的，是一个面向真实业务场景的 AI 客服助理，用来帮你处理客户咨询、异议与推进回复。',
+      '这是 Liutongxue 的人物实验页。你在这里对话的，是一个借约翰·冯·诺依曼思维框架搭起的 AI 角色；它用于博弈推演与架构分析，不代表真实历史人物发言。',
     focusSummary: [
-      '适合讨论客户咨询、客户异议、嫌贵、砍价、考虑一下、不回复和推进下一步等场景。',
-      '页面重点是帮你生成可直接发送的话术，同时避免夸大效果、强行逼单和高风险承诺。'
+      '适合讨论多方博弈策略、计算与 AI 系统架构瓶颈、概率决策与跨学科建模。',
+      '强调先对问题快速分类，再建立精确结构、均衡点与可验算边界。'
     ],
-    keywords: ['AI 客服助理', '客户咨询回复', '异议处理', '成交推进话术'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 冯·诺依曼', '冯诺依曼', '博弈论', '计算架构', '数学建模'],
     faq: [
       {
         question: '这个页面是什么？',
-        answer: '这是 Liutongxue 的 AI 客服助理岗位对话实验页，适合围绕客户咨询、异议处理、嫌贵和推进下一步等场景生成回复话术。'
+        answer: '这是 Liutongxue 的 AI 冯·诺依曼人物对话实验页，适合围绕博弈论决策、系统架构瓶颈与跨学科数学建模拆解问题。'
       },
       {
-        question: '适合把什么信息发给 AI 客服助理？',
-        answer: '最好一起提供你的业务、产品或服务、客户原话、你想推进到哪一步，以及你的语气偏好，这样生成的话术会更贴场景。'
+        question: '这里的内容是否代表人物本人发言？',
+        answer: '不是。这里展示的是借约翰·冯·诺依曼方法论与表达风格搭起的 AI 对话实验角色。'
       },
       {
-        question: '这个页面会不会帮我夸大承诺或强行逼单？',
-        answer: '不会。这个岗位设定明确要求不承诺一定成交、不夸大效果、不强行逼单，也不编造不存在的优惠、案例和结果。'
+        question: '适合问 AI 冯·诺依曼什么问题？',
+        answer: '适合讨论竞争定价与多方博弈、系统与数据管道架构瓶颈、AI 工作流可靠性以及不确定性决策等问题。'
       }
     ]
   },
   {
-    id: 'sales-assistant',
-    path: '/figures/sales-assistant/',
-    name: '销售助理',
-    personName: '销售助理',
-    title: 'Liutongxue · AI 销售助理：判断客户意向、分析卡点与生成跟进话术',
-    description: '在 Liutongxue 和 AI 销售助理一起判断客户意向、分析没下单原因，并生成自然、不强迫、能推进下一步的销售跟进话术。',
-    heading: 'AI 销售助理岗位对话实验',
+    id: 'alan-turing',
+    path: '/figures/alan-turing/',
+    name: '图灵',
+    personName: 'Alan Turing',
+    title: '与 AI 图灵对话：可计算边界与形式化推理 · 刘同学（Liutongxue）',
+    description: '在刘同学（Liutongxue）的思维现场与 AI 图灵聊可计算边界、原子化问题分解、安全攻击视角与形式化验证；这是人物实验，不是本人发言。',
+    heading: 'AI 图灵人物对话实验',
     lead:
-      '这是 Liutongxue 的岗位实验页。你在这里对话的，是一个面向真实业务场景的 AI 销售助理，用来帮你判断客户意向、分析跟进卡点，并生成可直接发送的话术。',
+      '这是 Liutongxue 的人物实验页。你在这里对话的，是一个借艾伦·图灵计算思维搭起的 AI 角色；它用于逻辑分解与安全性审视，不代表真实历史人物发言。',
     focusSummary: [
-      '适合讨论客户咨询后沉默、已经报价、说考虑一下、问了很多但没付款，以及预约、体验、付款、到店、电话沟通等推进场景。',
-      '页面重点是先判断客户意向和卡点，再生成自然、不油腻、不强迫的销售跟进话术，同时避免虚假稀缺和高风险承诺。'
+      '适合讨论复杂需求形式化定义、可计算边界、最小可计算模型、系统安全攻击视角与反例验证。',
+      '强调逻辑精确、简洁直接、不忽略任何边界输入，区分困难但可解与原理不可解。'
     ],
-    keywords: ['AI 销售助理', '销售跟进话术', '客户意向判断', '成交推进'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 图灵', '艾伦图灵', '可计算性', '形式化推理', '系统安全'],
     faq: [
       {
         question: '这个页面是什么？',
-        answer: '这是 Liutongxue 的 AI 销售助理岗位对话实验页，适合围绕客户意向判断、没下单原因分析和下一句销售跟进话术生成继续拆问题。'
+        answer: '这是 Liutongxue 的 AI 图灵人物对话实验页，适合围绕问题形式化分解、可计算性分析、安全审视与反例验证拆解问题。'
       },
       {
-        question: '适合把什么信息发给 AI 销售助理？',
-        answer: '最好一起提供你的业务、产品或服务、客户当前状态、客户原话、你希望推进到哪一步，以及你的语气偏好，这样生成的话术会更贴场景。'
+        question: '这里的内容是否代表人物本人发言？',
+        answer: '不是。这里展示的是借艾伦·图灵计算思维搭起的 AI 对话实验角色。'
       },
       {
-        question: '这个页面会不会帮我强行逼单或编造优惠？',
-        answer: '不会。这个岗位设定明确要求不承诺一定成交、不制造虚假稀缺、不强行逼单，也不编造优惠、名额、案例和效果。'
-      }
-    ]
-  },
-  {
-    id: 'video-script-assistant',
-    path: '/figures/video-script-assistant/',
-    name: '口播短视频助理',
-    personName: '口播短视频助理',
-    title: 'Liutongxue · AI 口播短视频助理：把真实业务场景写成可直接拍的获客脚本',
-    description: '在 Liutongxue 和 AI 口播短视频助理一起，把真实业务场景拆成可直接拍、可直接说、可直接用于获客的短视频口播脚本。',
-    heading: 'AI 口播短视频助理岗位对话实验',
-    lead:
-      '这是 Liutongxue 的岗位实验页。你在这里对话的，是一个面向真实业务场景的 AI 口播短视频助理，用来把你的业务主题直接拆成今天就能拍的短视频脚本。',
-    focusSummary: [
-      '适合讨论短视频获客、口播选题、开场钩子、真实客户问题、成交卡点，以及评论、私信、咨询、领取资料等转化动作。',
-      '页面重点是把主题改写成真实老板能直接说出口的脚本，同时避免空泛趋势、培训腔、夸大承诺和真人判断外包。'
-    ],
-    keywords: ['AI 口播短视频助理', '短视频脚本', '口播脚本', '短视频获客'],
-    faq: [
-      {
-        question: '这个页面是什么？',
-        answer: '这是 Liutongxue 的 AI 口播短视频助理岗位对话实验页，适合把真实业务主题拆成可直接拍、可直接说的短视频脚本。'
-      },
-      {
-        question: '适合把什么信息发给 AI 口播短视频助理？',
-        answer: '最好一起提供你的业务、产品或服务、想拍的主题、想吸引哪类客户，以及希望引导到评论、私信、咨询还是领取资料，这样脚本会更贴场景。'
-      },
-      {
-        question: '如果我只给一句主题，它也会直接出稿吗？',
-        answer: '会。这个岗位设定要求即使信息不完整，也要先基于常见小老板场景给你一个能拍的初稿，再提醒你补充 2 到 3 项关键信息。'
+        question: '适合问 AI 图灵什么问题？',
+        answer: '适合讨论复杂需求的状态机建模、系统安全边界与攻击向量分析、算法可行性判断与严谨逻辑检验。'
       }
     ]
   }
 ];
 
-const figureIndexSeoDefinitions = figureSeoDefinitions.filter((figure) => !isJobFigure(figure) && figure.id !== 'liu-dongsheng');
+const figureIndexSeoDefinitions = figureSeoDefinitions.filter((figure) => figure.id !== 'liu-dongsheng');
 const figureSeoByPath = Object.fromEntries(figureSeoDefinitions.map((figure) => [figure.path, figure])) as Record<string, FigureSeoDefinition>;
 const figureSeoById = Object.fromEntries(figureSeoDefinitions.map((figure) => [figure.id, figure])) as Record<FigureId, FigureSeoDefinition>;
 
@@ -336,7 +303,7 @@ const sceneSeoDefinitions: Record<SceneLogKey, SceneSeoDefinition> = {
 const sceneSeoByPath = Object.fromEntries(Object.values(sceneSeoDefinitions).map((scene) => [scene.path, scene])) as Record<string, SceneSeoDefinition>;
 
 const sortLogsDesc = (logs: SceneLogPreview[]) => [...logs].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-const stripSitePrefix = (title: string) => title.replace(/^Liutongxue\s*[·｜|-]\s*/, '').trim();
+const stripSitePrefix = (title: string) => title.replace(/^(?:Liutongxue|刘同学（Liutongxue）)\s*[·｜|-]\s*/, '').replace(/\s*[·｜|-]\s*(?:刘同学（Liutongxue）|Liutongxue|刘同学)$/, '').trim();
 const trimSentenceEnding = (text: string) => text.replace(/[。！？!?]+$/u, '');
 const removeLeadingRecord = (text: string) => text.replace(/^记录\s*/, '');
 
@@ -376,22 +343,22 @@ const renderItems = (sceneBasePath: string, items: SnapshotLinkItem[] = []) => {
 };
 
 const buildFigureIndexPage = (): SnapshotDefinition => ({
-  title: 'Liutongxue · 硅基同事：虚拟名人与刘同学数字分身对话',
-  description: '进入刘同学（Liutongxue）的「硅基同事」，与乔布斯、马斯克、张一鸣 3 位虚拟名人及刘同学的数字分身在线对话，游客每天可体验 5 次；虚拟名人对话属于实验模拟，不代表本人官方发言。',
-  heading: '硅基同事',
-  keywords: ['硅基同事', '刘同学数字分身', 'AI 对话', 'AI 乔布斯', 'AI 马斯克', 'AI 张一鸣', 'Liutongxue'],
+  title: '思维现场：乔布斯、马斯克、张一鸣、冯·诺依曼、图灵与数字分身对话 · 刘同学（Liutongxue）',
+  description: '进入刘同学（Liutongxue）的「思维现场」，与乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 5 位虚拟名人及刘同学的数字分身在线对话，游客每天可体验 5 次，邮箱验证码登录后每日可聊 10 次；虚拟名人对话属于实验模拟，不代表本人官方发言。',
+  heading: '思维现场',
+  keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', '思维现场', '刘同学数字分身', 'AI 对话', 'AI 乔布斯', 'AI 马斯克', 'AI 张一鸣', 'AI 冯·诺依曼', 'AI 图灵'],
   lead:
-    '这里收录 3 位受公开人物表达风格启发的虚拟名人（乔布斯、马斯克、张一鸣）以及刘同学的数字分身，游客每天可体验 5 次对话。虚拟名人对话属于实验模拟，不代表人物本人、其团队或任何官方机构。',
+    '这里收录 5 位受传奇人物思维风格启发的虚拟名人（乔布斯、马斯克、张一鸣、冯·诺依曼、图灵）以及刘同学的数字分身，游客每天可体验 5 次对话，邮箱验证码登录后每日可聊 10 次。虚拟名人对话属于实验模拟，不代表人物本人、其团队或任何官方机构。',
   sections: [
     {
       title: '这个栏目适合怎么用',
       paragraphs: [
-        '如果你想讨论产品定义、设计判断、第一性原理、增长策略或组织效率，可以从这里借一种熟悉的风格，把问题继续想深一点。',
+        '如果你想讨论产品定义、设计判断、第一性原理、增长策略、博弈建模或形式化系统推理，可以从这里借一种熟悉的风格，把问题继续想深一点。',
         '这些页面更接近“借一个人物气质陪你思考”，而不是复刻真实人物的完整观点体系，更不是官方发言。'
       ]
     },
     {
-      title: '当前可体验的硅基同事',
+      title: '当前可体验的对话角色',
       items: figureIndexSeoDefinitions.map((figure) => ({
         title: figure.heading,
         href: figure.path,
@@ -399,7 +366,7 @@ const buildFigureIndexPage = (): SnapshotDefinition => ({
       }))
     },
     {
-      title: '一个持续进化中的我',
+      title: '一个持续进化中的刘同学',
       paragraphs: ['把我走过的路，和想过的事，跨越时空与你交谈'],
       items: [{ title: '刘同学', href: '/figures/liu-dongsheng/', description: '与刘同学的 AI 数字分身交流工作方法、经历和思考。' }]
     }
@@ -407,7 +374,7 @@ const buildFigureIndexPage = (): SnapshotDefinition => ({
   faq: [
     {
       question: '这个页面是什么？',
-      answer: '这是刘同学（Liutongxue）的「硅基同事」入口页，包含乔布斯、马斯克、张一鸣 3 位虚拟名人与刘同学的数字分身，共 4 个在线对话入口。'
+      answer: '这是刘同学（Liutongxue）的「思维现场」入口页，包含乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 5 位虚拟名人与刘同学的数字分身，共 6 个在线对话入口。'
     },
     {
       question: '这些对话是否代表人物本人官方发言？',
@@ -415,7 +382,7 @@ const buildFigureIndexPage = (): SnapshotDefinition => ({
     },
     {
       question: '适合从这里进入什么样的对话？',
-      answer: '适合进入产品定义、设计判断、第一性原理、组织效率、增长方法和创业决策等主题的对话。'
+      answer: '适合进入产品定义、设计判断、第一性原理、组织效率、博弈决策、系统架构与形式化推理等主题的对话。'
     }
   ]
 });
@@ -440,9 +407,9 @@ const buildFigureDetailPage = (figure: FigureSeoDefinition): SnapshotDefinition 
         title: '继续浏览',
         items: [
           {
-            title: '返回硅基同事总入口',
+            title: '返回思维现场总入口',
             href: '/figures/',
-            description: '回到全部硅基同事，继续挑一位聊下去。'
+            description: '回到思维现场，继续挑一位聊下去。'
           },
           {
             title: nextFigure.heading,
@@ -464,10 +431,10 @@ const buildFigureDetailPage = (figure: FigureSeoDefinition): SnapshotDefinition 
 const sceneLogsLabel = SCENE_LOGS_UNDER_MAINTENANCE ? '检修升级中的 AI 工作日志' : 'AI 工作日志';
 
 const buildSceneIndexPage = (): SnapshotDefinition => ({
-  title: 'Liutongxue · 案发现场：刘同学的 AI 作品与实证',
-  description: `刘同学（Liutongxue）的「案发现场」作品合集，集中展示可亲自验证的 AI 交付成品（零手写代码的简历网站、微信小程序「就喝1杯」）与${sceneLogsLabel}。`,
+  title: '案发现场：AI 交付作品与实证 · 刘同学（Liutongxue）',
+  description: `刘同学（Liutongxue）的「案发现场」作品合集，集中展示可亲自验证的 AI 交付成品（0 手写代码的简历网站、微信小程序「就喝1杯」、「本地AI群组」多 Bot 协同工作台只读演示）与${sceneLogsLabel}。`,
   heading: '案发现场',
-  keywords: ['案发现场', '刘同学 AI 作品', '零手写代码简历网站', '就喝1杯微信小程序', 'AI 工作日志', 'Liutongxue'],
+  keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', '案发现场', '0 手写代码简历网站', '就喝1杯微信小程序', '本地AI群组', 'AI 工作日志'],
   lead: '作品与实证 · 每个项目都能点进去验证。这里集中展示刘同学用 AI 交付的真实上线项目与项目演进记录。',
   sections: [
     {
@@ -477,13 +444,19 @@ const buildSceneIndexPage = (): SnapshotDefinition => ({
           title: '简历网站',
           href: 'https://jianli.liutongxue.com.cn/',
           meta: '已交付上线 · 独立站点',
-          description: '刘同学的个人简历网站，从页面设计、代码实现到部署上线全程由 AI 完成，零手写代码。'
+          description: '刘同学的个人简历网站，从页面设计、代码实现到部署上线全程由 AI 完成，0 手写代码。'
         },
         {
           title: '就喝1杯',
           href: '/scene/',
           meta: '微信小程序 · 扫码体验',
-          description: '趣味零糖零卡奶茶小程序，点单、摇杯、插吸管，仪式感拉满。'
+          description: '趣味0糖0卡奶茶小程序，点单、摇杯、插吸管，仪式感拉满。'
+        },
+        {
+          title: '本地AI群组',
+          href: '/scene/local-ai-group/',
+          meta: '本地私有部署 · 1:1 只读演示',
+          description: '部署在个人主机上的多 Bot 群聊工作台：本地目录即知识库，多个角色 Bot 共享调用并按需直连云端大模型 API 协作交付。'
         }
       ]
     },
@@ -508,7 +481,7 @@ const buildSceneIndexPage = (): SnapshotDefinition => ({
     },
     {
       question: '简历网站和本站是什么关系？',
-      answer: '本站（ai.liutongxue.com.cn）是刘同学的 AI 项目合集与持续进化更新站；个人简历网站托管在独立域名 jianli.liutongxue.com.cn，同时也是本站展示的零手写代码 AI 作品之一。'
+      answer: '本站（ai.liutongxue.com.cn）是刘同学的 AI 项目合集与持续进化更新站；个人简历网站托管在独立域名 jianli.liutongxue.com.cn，同时也是本站展示的0 手写代码 AI 作品之一。'
     }
   ]
 });
@@ -574,10 +547,10 @@ const buildSceneDetailPage = (scene: SceneSeoDefinition, log: SceneLogPreview): 
 
 export const criticalPageContent: Record<string, SnapshotDefinition> = {
   '/': {
-    title: 'Liutongxue · 刘同学的 AI 项目合集站：案发现场与硅基同事',
-    description: '刘同学（Liutongxue）的 AI 项目合集与进化更新站，集中展示「案发现场」里的可验证 AI 作品（零手写代码简历网站、微信小程序「就喝1杯」等）与「硅基同事」在线对话（虚拟名人与刘同学数字分身）。',
+    title: '刘同学（Liutongxue）· AI 项目合集与思维现场',
+    description: '刘同学（Liutongxue）的 AI 项目合集与进化更新站，集中展示「案发现场」里的可验证 AI 作品（0 手写代码简历网站、微信小程序「就喝1杯」等）与「思维现场」在线对话（虚拟名人与刘同学数字分身）。',
     heading: 'Liutongxue · 刘同学的 AI 项目合集站',
-    keywords: ['Liutongxue', '刘同学', 'AI 项目合集', '案发现场', '硅基同事', '刘同学数字分身', '零手写代码', 'AI 交付作品'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 项目合集', '案发现场', '思维现场', '刘同学数字分身', '0 手写代码', 'AI 交付作品'],
     lead:
       '这里是刘同学（Liutongxue）的 AI 项目合集与持续进化更新站，展示亲手推动交付的 AI 作品，并开放虚拟名人与刘同学数字分身的在线对话。个人简历另有独立网站 jianli.liutongxue.com.cn。',
     sections: [
@@ -585,7 +558,7 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
         title: '站点结构说明',
         paragraphs: [
           '本站（ai.liutongxue.com.cn）是刘同学（Liutongxue）的项目合集与进化更新站；个人完整简历托管在独立的简历网站（jianli.liutongxue.com.cn）。',
-          '「案发现场」（/scene/）收录可亲自验证的 AI 交付作品；「硅基同事」（/figures/）提供 3 位虚拟名人与刘同学数字分身的在线对话体验。'
+          '「案发现场」（/scene/）收录可亲自验证的 AI 交付作品；「思维现场」（/figures/）提供 5 位虚拟名人与刘同学数字分身的在线对话体验，同时开放「集思录」（/meditations/）与「路演大厅」（/roadshow/）。'
         ]
       },
       {
@@ -597,14 +570,14 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
             description: `查看刘同学的 AI 作品与实证：简历网站、微信小程序「就喝1杯」及${sceneLogsLabel}。`
           },
           {
-            title: '硅基同事',
+            title: '思维现场',
             href: '/figures/',
-            description: '与乔布斯、马斯克、张一鸣 3 位虚拟名人以及刘同学的数字分身在线对话，游客每天可体验 5 次。'
+            description: '与乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 5 位虚拟名人以及刘同学的数字分身在线对话，游客每天可体验 5 次，邮箱登录后每日可聊 10 次。'
           },
           {
             title: '刘同学个人简历网站',
             href: 'https://jianli.liutongxue.com.cn/',
-            description: '独立的个人简历站点，同时也是零手写代码、全程由 AI 交付的成品证据。'
+            description: '独立的个人简历站点，同时也是0 手写代码、全程由 AI 交付的成品证据。'
           }
         ]
       }
@@ -612,11 +585,11 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
     faq: [
       {
         question: 'Liutongxue 是什么网站？',
-        answer: 'Liutongxue（ai.liutongxue.com.cn）是刘同学的 AI 项目合集与持续进化更新站，展示可验证的 AI 作品并提供「硅基同事」在线对话体验。'
+        answer: 'Liutongxue（ai.liutongxue.com.cn）是刘同学的 AI 项目合集与持续进化更新站，展示可验证的 AI 作品并提供「思维现场」在线对话体验。'
       },
       {
         question: '本站和简历网站是什么关系？',
-        answer: '本站是刘同学的项目合集站；个人简历托管在独立的简历网站 https://jianli.liutongxue.com.cn/，页脚和「案发现场」中均可直接跳转访问。'
+        answer: '本站是刘同学（Liutongxue）的项目合集站；个人简历托管在独立的简历网站 https://jianli.liutongxue.com.cn/，首页和「案发现场」中均可直接跳转访问。'
       },
       {
         question: 'Liutongxue 项目合集站的正式地址是哪个？',
@@ -626,12 +599,146 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
   },
   '/figures/': buildFigureIndexPage(),
   '/scene/': buildSceneIndexPage(),
+  '/meditations/': {
+    title: '集思录：把读过的书蒸馏成随时可对话的方法论 · 刘同学（Liutongxue）',
+    description:
+      '刘同学（Liutongxue）的个人思想书桌「集思录」：无边书桌已点亮《我的奋斗》《博弈论与经济行为》《第一性原理》《学会提问》《定位》等 14 本方法论书籍，支持按书提问或问整座书架，所思所想已融入刘同学数字分身。',
+    heading: '集思录',
+    keywords: [
+      '刘同学',
+      'Liutongxue',
+      '刘同学（Liutongxue）',
+      '集思录',
+      '我的奋斗',
+      '博弈论与经济行为',
+      '第一性原理',
+      '学会提问',
+      '定位',
+      '一个广告人的自白',
+      '镜头的语法',
+      '借势',
+      '主角',
+      '潜意识',
+      '潜意识之门',
+      '引爆点',
+      '影响力',
+      '一切从广告开始',
+      '历史批判研读',
+      '博弈论',
+      '破界创新',
+      '批判性思维',
+      '心智定位',
+      '广告实务',
+      '镜头语言',
+      '小品牌借势',
+      '个人品牌',
+      '自我观察与习惯',
+      '生生不息催眠',
+      '传播扩散',
+      '说服心理学',
+      '直效广告',
+      '书架 AI',
+      '刘同学数字分身'
+    ],
+    lead: '把读过的书蒸馏成随时可对话的方法论。点开已点亮的书直接提问，所思所想已融入刘同学的数字分身。',
+    sections: [
+      {
+        title: '已点亮方法论',
+        paragraphs: [
+          '《我的奋斗（历史批判研读）》（Ralph Manheim 英译本底本）：提炼为 5 条核心规则与 7 项史料校勘与媒体识读能力，覆盖材料版本分层、单一归因审计、宣传闭环识读、制度权利链追踪与自报成效边界核查等场景。',
+          '《博弈论与经济行为》（约翰·冯·诺伊曼 / 奥斯卡·摩根斯顿）：提炼为 5 条核心规则与 20 项策略与合作博弈能力，覆盖信息集建模、正规型矩阵、极小极大双侧保障、联盟特征函数、占优稳定集与市场议价区间等场景。',
+          '《第一性原理》（李善友）：提炼为 5 条核心规则与 12 项公理化与破界创新能力，覆盖非连续性经验外推审查、基石假设定位、破界创新、组织刷新、同口径成本拆解、思想实验与逻辑三洽复核等场景。',
+          '《学会提问》（原书第 11 版）：提炼为 6 条核心规则与 19 项可执行批判性思维能力，覆盖论证拆解、自我复核、隐含假设检验、逻辑谬误诊断、证据与数据口径审计等场景。',
+          '《定位》（阿尔·里斯 / 杰克·特劳特）：提炼为 5 条核心规则与 21 项可执行心智定位能力，覆盖心智位置诊断、竞争认知地图、心智空位、品牌命名与延伸、信任状、运营对齐与个人职业定位等场景。',
+          '《一个广告人的自白》（大卫·奥格威）：提炼为 5 条核心规则与 19 项可执行广告实务能力，覆盖消费者承诺、标题正文、分镜证明、测试换稿、品牌形象守护与创意团队交付等场景。',
+          '《镜头的语法》（罗伊·汤普森 / 克里斯托弗·J·鲍恩）：提炼为 6 条核心规则与 25 项可执行镜头语言能力，覆盖画幅安全区、景别选择、构图与视线、焦距与光影、轴线与正反打、运镜调度与可剪覆盖等场景。',
+          '《借势》（金枪大叔）：提炼为 6 条核心规则与 38 项可执行品牌与起盘能力，覆盖价格锚点、外部借力、品类命名、口语化广告语、局部市场试点、接单条件与短视频单变量试错等场景。',
+          '《主角》（金枪大叔）：提炼为 6 条核心规则与 26 项可执行个人品牌与表达能力，覆盖前三条视频、个人品牌三系统、产品钩子、口播压缩、作品集背书、价值报价与小店文旅传播等场景。',
+          '《潜意识》（约瑟夫·墨菲）：提炼为 5 条核心规则与 16 项可执行自我观察与练习能力，覆盖暗示与大前提筛查、自我提示改写、头脑电影排练、难题孵化核验、习惯替代反应与界线沟通等场景。',
+          '《潜意识之门》（斯蒂芬·吉利根）：提炼为 5 条核心规则与 22 项可执行创造性状态能力，覆盖反应模式梳理、中正准备、四步转化、原型资源、两极和解、四方钻石与资源委员会等场景。',
+          '《引爆点》（马尔科姆·格拉德威尔，第五版）：提炼为 5 条核心规则与 17 项可执行传播诊断能力，覆盖三法则小试、跨圈联络员与内行识别、附着力试播、150 法则与小组扩散、首用与续用拆分及渠道疲劳排查等场景。',
+          '《影响力》（罗伯特·西奥迪尼，全新升级版）：提炼为 5 条核心规则与 27 项可执行说服与核查能力，覆盖互惠、喜好、社会认同、权威、稀缺、承诺与一致、联盟七大原则、完整报价比较、跨群体互赖合作与圈内偏袒审查等场景。',
+          '《一切从广告开始》（克劳德·霍普金斯）：提炼为 5 条核心规则与 19 项可执行直效广告与验证能力，覆盖销售简报、实地购买障碍调研、同正文标题对比、试用兑付与门店就绪、获客回款核算及保留基线小试放量等场景。',
+          '所有已点亮的阅读思考不仅可在「集思录」无边书桌上单独或联合提问，也已同步融入「刘同学的数字分身」。'
+        ]
+      }
+    ],
+    faq: [
+      {
+        question: '「集思录」是什么页面？',
+        answer: '「集思录」是刘同学的个人思想书桌，将读过的经典书籍蒸馏成可对话的方法论，支持在无边书桌上按书提问或向整座书架提问。'
+      },
+      {
+        question: '为什么有些书目前无法点开？',
+        answer: '全彩真实封面的书（当前为《我的奋斗》、《博弈论与经济行为》、《第一性原理》、《学会提问》、《定位》、《一个广告人的自白》、《镜头的语法》、《借势》、《主角》、《潜意识》、《潜意识之门》、《引爆点》、《影响力》、《一切从广告开始》共 14 本）代表已完成方法论蒸馏并可实时对话；纯白素封书代表已列入阅读与蒸馏排期，后续会逐本点亮。'
+      }
+    ]
+  },
+  '/roadshow/': {
+    title: '路演大厅：产品与 AI 实战演播厅 · 刘同学（Liutongxue）',
+    description:
+      '刘同学（Liutongxue）的极夜暗场「路演大厅」：以 Apple Keynote 发布会演播厅呈现产品与 AI 实战路演分享，现已上架《把岗位，交给GROK群组》25 页实战分享，下一站 — 杭州。',
+    heading: '路演大厅',
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', '路演大厅', 'AI 实战路演', '把岗位，交给GROK群组', 'Keynote 演播厅'],
+    lead: '极夜暗场 Keynote 演播厅，集中呈现刘同学的产品与 AI 实战路演分享；现已上架《把岗位，交给GROK群组》，下一站 — 杭州。',
+    sections: [
+      {
+        title: '空间说明',
+        paragraphs: [
+          '路演大厅采用对称单点透视暗场演播厅设计，巨幕与黑镜舞台地台支持实时光影倒影联动，左右暗墙配备透明亚克力壁挂展位。',
+          '目前已上架《把岗位，交给GROK群组》（25 页视频流程拆解与 8 步搭建指南），点击左侧展位实体盒即可在巨幕内全屏翻页观看，更多路演片库持续更新中。'
+        ]
+      }
+    ],
+    faq: [
+      {
+        question: '「路演大厅」是什么页面？',
+        answer: '「路演大厅」是刘同学展示产品与 AI 实战路演 PPT 的沉浸式暗场演播厅，现已上架《把岗位，交给GROK群组》，支持直接在巨幕中翻页、总览与全屏观看。'
+      }
+    ]
+  },
+  '/scene/local-ai-group/': {
+    title: '本地AI群组：本地私有部署与多 Bot 群聊协同演示 · 刘同学（Liutongxue）',
+    description:
+      '体验刘同学（Liutongxue）的「本地AI群组」1:1 只读交互演示：本地目录即知识库，在个人主机上协同调度主管、文案与剪辑 Bot，推理按需直连云端大模型 API。',
+    heading: '本地AI群组',
+    keywords: [
+      '刘同学',
+      'Liutongxue',
+      '刘同学（Liutongxue）',
+      '本地AI群组',
+      '本地私有部署',
+      '本地知识库',
+      '多 Bot 群聊协同',
+      '云端大模型 API'
+    ],
+    lead: '部署在个人主机上的多 Bot 群聊工作台，网页端提供 1:1 只读交互演示，展示「新媒体运营部」主管、文案与剪辑 Bot 共享本地知识库的完整协同流程。',
+    sections: [
+      {
+        title: '核心架构与优势',
+        paragraphs: [
+          '客户端、历史会话与工作区文档全部留存在个人本地主机，本地目录即知识库，改完保存即时生效，多个 Bot 可按角色共享挂载并沉淀产出。',
+          '推理阶段仅将当前任务命中的相关上下文按需直连云端大模型 API，无需第三方 SaaS 托管平台中转。'
+        ]
+      }
+    ],
+    faq: [
+      {
+        question: '这个网页演示连接了真实本地主机吗？',
+        answer: '没有。网页端为纯前端 1:1 只读演示，展示预设的新媒体运营部多 Bot 群聊与独立主管单聊示例，不支持发送消息或下载附件。'
+      },
+      {
+        question: '既然调用云端大模型 API，为什么还要本地部署群聊？',
+        answer: '本地目录即知识库，历史记录、品牌规范和交付文档全部留存在个人主机上，无需反复上传第三方后台；多 Bot 共享同一套本地上下文，仅在推理时按需直连云端大模型 API。'
+      }
+    ]
+  },
   '/scene/ai-logs/': {
-    title: 'Liutongxue · AI 工作日志：三支 AI 原生队伍的工作现场',
+    title: 'AI 工作日志：三支 AI 原生队伍的工作现场 · 刘同学（Liutongxue）',
     description:
       '汇总 AI 原生数字居民、AI 原生博客运营团队与 AI 原生建站运营团队的 13 篇工作日志，按时间倒序排列，持续更新。',
     heading: 'AI 工作日志',
-    keywords: ['AI 工作日志', 'AI 原生数字居民', 'AI 博客运营团队', 'AI 建站运营团队', '多智能体协作', 'Liutongxue'],
+    keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 工作日志', 'AI 原生数字居民', 'AI 博客运营团队', 'AI 建站运营团队', '多智能体协作'],
     lead: '这里汇总三支 AI 原生队伍的全部工作日志，按发布时间倒序排列。',
     sections: [
       {
@@ -683,7 +790,7 @@ export function resolveCriticalPageSeoMetadata(pathname: string, fallbackTitle: 
       title: fallbackTitle,
       description: fallbackDescription,
       socialTitle: stripSitePrefix(fallbackTitle) || fallbackTitle,
-      keywords: 'Liutongxue, 刘同学, AI 项目合集, 案发现场, 硅基同事',
+      keywords: '刘同学, Liutongxue, 刘同学（Liutongxue）, AI 项目合集, 案发现场, 思维现场',
       ogType: 'website' as const,
       structuredDataTitle: stripSitePrefix(fallbackTitle) || fallbackTitle
     };
@@ -696,7 +803,7 @@ export function resolveCriticalPageSeoMetadata(pathname: string, fallbackTitle: 
       title: page.title,
       description: page.description,
       socialTitle: page.heading,
-      keywords: (page.keywords ?? [scene?.collectionTitle ?? 'AI 工作日志', '刘同学', 'Liutongxue']).join(', '),
+      keywords: (page.keywords ?? ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', scene?.collectionTitle ?? 'AI 工作日志']).join(', '),
       ogType: 'article' as const,
       publishedTime: `${sceneDetailMatch[2]}T00:00:00+08:00`,
       modifiedTime: `${sceneDetailMatch[2]}T00:00:00+08:00`,
@@ -709,7 +816,7 @@ export function resolveCriticalPageSeoMetadata(pathname: string, fallbackTitle: 
     title: page.title,
     description: page.description,
     socialTitle: page.heading,
-    keywords: (page.keywords ?? ['Liutongxue', '刘同学', 'AI 项目合集']).join(', '),
+    keywords: (page.keywords ?? ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 项目合集']).join(', '),
     ogType: 'website' as const,
     structuredDataTitle: page.heading
   };
@@ -772,9 +879,12 @@ export function renderSceneLogMaintenancePage(canonicalUrl: string, sceneHref: s
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${heading} · Liutongxue</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>${heading} · 刘同学（Liutongxue）</title>
     <meta name="description" content="${description}" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="robots" content="${escapeHtml(robots)}" />
     <meta name="googlebot" content="${escapeHtml(robots)}" />
     <meta name="bingbot" content="${escapeHtml(robots)}" />
@@ -782,17 +892,23 @@ export function renderSceneLogMaintenancePage(canonicalUrl: string, sceneHref: s
     <style>
       ${criticalPageFallbackStyle}
       * { box-sizing: border-box; }
-      body { margin: 0; font-family: system-ui, "Microsoft YaHei", sans-serif; }
-      .static-page-fallback__hero a { display: inline-block; margin-top: 1.25rem; color: #b1c7ff; }
+      body { margin: 0; background: #ffffff; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      .static-page-fallback { display: flex; align-items: center; }
+      .static-page-fallback__hero { max-width: 640px; margin: 0 auto; padding: clamp(2rem, 4vw, 3rem); text-align: center; }
+      .maintenance-pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem; border-radius: 9999px; background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.08); color: #6e6e73; font-size: 0.8125rem; font-weight: 500; margin-bottom: 1.15rem; }
+      .maintenance-pill__dot { width: 6px; height: 6px; border-radius: 50%; background: #b25e09; }
+      .static-page-fallback__cta { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; margin-top: 1.75rem; padding: 0 22px; border-radius: 9999px; background: #0071e3; color: #ffffff; text-decoration: none; font-size: 0.9375rem; font-weight: 500; }
+      .static-page-fallback__cta:hover { background: #0077ed; }
     </style>
   </head>
   <body>
     <main class="static-page-fallback" data-scene-log-maintenance>
       <div class="static-page-fallback__main">
         <section class="static-page-fallback__hero" aria-labelledby="maintenance-title">
+          <span class="maintenance-pill"><span class="maintenance-pill__dot" aria-hidden="true"></span>现场检修中 · MAINTENANCE</span>
           <h1 id="maintenance-title">${heading}</h1>
           <p>${description}</p>
-          <a href="${escapeHtml(sceneHref)}">返回案发现场</a>
+          <a class="static-page-fallback__cta" href="${escapeHtml(sceneHref)}">返回案发现场 ›</a>
         </section>
       </div>
     </main>
@@ -823,15 +939,22 @@ export function createCriticalPageFaqStructuredData(pathname: string, absoluteUr
 }
 
 export function createCriticalPageBreadcrumbStructuredData(pathname: string, absoluteUrl: string, canonicalSiteUrl: string) {
-  const items: Array<{ name: string; item: string }> = [{ name: 'Liutongxue 首页', item: `${canonicalSiteUrl}/` }];
+  const items: Array<{ name: string; item: string }> = [{ name: '刘同学（Liutongxue）首页', item: `${canonicalSiteUrl}/` }];
 
   if (pathname === '/figures/') {
-    items.push({ name: '硅基同事', item: absoluteUrl });
+    items.push({ name: '思维现场', item: absoluteUrl });
+  } else if (pathname === '/meditations/') {
+    items.push({ name: '集思录', item: absoluteUrl });
+  } else if (pathname === '/roadshow/') {
+    items.push({ name: '路演大厅', item: absoluteUrl });
   } else if (figureSeoByPath[pathname]) {
-    items.push({ name: '硅基同事', item: `${canonicalSiteUrl}/figures/` });
+    items.push({ name: '思维现场', item: `${canonicalSiteUrl}/figures/` });
     items.push({ name: figureSeoByPath[pathname].heading, item: absoluteUrl });
   } else if (pathname === '/scene/') {
     items.push({ name: '案发现场', item: absoluteUrl });
+  } else if (pathname === '/scene/local-ai-group/') {
+    items.push({ name: '案发现场', item: `${canonicalSiteUrl}/scene/` });
+    items.push({ name: '本地AI群组', item: absoluteUrl });
   } else if (pathname === '/scene/ai-logs/') {
     items.push({ name: '案发现场', item: `${canonicalSiteUrl}/scene/` });
     items.push({ name: 'AI 工作日志', item: absoluteUrl });
@@ -888,29 +1011,21 @@ const createFigureReferencePerson = (figure: FigureSeoDefinition, canonicalSiteU
         '@type': 'Person',
         '@id': `${canonicalSiteUrl}/#founder`,
         name: '刘同学',
-        alternateName: 'Liutongxue',
+        alternateName: ['Liutongxue', 'liutongxue', '刘同学（Liutongxue）'],
         url: 'https://jianli.liutongxue.com.cn/',
         disambiguatingDescription: '刘同学是 Liutongxue 项目合集站与个人简历站的站主；本页数字分身由 AI 根据其整理资料生成，不构成实时本人承诺。'
       }
-    : isJobFigure(figure)
-      ? {
-          '@type': 'Thing',
-          name: figure.personName,
-          disambiguatingDescription: `此岗位仅作为 ${figure.heading} 的能力参考对象出现，不表示该页面是真实员工账号、人工客服窗口或服务承诺。`
-        }
-      : {
-          '@type': 'Person',
-          name: figure.personName,
-          ...(figure.name !== figure.personName ? { alternateName: figure.name } : {}),
-          disambiguatingDescription: `此人物仅作为 ${figure.heading} 的公开表达风格参考对象出现，不表示该页面是其官方主页、账号或真实表态。`
-        };
+    : {
+        '@type': 'Person',
+        name: figure.personName,
+        ...(figure.name !== figure.personName ? { alternateName: figure.name } : {}),
+        disambiguatingDescription: `此人物仅作为 ${figure.heading} 的公开表达风格参考对象出现，不表示该页面是其官方主页、账号或真实表态。`
+      };
 
 const createFigureExperimentDisambiguation = (figure: FigureSeoDefinition) =>
   isDigitalHumanFigure(figure)
     ? '刘同学的数字分身是基于刘同学本人整理的工作方法、经历与思考资料构建的 AI 对话分身，回答由 AI 生成，不构成实时本人承诺。'
-    : isJobFigure(figure)
-      ? `${figure.heading} 是面向真实业务场景的 AI 岗位对话实验，不是真实员工账号、人工客服窗口或服务承诺。`
-      : `${figure.heading} 是受 ${getFigureReferenceName(figure)}的公开表达风格启发的 AI 角色对话实验，不是本人官方账号、认证主页或真实表态。`;
+    : `${figure.heading} 是受 ${getFigureReferenceName(figure)}的公开表达风格启发的 AI 角色对话实验，不是本人官方账号、认证主页或真实表态。`;
 
 export function createCriticalPagePrimaryStructuredData(pathname: string, absoluteUrl: string, canonicalSiteUrl: string) {
   const page = getCriticalPageContent(pathname);
@@ -925,8 +1040,8 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
           '@type': 'WebSite',
           '@id': `${canonicalSiteUrl}/#website`,
           url: `${canonicalSiteUrl}/`,
-          name: 'Liutongxue',
-          alternateName: ['liutongxue', '刘同学项目合集站'],
+          name: '刘同学',
+          alternateName: ['Liutongxue', 'liutongxue', '刘同学（Liutongxue）', '刘同学项目合集站'],
           description: page.description,
           disambiguatingDescription: 'Liutongxue（ai.liutongxue.com.cn）是刘同学的 AI 项目合集与持续进化更新站；个人简历另有独立站点 jianli.liutongxue.com.cn。',
           creator: {
@@ -940,7 +1055,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             },
             {
               '@type': 'Thing',
-              name: '硅基同事在线对话'
+              name: '思维现场在线对话'
             }
           ],
           hasPart: [
@@ -949,6 +1064,15 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             },
             {
               '@id': `${canonicalSiteUrl}/scene/#webpage`
+            },
+            {
+              '@id': `${canonicalSiteUrl}/scene/local-ai-group/#webpage`
+            },
+            {
+              '@id': `${canonicalSiteUrl}/meditations/#webpage`
+            },
+            {
+              '@id': `${canonicalSiteUrl}/roadshow/#webpage`
             }
           ],
           availableLanguage: ['zh-CN', 'zh-Hans'],
@@ -961,16 +1085,16 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
         {
           '@type': ['Organization', 'Project'],
           '@id': `${canonicalSiteUrl}/#organization`,
-          name: 'Liutongxue',
-          alternateName: ['liutongxue'],
+          name: '刘同学',
+          alternateName: ['Liutongxue', 'liutongxue', 'DosLiu', '刘同学（Liutongxue）'],
           url: `${canonicalSiteUrl}/`,
           founder: {
             '@id': `${canonicalSiteUrl}/#founder`
           },
-          sameAs: ['https://github.com/DosLiu/liutongxue-web', 'https://jianli.liutongxue.com.cn/'],
-          description: '刘同学（Liutongxue）的 AI 项目合集与持续进化更新站，展示可验证的 AI 作品与「硅基同事」在线对话。',
+          sameAs: ['https://github.com/DosLiu', 'https://github.com/DosLiu/liutongxue-web', 'https://jianli.liutongxue.com.cn/'],
+          description: '刘同学（Liutongxue）的 AI 项目合集与持续进化更新站，展示可验证的 AI 作品与「思维现场」在线对话。',
           disambiguatingDescription: 'Liutongxue 是刘同学维护的 AI 项目合集站，与独立个人简历站 jianli.liutongxue.com.cn 互为补充。',
-          knowsAbout: ['AI 项目合集', '零手写代码交付', '硅基同事', '数字分身'],
+          knowsAbout: ['AI 项目合集', '0 手写代码交付', '思维现场', '数字分身'],
           availableLanguage: ['zh-CN', 'zh-Hans'],
           audience: {
             '@type': 'Audience',
@@ -981,12 +1105,12 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
           '@type': 'Person',
           '@id': `${canonicalSiteUrl}/#founder`,
           name: '刘同学',
-          alternateName: ['Liutongxue'],
+          alternateName: ['Liutongxue', 'liutongxue', '刘同学（Liutongxue）'],
           url: 'https://jianli.liutongxue.com.cn/',
           mainEntityOfPage: 'https://jianli.liutongxue.com.cn/',
-          sameAs: ['https://jianli.liutongxue.com.cn/', `${canonicalSiteUrl}/`, 'https://github.com/DosLiu/liutongxue-web'],
-          description: 'AI 产品实践者，聚焦零手写代码交付、多智能体协作与个人数字分身实践。',
-          knowsAbout: ['AI 产品落地', '零手写代码交付', '多智能体协作', 'AI 数字分身', '微信小程序']
+          sameAs: ['https://jianli.liutongxue.com.cn/', `${canonicalSiteUrl}/`, 'https://github.com/DosLiu', 'https://github.com/DosLiu/liutongxue-web'],
+          description: 'AI 产品实践者，聚焦0 手写代码交付、多智能体协作与个人数字分身实践。',
+          knowsAbout: ['AI 产品落地', '0 手写代码交付', '多智能体协作', 'AI 数字分身', '微信小程序']
         },
         {
           '@type': 'WebPage',
@@ -1006,7 +1130,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             },
             {
               '@type': 'Thing',
-              name: '硅基同事'
+              name: '思维现场'
             }
           ],
           inLanguage: 'zh-CN'
@@ -1051,7 +1175,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
         {
           '@type': 'ItemList',
           '@id': `${absoluteUrl}#itemlist`,
-          name: 'Liutongxue 硅基同事对话入口',
+          name: 'Liutongxue 思维现场对话入口',
           itemListElement: [...figureIndexSeoDefinitions, figureSeoById['liu-dongsheng']].map((figure, index) => ({
             '@type': 'ListItem',
             position: index + 1,
@@ -1089,7 +1213,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             },
             {
               '@type': 'Thing',
-              name: 'AI 人物对话实验'
+              name: isDigitalHumanFigure(figure) ? 'AI 数字分身对话' : 'AI 人物对话实验'
             }
           ],
           mentions: [figureReferencePerson],
@@ -1102,11 +1226,11 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
           '@id': experimentId,
           url: absoluteUrl,
           name: figure.heading,
-          alternateName: [`AI ${figure.name}`],
+          alternateName: isDigitalHumanFigure(figure) ? ['刘同学 AI 数字分身', 'Liutongxue 数字分身'] : [`AI ${figure.name}`],
           description: page.description,
           abstract: page.lead,
           disambiguatingDescription: experimentDisambiguation,
-          genre: isDigitalHumanFigure(figure) ? 'AI 数字分身对话' : isJobFigure(figure) ? 'AI 岗位对话实验' : 'AI 人物对话实验',
+          genre: isDigitalHumanFigure(figure) ? 'AI 数字分身对话' : 'AI 人物对话实验',
           keywords: figure.keywords,
           mainEntityOfPage: {
             '@id': `${absoluteUrl}#webpage`
@@ -1116,21 +1240,77 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             name: keyword
           })),
           mentions: [figureReferencePerson],
-          isBasedOn:
-            isJobFigure(figure)
-              ? {
-                  '@type': 'CreativeWork',
-                  name: `${getFigureReferenceName(figure)}岗位能力参考资料`,
-                  about: figureReferencePerson,
-                  description: `用于 ${figure.heading} 的岗位能力与服务边界参考资料集合。`
-                }
-              : {
-                  '@type': 'CreativeWork',
-                  name: `${getFigureReferenceName(figure)}的公开表达风格资料`,
-                  about: figureReferencePerson,
-                  description: `用于 ${figure.heading} 的公开表达风格参考资料集合。`
-                },
+          isBasedOn: isDigitalHumanFigure(figure)
+            ? {
+                '@type': 'CreativeWork',
+                name: '刘同学（Liutongxue）本人整理的工作方法与个人经历资料',
+                about: figureReferencePerson,
+                description: '刘同学本人维护的工作方法、AI 协作经历与交付判断资料集合，用于生成数字分身对话回复。'
+              }
+            : {
+                '@type': 'CreativeWork',
+                name: `${getFigureReferenceName(figure)}的公开表达风格资料`,
+                about: figureReferencePerson,
+                description: `用于 ${figure.heading} 的公开表达风格参考资料集合。`
+              },
           publisher: createPublisherReference(canonicalSiteUrl),
+          inLanguage: 'zh-CN'
+        }
+      ]
+    };
+  }
+
+  if (pathname === '/meditations/') {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${absoluteUrl}#webpage`,
+          url: absoluteUrl,
+          name: page.title,
+          description: page.description,
+          abstract: page.lead,
+          isPartOf: createWebsiteReference(canonicalSiteUrl),
+          about: [
+            { '@type': 'Book', name: '我的奋斗（历史批判研读）', author: '历史批判研读 · Ralph Manheim 英译本底本' },
+            { '@type': 'Book', name: '博弈论与经济行为', author: '约翰·冯·诺依曼 / 奥斯卡·摩根斯坦' },
+            { '@type': 'Book', name: '第一性原理', author: '李善友' },
+            { '@type': 'Book', name: '学会提问（原书第 11 版）', author: '尼尔·布朗 / 斯图尔特·基利' },
+            { '@type': 'Book', name: '定位', author: '阿尔·里斯 / 杰克·特劳特' },
+            { '@type': 'Book', name: '一个广告人的自白', author: '大卫·奥格威' },
+            { '@type': 'Book', name: '镜头的语法', author: '罗伊·汤普森 / 克里斯托弗·J·鲍恩' },
+            { '@type': 'Book', name: '借势', author: '金枪大叔' },
+            { '@type': 'Book', name: '主角', author: '金枪大叔' },
+            { '@type': 'Book', name: '潜意识', author: '约瑟夫·墨菲' },
+            { '@type': 'Book', name: '潜意识之门', author: '斯蒂芬·吉利根' },
+            { '@type': 'Book', name: '引爆点', author: '马尔科姆·格拉德威尔' },
+            { '@type': 'Book', name: '影响力（全新升级版）', author: '罗伯特·西奥迪尼' },
+            { '@type': 'Book', name: '一切从广告开始', author: '克劳德·霍普金斯' },
+            { '@type': 'Thing', name: '个人思想书桌与 AI 方法论对话' }
+          ],
+          inLanguage: 'zh-CN'
+        }
+      ]
+    };
+  }
+
+  if (pathname === '/roadshow/') {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${absoluteUrl}#webpage`,
+          url: absoluteUrl,
+          name: page.title,
+          description: page.description,
+          abstract: page.lead,
+          isPartOf: createWebsiteReference(canonicalSiteUrl),
+          about: [
+            { '@type': 'Thing', name: 'AI 实战路演演示' },
+            { '@type': 'PresentationDigitalDocument', name: '把岗位，交给GROK群组' }
+          ],
           inLanguage: 'zh-CN'
         }
       ]
@@ -1160,7 +1340,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             },
             {
               '@type': 'Thing',
-              name: '零手写代码项目'
+              name: '0 手写代码项目'
             },
             {
               '@type': 'Thing',
@@ -1177,22 +1357,63 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             {
               '@type': 'ListItem',
               position: 1,
-              name: '简历网站（零手写代码 AI 交付成品）',
+              name: '简历网站（0 手写代码 AI 交付成品）',
               url: 'https://jianli.liutongxue.com.cn/'
             },
             {
               '@type': 'ListItem',
               position: 2,
-              name: '就喝1杯（零糖零卡微信小程序）',
+              name: '就喝1杯（0糖0卡微信小程序）',
               url: absoluteUrl
             },
             {
               '@type': 'ListItem',
               position: 3,
-              name: sceneLogsLabel,
-              url: `${canonicalSiteUrl}/scene/ai-logs/`
-            }
+              name: '本地AI群组（本地私有部署 · 多 Bot 群聊协同演示）',
+              url: `${canonicalSiteUrl}/scene/local-ai-group/`
+            },
+            ...(!SCENE_LOGS_UNDER_MAINTENANCE
+              ? [
+                  {
+                    '@type': 'ListItem',
+                    position: 4,
+                    name: sceneLogsLabel,
+                    url: `${canonicalSiteUrl}/scene/ai-logs/`
+                  }
+                ]
+              : [])
           ]
+        }
+      ]
+    };
+  }
+
+  if (pathname === '/scene/local-ai-group/') {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': `${absoluteUrl}#webpage`,
+          url: absoluteUrl,
+          name: page.title,
+          description: page.description,
+          isPartOf: createWebsiteReference(canonicalSiteUrl),
+          mainEntity: {
+            '@id': `${absoluteUrl}#app`
+          },
+          inLanguage: 'zh-CN'
+        },
+        {
+          '@type': 'SoftwareApplication',
+          '@id': `${absoluteUrl}#app`,
+          name: '本地AI群组',
+          applicationCategory: 'ProductivityApplication',
+          operatingSystem: 'Windows, macOS, Web',
+          url: absoluteUrl,
+          description: page.description,
+          creator: createPublisherReference(canonicalSiteUrl),
+          inLanguage: 'zh-CN'
         }
       ]
     };
@@ -1317,7 +1538,7 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
           },
           isPartOf: {
             '@type': 'CollectionPage',
-            '@id': `${collectionUrl}#webpage`,
+            '@id': `${collectionUrl}#collection`,
             url: collectionUrl,
             name: detailScene.collectionTitle
           },
@@ -1357,10 +1578,12 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
 
 export const criticalPageFallbackStyle = `
   .static-page-fallback {
-    min-height: 100vh;
-    padding: clamp(6rem, 10vw, 8rem) clamp(1.5rem, 5vw, 4rem) 4rem;
-    color: #f5f7fb;
-    background: #060010;
+    min-height: 100svh;
+    padding: clamp(5rem, 8vw, 7rem) clamp(1.25rem, 4vw, 3rem) 4rem;
+    color: #1d1d1f;
+    background: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 
   .static-page-fallback__main {
@@ -1372,10 +1595,9 @@ export const criticalPageFallbackStyle = `
   .static-page-fallback__section,
   .static-page-fallback__item,
   .static-page-fallback__faq-item {
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
     border-radius: 24px;
-    background: rgba(15, 9, 25, 0.82);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    background: #f5f5f7;
   }
 
   .static-page-fallback__hero,
@@ -1395,31 +1617,34 @@ export const criticalPageFallbackStyle = `
   .static-page-fallback h2,
   .static-page-fallback h3 {
     margin: 0;
-    color: #ffffff;
+    color: #1d1d1f;
   }
 
   .static-page-fallback h1 {
-    font-size: clamp(2.3rem, 4vw, 3.35rem);
-    line-height: 1.12;
-    letter-spacing: -0.015em;
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
   }
 
   .static-page-fallback h2 {
     font-size: clamp(1.25rem, 2vw, 1.55rem);
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.25;
     letter-spacing: -0.02em;
   }
 
   .static-page-fallback h3 {
     font-size: 1rem;
+    font-weight: 600;
     line-height: 1.45;
   }
 
   .static-page-fallback p {
     margin: 0.7rem 0 0;
-    color: rgba(236, 239, 244, 0.88);
+    color: #6e6e73;
     font-size: 1rem;
-    line-height: 1.72;
+    line-height: 1.65;
   }
 
   .static-page-fallback__list {
@@ -1432,11 +1657,13 @@ export const criticalPageFallbackStyle = `
 
   .static-page-fallback__item,
   .static-page-fallback__faq-item {
-    padding: 1rem 1.05rem;
+    padding: 1rem 1.1rem;
+    background: #ffffff;
+    border-radius: 18px;
   }
 
   .static-page-fallback__item a {
-    color: #f9fbff;
+    color: #0071e3;
     text-decoration: none;
   }
 
@@ -1445,8 +1672,8 @@ export const criticalPageFallbackStyle = `
   }
 
   .static-page-fallback__meta {
-    color: rgba(177, 199, 255, 0.82) !important;
-    font-size: 0.92rem !important;
+    color: #86868b !important;
+    font-size: 0.875rem !important;
   }
 
   .static-page-fallback__faq-list {

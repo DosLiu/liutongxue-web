@@ -1,162 +1,174 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
-import SceneQrModal from '../components/SceneQrModal';
-import { MaintenanceTapeOverlay } from '../components/ProjectCardMockup';
+import { MaintenanceTapeOverlay, ProjectCardMockup } from '../components/ProjectCardMockup';
 import { SCENE_PROJECT_CARDS, type SceneProjectCard } from '../constants/sceneProjects';
-import { getLatestSceneLog, sceneCollectionList } from '../data/scene';
 import './ScenePage.css';
 
-type ProjectCardView = SceneProjectCard & { footerLabel: string; footerText: string };
-
-const buildCardViews = (): ProjectCardView[] => {
-  const latestLogs = sceneCollectionList
-    .map((collection) => getLatestSceneLog(collection.key))
-    .filter((log) => Boolean(log))
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  const latestLog = latestLogs[0];
-
-  return SCENE_PROJECT_CARDS.map((card) => {
-    if (card.id === 'ai-work-logs' && !card.underMaintenance && latestLog) {
-      return {
-        ...card,
-        footerLabel: '最新动态',
-        footerText: `${latestLog.publishedAt}｜${latestLog.preview}`
-      };
-    }
-
-    return { ...card, footerLabel: card.footerLabel ?? '', footerText: card.footerText ?? '' };
-  });
-};
+const SceneQrModal = lazy(() => import('../components/SceneQrModal'));
 
 type ProjectCardProps = {
-  card: ProjectCardView;
+  card: SceneProjectCard;
+  index: number;
   onOpenQr: (card: SceneProjectCard) => void;
 };
 
-function ProjectCard({ card, onOpenQr }: ProjectCardProps) {
+function EditorialProjectCard({ card, index, onOpenQr }: ProjectCardProps) {
   const isMaintenance = Boolean(card.underMaintenance);
+  const isPlaceholder = Boolean(card.isPlaceholder);
   const isExternal = card.href ? /^https?:\/\//i.test(card.href) : false;
-  const isInteractive = !isMaintenance && Boolean(card.qr || card.href);
-  const actionArrow = isExternal ? '↗' : '→';
+  const isReversed = index % 2 === 1;
+  const orderNumber = String(index + 1).padStart(2, '0');
+  const actionLabel = card.actionLabel ?? '进入现场探索';
+  const arrowSymbol = isExternal ? '↗' : '›';
+  const statusModifier = isMaintenance
+    ? ' tool-card-status--maintenance'
+    : card.statusTone === 'accent'
+      ? ' tool-card-status--accent'
+      : card.statusTone === 'warn'
+        ? ' tool-card-status--warn'
+        : '';
+  const dotModifier = isMaintenance
+    ? ' tool-status-dot--maintenance'
+    : card.statusTone === 'accent'
+      ? ' tool-status-dot--accent'
+      : card.statusTone === 'warn'
+        ? ' tool-status-dot--warn'
+        : '';
 
-  if (card.isPlaceholder) {
-    return (
-      <div className="scene-card scene-card--placeholder" aria-label={card.title || '新项目预告'}>
-        <div className="scene-card__teaser">
-          <span className="scene-card__teaser-dot" aria-hidden="true" />
-          <h2 className="scene-card__teaser-title">{card.title}</h2>
-          {card.description ? <p className="scene-card__teaser-desc">{card.description}</p> : null}
+  const cardContent = (
+    <div className={`scene-editorial-card__grid${isReversed ? ' scene-editorial-card__grid--reverse' : ''}`}>
+      <div className="scene-editorial-card__visual">
+        <div
+          className={`tool-card-mockup-wrapper scene-editorial-card__mockup${isPlaceholder ? ' scene-editorial-card__mockup--blueprint' : ''}`}
+        >
+          <ProjectCardMockup id={card.id} underMaintenance={isMaintenance} variant="editorial" />
         </div>
       </div>
-    );
-  }
 
-  const body = (
-    <>
-      <div className="scene-card__header">
-        <h2 className="scene-card__title">{card.title}</h2>
-        {isInteractive ? (
-          <span className="scene-card__corner-arrow" aria-hidden="true">
-            {actionArrow}
+      <div className="scene-editorial-card__body">
+        <div className="scene-editorial-card__meta">
+          <span className="scene-editorial-card__index" aria-hidden="true">
+            {orderNumber}
           </span>
-        ) : null}
-      </div>
-
-      {card.lead ? <p className="scene-card__lead">{card.lead}</p> : null}
-      <p className="scene-card__description">{card.description || '介绍文案待补充。'}</p>
-
-      <div className="scene-card__footer">
-        <div className={`scene-card__log-preview${isMaintenance ? ' scene-card__log-preview--disabled' : ''}`}>
-          {card.footerLabel ? (
-            <span className="scene-card__log-meta">
-              <span className="scene-card__log-date">{card.footerLabel}</span>
+          {card.status ? (
+            <span className={`tool-card-status${statusModifier}`}>
+              <span className={`tool-status-dot${dotModifier}`} />
+              {card.status}
             </span>
           ) : null}
-          <span className={`scene-card__log-text${isInteractive ? ' scene-card__log-text--action' : ''}`}>
-            <span>{card.footerText}</span>
-            {isInteractive ? (
-              <span className="scene-card__action-arrow" aria-hidden="true">
-                {actionArrow}
-              </span>
-            ) : null}
-          </span>
+          {card.tag ? <span className="tool-card-tag">{card.tag}</span> : null}
         </div>
+
+        <h2 className="scene-editorial-card__title">{card.title}</h2>
+        <p className="scene-editorial-card__description">{card.description || '介绍文案待补充。'}</p>
+
+        {card.specs?.length ? (
+          <dl className="scene-editorial-specs">
+            {card.specs.map((spec) => (
+              <div key={spec.label} className="scene-editorial-specs__item">
+                <dt className="scene-editorial-specs__label">{spec.label}</dt>
+                <dd
+                  className={`scene-editorial-specs__value${spec.tone ? ` scene-editorial-specs__value--${spec.tone}` : ''}`}
+                >
+                  {spec.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        {isMaintenance || card.statusNote || card.qr || card.href ? (
+          <div className="scene-editorial-card__actions">
+            {isMaintenance ? (
+              <span className="scene-editorial-card__status-note">内容检修中，暂未开放</span>
+            ) : card.statusNote ? (
+              <span className="scene-editorial-card__progress-note">
+                <span className="scene-editorial-card__progress-bar" aria-hidden="true" />
+                <span>{card.statusNote}</span>
+              </span>
+            ) : card.qr ? (
+              <button
+                type="button"
+                className="scene-editorial-cta"
+                onClick={() => onOpenQr(card)}
+                aria-haspopup="dialog"
+              >
+                <span>{actionLabel}</span>
+                <span className="scene-editorial-cta__arrow" aria-hidden="true">
+                  {arrowSymbol}
+                </span>
+              </button>
+            ) : card.href ? (
+              <a
+                href={card.href}
+                className={card.actionStyle === 'link' ? 'scene-editorial-link' : 'scene-editorial-cta'}
+                {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                <span>{actionLabel}</span>
+                <span className="scene-editorial-cta__arrow" aria-hidden="true">
+                  {arrowSymbol}
+                </span>
+              </a>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-    </>
+    </div>
   );
 
   if (isMaintenance) {
     return (
-      <div className="scene-card scene-card--maintenance" aria-disabled="true">
-        <div className="card-body-dimmed">{body}</div>
+      <article className="scene-editorial-card scene-editorial-card--maintenance">
+        <div className="card-body-dimmed">{cardContent}</div>
         <MaintenanceTapeOverlay />
-      </div>
+      </article>
     );
   }
 
-  if (card.qr) {
-    return (
-      <button
-        type="button"
-        className="scene-card scene-card--link"
-        onClick={() => onOpenQr(card)}
-        aria-haspopup="dialog"
-      >
-        {body}
-      </button>
-    );
-  }
-
-  if (!card.href) {
-    return <div className="scene-card">{body}</div>;
-  }
-
-  return (
-    <a
-      href={card.href}
-      className="scene-card scene-card--link"
-      {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-    >
-      {body}
-    </a>
-  );
+  return <article className="scene-editorial-card">{cardContent}</article>;
 }
 
 export default function ScenePage() {
   const [qrCard, setQrCard] = useState<SceneProjectCard | null>(null);
+  const [hasLoadedQrModal, setHasLoadedQrModal] = useState(false);
+
+  const handleOpenQr = (card: SceneProjectCard) => {
+    setHasLoadedQrModal(true);
+    setQrCard(card);
+  };
 
   return (
     <>
       <SiteHeader activeKey="scene" />
 
       <main className="scene-page">
-        <div className="scene-page__grid" aria-hidden="true" />
-        <div className="scene-page__ambient scene-page__ambient--left" aria-hidden="true" />
-        <div className="scene-page__ambient scene-page__ambient--right" aria-hidden="true" />
-        <div className="scene-page__edge scene-page__edge--left" aria-hidden="true" />
-        <div className="scene-page__edge scene-page__edge--right" aria-hidden="true" />
+        <section className="scene-hero" aria-labelledby="scene-title">
+          <div className="scene-hero__inner">
+            <h1 id="scene-title" className="scene-title">
+              案发现场
+            </h1>
+          </div>
+        </section>
 
-        <div className="scene-shell">
-          <section className="scene-hero" aria-labelledby="scene-title">
-            <div className="scene-hero__glow" aria-hidden="true" />
-            <div className="scene-hero__content">
-              <h1 id="scene-title" className="scene-title">案发现场</h1>
-              <p className="scene-subtitle">作品与实证 · 每个项目都能点进去验证</p>
+        <section className="scene-showcase" aria-label="项目入口">
+          <div className="scene-showcase__inner">
+            <div className="scene-editorial-list">
+              {SCENE_PROJECT_CARDS.map((card, index) => (
+                <EditorialProjectCard key={card.id} card={card} index={index} onOpenQr={handleOpenQr} />
+              ))}
             </div>
-          </section>
-
-          <section className="scene-card-grid" aria-label="项目入口">
-            {buildCardViews().map((card) => (
-              <ProjectCard key={card.id} card={card} onOpenQr={setQrCard} />
-            ))}
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
 
-      <SceneQrModal block={qrCard} onClose={() => setQrCard(null)} />
+      {hasLoadedQrModal ? (
+        <Suspense fallback={null}>
+          <SceneQrModal block={qrCard} onClose={() => setQrCard(null)} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

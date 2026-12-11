@@ -1,423 +1,211 @@
-/* ===========================================
-   TOOLS SHOWCASE SECTION
-   =========================================== */
+/* ==========================================================================
+   TOOLS SHOWCASE SECTION — Mist Gray Surface (#F5F5F7) + Pure White Cards
+   ========================================================================== */
 
 .tools-showcase-section {
   position: relative;
-  z-index: 22;
-  user-select: none;
-}
-
-.tools-showcase-section--embedded {
-  /* 首页卡片为纯展示，不再强制撑满一屏，避免卡片下方出现大面积留黑 */
-  --tools-section-min-height: auto;
-  --tools-top-track: clamp(6.25rem, 12vh, 7.5rem);
-  --tools-bottom-track: minmax(clamp(3rem, 6vh, 4.5rem), 1fr);
-  --tools-breathing-gap: clamp(2.75rem, 4.5vw, 3.5rem);
-  min-height: var(--tools-section-min-height);
-  padding-inline: clamp(1.25rem, 4vw, 2rem);
-  scroll-margin-top: calc(var(--header-height) + 24px);
-}
-
-.tools-showcase-section--standalone {
-  min-height: 100svh;
-  padding: calc(var(--header-height) + 96px) 2rem 96px;
+  width: 100%;
+  background: var(--bg-subtle);
+  padding: var(--section-space) 0;
+  scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
 .tools-showcase-container {
+  width: 100%;
   max-width: var(--page-content-max);
   margin: 0 auto;
+  padding-inline: var(--page-gutter);
 }
-
-.tools-showcase-section--embedded .tools-showcase-container {
-  display: grid;
-  grid-template-rows: var(--tools-top-track) auto var(--tools-breathing-gap) auto var(--tools-bottom-track);
-  min-height: var(--tools-section-min-height);
-}
-
-.tools-showcase-spacer {
-  width: 100%;
-  pointer-events: none;
-}
-
-.tools-showcase-spacer--top {
-  min-height: clamp(4rem, 10vh, 7.75rem);
-}
-
-.tools-showcase-spacer--gap {
-  min-height: var(--tools-breathing-gap);
-}
-
-.tools-showcase-spacer--bottom {
-  min-height: clamp(3rem, 7vh, 6rem);
-}
-
-/* ===========================================
-   HEADER
-   =========================================== */
 
 .tools-showcase-header {
   text-align: center;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.tools-showcase-section--standalone .tools-showcase-header {
-  margin-bottom: clamp(2.75rem, 4vw, 3.5rem);
-}
-
-.tools-showcase-header.visible {
-  opacity: 1;
-  transform: translateY(0);
+  margin-bottom: clamp(3rem, 5.5vw, 4.25rem);
 }
 
 .tools-showcase-title {
-  display: inline-block;
   margin: 0;
-  font-family: 'Figtree', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  font-size: clamp(2.5rem, 2rem + 1.3vw, 3.25rem);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-  text-align: center;
-  color: #ffffff;
-  background: linear-gradient(175deg, #ffffff 0%, #f0f6ff 35%, #dbeafe 70%, #c7d2fe 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.18)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  font-size: clamp(1.875rem, 3.6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
 }
-
-.tools-showcase-subtitle {
-  max-width: 560px;
-  margin: 0.65rem auto 0;
-  padding: 0 1rem;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: clamp(0.92rem, 0.88rem + 0.18vw, 1rem);
-  font-weight: 400;
-  line-height: 1.6;
-  text-align: center;
-}
-
-/* ===========================================
-   GRID
-   =========================================== */
 
 .tools-showcase-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.2rem, 1.6vw, 1.8rem);
+  gap: clamp(1.15rem, 1.8vw, 1.5rem);
 }
 
-.tools-showcase-section--embedded .tools-showcase-grid {
-  align-self: stretch;
-}
-
-/* ===========================================
-   CARD
-   =========================================== */
-
+/* --- White Elevated Card --- */
 .tool-showcase-card {
   position: relative;
   display: flex;
-  min-height: clamp(25rem, 30vw, 28rem);
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1.25rem;
-  background: var(--bg-card, #11131a);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 16px 36px -18px rgba(0, 0, 0, 0.7);
-  padding: 1.25rem;
-  opacity: 0;
+  min-height: 24.5rem;
+  padding: 1.35rem;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
   text-decoration: none;
-  transform: translateY(24px);
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+  overflow: hidden;
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
 }
 
 a.tool-showcase-card,
-button.tool-showcase-card {
+.tool-showcase-card--interactive {
   width: 100%;
-  color: inherit;
-  text-align: left;
   cursor: pointer;
 }
 
-.tool-showcase-card.visible {
-  opacity: 1;
-  transform: translateY(0);
+a.tool-showcase-card:active,
+.tool-showcase-card--interactive:active {
+  transform: scale(0.985);
 }
 
-.tool-showcase-card::before {
+a.tool-showcase-card:focus-visible,
+.tool-showcase-card--interactive:has(.tool-card-stretched-btn:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tool-card-stretched-btn {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  content: '';
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
-@media (hover: hover) {
-  .tool-showcase-card:hover {
-    background: #151722;
-    border-color: rgba(99, 102, 241, 0.36);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 22px 50px -16px rgba(0, 0, 0, 0.8),
-      0 0 35px -8px rgba(99, 102, 241, 0.18);
-    transform: translateY(-5px);
-  }
-
-  .tool-showcase-card:hover::before {
-    opacity: 1;
-  }
+.tool-card-stretched-btn:focus-visible {
+  outline: none;
 }
-
-/* ===========================================
-   CARD CONTENT
-   =========================================== */
 
 .tool-card-content {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .tool-card-title {
   margin: 0;
-  color: #ffffff;
-  font-size: clamp(1.15rem, 1.05rem + 0.3vw, 1.32rem);
+  color: var(--text-primary);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
   font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.tool-card-arrow {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.35);
-  transition: transform 0.25s ease, color 0.25s ease;
-}
-
-.tool-showcase-card:hover .tool-card-arrow {
-  color: #38bdf8;
-  transform: translate(2px, -2px);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
 }
 
 .tool-card-description {
   margin: 0;
-  color: rgba(203, 213, 225, 0.76);
-  font-size: 0.88rem;
-  font-weight: 400;
-  line-height: 1.68;
-  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.65;
 }
 
 .tool-card-footer-action {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   margin-top: auto;
-  padding-top: 0.5rem;
-  font-size: 0.8rem;
+  padding-top: 0.75rem;
+  color: var(--accent);
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: #818cf8;
-  transition: color 0.2s ease;
+  line-height: 1.2;
 }
 
 .tool-action-arrow {
-  transition: transform 0.2s ease;
+  display: inline-block;
+  transition: transform 180ms var(--ease-out);
 }
 
-.tool-showcase-card:hover .tool-card-footer-action {
-  color: #a5b4fc;
-}
-
-.tool-showcase-card:hover .tool-action-arrow {
-  transform: translateX(4px);
-}
-
-/* 检修中卡片：禁用交互与悬浮抬起 */
 .tool-showcase-card--maintenance {
-  cursor: not-allowed;
-  border-color: rgba(245, 158, 11, 0.22);
+  cursor: default;
 }
 
-.tool-showcase-card--maintenance:hover {
-  background: var(--bg-card, #11131a);
-  border-color: rgba(245, 158, 11, 0.26);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 16px 36px -18px rgba(0, 0, 0, 0.7);
-  transform: translateY(0);
+.tool-card-footer-action--disabled {
+  color: var(--text-tertiary);
 }
 
-.tool-showcase-card--maintenance:hover::before {
-  opacity: 0;
+/* Placeholder Card */
+.tool-showcase-card--placeholder {
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  box-shadow: none;
+  cursor: default;
 }
 
-.tool-card-footer-action--disabled,
-.tool-showcase-card--maintenance:hover .tool-card-footer-action--disabled {
-  color: rgba(255, 255, 255, 0.48);
+.tool-placeholder-label {
+  color: var(--text-tertiary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
-/* ===========================================
-   RESPONSIVE
-   =========================================== */
+@media (hover: hover) and (pointer: fine) {
+  a.tool-showcase-card:hover,
+  .tool-showcase-card--interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
 
-@media (max-width: 1024px) {
-  .tools-showcase-section--embedded {
-    --tools-section-min-height: auto;
-    --tools-top-track: clamp(4.75rem, 9vh, 6rem);
-    --tools-bottom-track: minmax(clamp(3rem, 5vh, 4rem), 0.52fr);
-    --tools-breathing-gap: clamp(2.75rem, 5vw, 3.5rem);
+  a.tool-showcase-card:hover .tool-action-arrow,
+  .tool-showcase-card--interactive:hover .tool-action-arrow {
+    transform: translateX(3px);
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
+  .tools-showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tool-showcase-card--placeholder {
+    grid-column: 1 / -1;
+    min-height: 9rem;
+  }
+}
+
+@media (max-width: 640px) {
   .tools-showcase-grid {
     grid-template-columns: 1fr;
   }
 
   .tool-showcase-card {
     min-height: auto;
+    padding: 1.25rem;
   }
 
-  /* 移动端单列模式下隐藏空占位框，避免塌陷成扁虚线横条 */
   .tool-showcase-card--placeholder {
-    display: none;
+    min-height: 7.5rem;
   }
 }
 
-@media (max-width: 768px) {
-  .tools-showcase-section--embedded {
-    --tools-section-min-height: auto;
-    --tools-mobile-section-padding: 3.25rem;
-    --tools-mobile-inline-padding: 20px;
-    --tools-mobile-header-gap: 1.75rem;
-    --tools-mobile-grid-gap: 0.95rem;
-    --tools-mobile-card-padding: 1.2rem 1.15rem;
-    --tools-mobile-card-gap: 0.65rem;
-    --tools-mobile-description-size: 0.92rem;
-    --tools-mobile-description-line-height: 1.68;
-    padding: var(--tools-mobile-section-padding) 0;
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="system"] .tool-showcase-card,
+  :root[data-motion="system"] .tool-action-arrow {
+    transition: opacity 180ms ease, box-shadow 180ms ease;
   }
 
-  .tools-showcase-section--standalone {
-    padding: calc(var(--header-height) + 48px) 20px 64px;
+  :root[data-motion="system"] a.tool-showcase-card:hover,
+  :root[data-motion="system"] .tool-showcase-card--interactive:hover,
+  :root[data-motion="system"] a.tool-showcase-card:hover .tool-action-arrow,
+  :root[data-motion="system"] .tool-showcase-card--interactive:hover .tool-action-arrow,
+  :root[data-motion="system"] a.tool-showcase-card:active,
+  :root[data-motion="system"] .tool-showcase-card--interactive:active {
+    transform: none;
   }
-
-  .tools-showcase-section--embedded .tools-showcase-container {
-    display: block;
-    min-height: 0;
-    padding: 0 var(--tools-mobile-inline-padding);
-  }
-
-  .tools-showcase-section--embedded .tools-showcase-spacer {
-    display: none;
-  }
-
-  .tools-showcase-section--embedded .tools-showcase-header {
-    margin-bottom: var(--tools-mobile-header-gap);
-  }
-
-  .tools-showcase-section--standalone .tools-showcase-header {
-    margin-bottom: 2rem;
-  }
-
-  .tools-showcase-section--embedded .tools-showcase-grid {
-    gap: var(--tools-mobile-grid-gap);
-  }
-
-  .tools-showcase-title {
-    font-size: 2.15rem;
-    letter-spacing: -0.015em;
-    line-height: 1.14;
-  }
-
-  .tools-showcase-subtitle {
-    font-size: 0.96rem;
-    line-height: 1.58;
-  }
-
-  .tools-showcase-section--embedded .tool-showcase-card {
-    padding: var(--tools-mobile-card-padding);
-  }
-
-  .tools-showcase-section--embedded .tool-card-content {
-    gap: var(--tools-mobile-card-gap);
-  }
-
-  .tool-card-title {
-    max-width: none;
-    font-size: 1.1rem;
-    line-height: 1.32;
-  }
-
-  .tools-showcase-section--embedded .tool-card-description {
-    font-size: var(--tools-mobile-description-size);
-    line-height: var(--tools-mobile-description-line-height);
-  }
-}
-
-@media (max-width: 480px) {
-  .tools-showcase-section--embedded {
-    --tools-mobile-section-padding: 2.75rem;
-    --tools-mobile-inline-padding: 16px;
-    --tools-mobile-header-gap: 1.4rem;
-    --tools-mobile-grid-gap: 0.85rem;
-    --tools-mobile-card-padding: 1.05rem 1rem;
-    --tools-mobile-card-gap: 0.58rem;
-    --tools-mobile-description-size: 0.88rem;
-    --tools-mobile-description-line-height: 1.64;
-  }
-
-  .tools-showcase-section--standalone {
-    padding: calc(var(--header-height) + 32px) 16px 56px;
-  }
-
-  .tools-showcase-title {
-    font-size: 1.78rem;
-    line-height: 1.16;
-  }
-
-  .tools-showcase-subtitle {
-    padding: 0;
-    font-size: 0.92rem;
-    line-height: 1.56;
-  }
-
-  .tool-card-title {
-    font-size: 1.04rem;
-  }
-}
-
-/* 空内容占位框（版式预览用） */
-.tool-showcase-card--placeholder {
-  background: rgba(17, 19, 26, 0.42);
-  border: 1.5px dashed rgba(168, 126, 255, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  cursor: default;
-}
-
-.tool-showcase-card--placeholder:hover {
-  background: rgba(17, 19, 26, 0.42);
-  border-color: rgba(168, 126, 255, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transform: translateY(0);
-}
-
-.tool-showcase-card--placeholder:hover::before {
-  opacity: 0;
 }

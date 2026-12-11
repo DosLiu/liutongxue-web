@@ -72,6 +72,19 @@ test('guest quota is enforced before model calls and remains separate from accou
         assert.equal(command, 'EVAL');
         const [script, keyCount, key, ...parameters] = args;
         assert.equal(keyCount, 1);
+        if (script.startsWith('-- account-quota-reserve-v1')) {
+          const [limit] = parameters;
+          const current = accountCounts.get(key) || 0;
+          if (current >= Number(limit)) return { result: [0, current] };
+          const next = current + 1;
+          accountCounts.set(key, next);
+          return { result: [1, next] };
+        }
+        if (script.startsWith('-- account-quota-rollback-v1')) {
+          const next = Math.max(0, (accountCounts.get(key) || 0) - 1);
+          accountCounts.set(key, next);
+          return { result: next };
+        }
         const hash = hashes.get(key) || new Map();
         let used = Number(hash.get('used') || 0);
         if (script.startsWith('-- guest-reserve-v2')) {
@@ -143,7 +156,7 @@ test('guest quota is enforced before model calls and remains separate from accou
   assert.equal(modelCalls, 5);
   assert.equal((await invoke('POST', cookie, { remaining: 999, guestId: 'forged-browser-data' })).status, 429);
   assert.equal((await invoke('GET', cookie)).body.quota.remaining, 0);
-  assert.equal((await invoke('POST', cookie, { figureId: 'customer-service' })).status, 429, 'all figures share the same guest allowance');
+  assert.equal((await invoke('POST', cookie, { figureId: 'elon-musk' })).status, 429, 'all figures share the same guest allowance');
   const separator = cookie.lastIndexOf('.');
   const forgedCookie = `${cookie.slice(0, separator + 1)}${'0'.repeat(64)}`;
   assert.equal((await invoke('POST', forgedCookie)).status, 428, 'tampering with the identity cannot authorize a model call');
@@ -187,7 +200,7 @@ test('guest quota is enforced before model calls and remains separate from accou
   assert.equal((await invoke('GET', pendingCookie)).body.quota.remaining, 5, 'lost holds do not look like spent attempts');
   assert.equal((await invoke('POST', pendingCookie)).status, 503, 'active holds are counted when admitting model calls');
   assert.equal(modelCalls, beforeLostReserve);
-  t.mock.timers.setTime(Date.now() + 41000);
+  t.mock.timers.setTime(Date.now() + 56000);
   lostCommitReplies = 1;
   const afterExpiry = await invoke('POST', pendingCookie);
   assert.equal(afterExpiry.status, 200, 'unreachable cancellations expire on the same day');
@@ -256,7 +269,7 @@ test('guest quota is enforced before model calls and remains separate from accou
   assert.equal(newDay.body.quota.remaining, 5, 'the exhausted guest gets five new attempts at midnight');
   assert.equal(newDay.body.quota.resetAt, nextMidnight);
   assert.equal(newDay.headers['Set-Cookie'], undefined, 'the same guest identity continues into the new day');
-  const newDayReply = await invoke('POST', crossingCookie, { figureId: 'customer-service' });
+  const newDayReply = await invoke('POST', crossingCookie, { figureId: 'elon-musk' });
   assert.equal(newDayReply.body.quota.remaining, 4);
   const refundAfterMidnight = await rollbackGuestQuotaSlot(priorDayReservation.reservation);
   assert.equal(refundAfterMidnight.remaining, 4, 'refunding a prior day’s reservation does not increase the new day’s balance');

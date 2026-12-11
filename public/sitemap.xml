@@ -1,106 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<!-- 正式口径：https://ai.liutongxue.com.cn（Vercel 托管；原 jianli.liutongxue.com.cn 已归简历网站使用） -->
+<!-- 正式口径：https://ai.liutongxue.com.cn（刘同学 / Liutongxue，Vercel 托管；原 jianli.liutongxue.com.cn 已归简历网站使用） -->
+<!-- 说明：AI 工作日志维护期间标记 noindex 并暂不列入站点地图；开放访问后恢复收录条目 -->
   <url>
     <loc>https://ai.liutongxue.com.cn/</loc>
-    <lastmod>2026-11-25</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/</loc>
-    <lastmod>2026-11-25</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/liu-dongsheng/</loc>
-    <lastmod>2026-11-25</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/steve-jobs/</loc>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/elon-musk/</loc>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/zhang-yiming/</loc>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/customer-service/</loc>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/sales-assistant/</loc>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/figures/video-script-assistant/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://ai.liutongxue.com.cn/scene/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/ai-logs/</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://ai.liutongxue.com.cn/scene/local-ai-group/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/blog-ops/</loc>
-    <lastmod>2026-04-01</lastmod>
+    <loc>https://ai.liutongxue.com.cn/meditations/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/blog-ops/2026-03-13/</loc>
-    <lastmod>2026-03-13</lastmod>
+    <loc>https://ai.liutongxue.com.cn/roadshow/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/blog-ops/2026-03-18/</loc>
-    <lastmod>2026-03-18</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/blog-ops/2026-03-25/</loc>
-    <lastmod>2026-03-25</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/liu-dongsheng/</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/blog-ops/2026-04-01/</loc>
-    <lastmod>2026-04-01</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/steve-jobs/</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/</loc>
-    <lastmod>2026-03-27</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/elon-musk/</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/2026-03-21/</loc>
-    <lastmod>2026-03-21</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/zhang-yiming/</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/2026-03-22/</loc>
-    <lastmod>2026-03-22</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/john-von-neumann/</loc>
+    <lastmod>2026-12-07</lastmod>
   </url>
   <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/2026-03-24/</loc>
-    <lastmod>2026-03-24</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/2026-03-26/</loc>
-    <lastmod>2026-03-26</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/digital-resident/2026-03-27/</loc>
-    <lastmod>2026-03-27</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/site-ops/</loc>
-    <lastmod>2026-04-04</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/site-ops/2026-04-01/</loc>
-    <lastmod>2026-04-01</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/site-ops/2026-04-02/</loc>
-    <lastmod>2026-04-02</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/site-ops/2026-04-03/</loc>
-    <lastmod>2026-04-03</lastmod>
-  </url>
-  <url>
-    <loc>https://ai.liutongxue.com.cn/scene/site-ops/2026-04-04/</loc>
-    <lastmod>2026-04-04</lastmod>
+    <loc>https://ai.liutongxue.com.cn/figures/alan-turing/</loc>
+    <lastmod>2026-12-07</lastmod>
   </url>
 </urlset>

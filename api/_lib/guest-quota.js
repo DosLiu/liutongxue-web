@@ -1,13 +1,13 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { getAuthConfig } from './auth.js';
-import { buildSetCookie, getCookieHeader, isSecureRequest, parseCookies } from './http.js';
+import { buildSetCookie, getCookieHeader, isSecureRequest, parseCookies, resolveCookieSameSite } from './http.js';
 import { getNextResetAt, getQuotaDateKey, getQuotaRuntime, getSecondsUntilReset, runKvPipeline } from './quota.js';
 
 const COOKIE_NAME = 'liutongxue_guest';
 const IDENTITY_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
-const GUEST_LIMIT = 5;
-// Covers the model timeout and the quota writes around it.
-const RESERVATION_LIFETIME_MS = 40000;
+export const GUEST_LIMIT = 5;
+// Covers bookshelf/remote-skill fetches, model timeout, and quota writes around it.
+const RESERVATION_LIFETIME_MS = 55000;
 const env = globalThis.process?.env ?? {};
 
 // The daily hash keeps confirmed usage separate from in-flight reservations.
@@ -73,6 +73,8 @@ export const getUnavailableGuestQuota = () => ({
   exhausted: false, enforced: false, reason: '游客体验次数暂时无法校验，请稍后重试。'
 });
 
+export const getFreshGuestQuotaSnapshot = (date = new Date()) => snapshotFromUsed(0, getNextResetAt(date));
+
 const snapshotFromUsed = (used, resetAt) => ({
   scope: 'device', mode: 'daily', limit: GUEST_LIMIT, resetAt,
   remaining: Math.max(0, GUEST_LIMIT - used), exhausted: used >= GUEST_LIMIT, enforced: true,
@@ -98,7 +100,7 @@ export function readOrCreateGuestIdentity(req, res) {
   const identity = { id: randomUUID(), expiresAt: Date.now() + IDENTITY_LIFETIME_MS };
   const cookieValue = `${identity.id}.${identity.expiresAt}.${signatureFor(identity.id, identity.expiresAt, secret)}`;
   res.setHeader('Set-Cookie', buildSetCookie(COOKIE_NAME, cookieValue, {
-    httpOnly: true, secure: isSecureRequest(req), sameSite: 'Lax', path: '/', maxAge: IDENTITY_LIFETIME_MS / 1000
+    httpOnly: true, secure: isSecureRequest(req), sameSite: resolveCookieSameSite(req), path: '/', maxAge: IDENTITY_LIFETIME_MS / 1000
   }));
   return { identity, created: true };
 }

@@ -1,419 +1,686 @@
-import { buildSetCookie, getCookieHeader, isSecureRequest, parseCookies } from "./http.js";
-const env = globalThis.process?.env ?? {};
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { buildSetCookie, getCookieHeader, isSecureRequest, parseCookies, resolveCookieSameSite } from './http.js';
+import { getNextResetAt, getQuotaDateKey, getQuotaRuntime, getSecondsUntilReset, runKvPipeline } from './quota.js';
+
+const getEnv = () => globalThis.process?.env ?? {};
 const textEncoder = new TextEncoder();
 const bufferCtor = globalThis.Buffer;
-const normalizeEnvValue = (value) => value?.trim() ?? "";
+
+const DEFAULT_RESEND_API_BASE_URL = 'https://api.resend.com';
+const DEFAULT_CODE_TTL_SECONDS = 300;
+const DEFAULT_COOLDOWN_SECONDS = 60;
+const DEFAULT_DAILY_SEND_LIMIT = 10;
+const DEFAULT_IP_HOURLY_SEND_LIMIT = 20;
+const MAX_VERIFY_ATTEMPTS = 5;
+const RESEND_REQUEST_TIMEOUT_MS = 8000;
+
+const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+const FROM_EMAIL_WITH_NAME_PATTERN = /^[^<>\r\n]+<\s*([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)\s*>$/;
+const CODE_PATTERN = /^\d{6}$/;
+
+const normalizeEnvValue = (value) => value?.trim() ?? '';
+const trimTrailingSlash = (value) => value.replace(/\/+$/, '');
 const toIsoString = (date) => date.toISOString();
-const now = () => /* @__PURE__ */ new Date();
-const AUTH_CALLBACK_PATH = "/api/auth/callback";
-const normalizeAuthCallbackUrl = (value) => {
-  if (!value) {
-    return "";
-  }
-  try {
-    const url = new URL(value);
-    url.pathname = AUTH_CALLBACK_PATH;
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return "";
-  }
-};
-const encodeBase64Url = (value) => {
-  const base64 = bufferCtor ? bufferCtor.from(value, "utf8").toString("base64") : btoa(unescape(encodeURIComponent(value)));
-  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-};
-const decodeBase64Url = (value) => {
-  const base64 = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
-  return bufferCtor ? bufferCtor.from(base64, "base64").toString("utf8") : decodeURIComponent(escape(atob(base64)));
-};
+const now = () => new Date();
+
 const toInt = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
-const createNonce = () => {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const encodeBase64Url = (value) => {
+  const base64 = bufferCtor
+    ? bufferCtor.from(value, 'utf8').toString('base64')
+    : btoa(unescape(encodeURIComponent(value)));
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 };
-const getQueryValue = (req, key) => {
-  const directValue = req.query?.[key];
-  if (typeof directValue === "string") {
-    return directValue;
-  }
-  if (Array.isArray(directValue) && typeof directValue[0] === "string") {
-    return directValue[0];
-  }
-  if (typeof req.url === "string") {
-    try {
-      return new URL(req.url, "http://localhost").searchParams.get(key) ?? void 0;
-    } catch {
-      return void 0;
-    }
-  }
-  return void 0;
+
+const decodeBase64Url = (value) => {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  return bufferCtor
+    ? bufferCtor.from(base64, 'base64').toString('utf8')
+    : decodeURIComponent(escape(atob(base64)));
 };
+
 const collectMissingEnv = (fields) => fields.filter((field) => !field.value).map((field) => field.key);
+
 const signValue = async (value, secret) => {
   const cryptoKey = await crypto.subtle.importKey(
-    "raw",
+    'raw',
     textEncoder.encode(secret),
-    {
-      name: "HMAC",
-      hash: "SHA-256"
-    },
+    { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ["sign"]
+    ['sign']
   );
-  const signature = await crypto.subtle.sign("HMAC", cryptoKey, textEncoder.encode(value));
-  const signatureText = Array.from(new Uint8Array(signature), (byte) => String.fromCharCode(byte)).join("");
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, textEncoder.encode(value));
+  const signatureText = Array.from(new Uint8Array(signature), (byte) => String.fromCharCode(byte)).join('');
   return encodeBase64Url(signatureText);
 };
+
 const verifySignedValue = async (value, signature, secret) => {
+  if (typeof signature !== 'string' || !signature) return false;
   const expected = await signValue(value, secret);
+  if (bufferCtor) {
+    const expectedBuf = bufferCtor.from(expected, 'utf8');
+    const signatureBuf = bufferCtor.from(signature, 'utf8');
+    return expectedBuf.length === signatureBuf.length && timingSafeEqual(expectedBuf, signatureBuf);
+  }
   return expected === signature;
 };
+
 const serializeSignedPayload = async (payload, secret) => {
   const encodedPayload = encodeBase64Url(JSON.stringify(payload));
   const signature = await signValue(encodedPayload, secret);
   return `${encodedPayload}.${signature}`;
 };
+
 const parseSignedPayload = async (rawValue, secret) => {
-  if (!rawValue) {
-    return null;
-  }
-  const [encodedPayload, signature] = rawValue.split(".");
-  if (!encodedPayload || !signature) {
-    return null;
-  }
+  if (!rawValue) return null;
+  const [encodedPayload, signature] = rawValue.split('.');
+  if (!encodedPayload || !signature) return null;
   const isValid = await verifySignedValue(encodedPayload, signature, secret);
-  if (!isValid) {
-    return null;
-  }
+  if (!isValid) return null;
   try {
     const payload = JSON.parse(decodeBase64Url(encodedPayload));
-    if (!payload?.expiresAt) {
-      return null;
-    }
-    if (new Date(payload.expiresAt).getTime() <= Date.now()) {
-      return null;
-    }
+    if (!payload?.expiresAt) return null;
+    if (new Date(payload.expiresAt).getTime() <= Date.now()) return null;
     return payload;
   } catch {
     return null;
   }
 };
-const sanitizeReturnTo = (value) => {
-  if (!value) {
-    return void 0;
+
+const normalizeHeaderValue = (value) => (Array.isArray(value) ? value[0] : typeof value === 'string' ? value : '');
+
+const parseJsonRequestBody = (body) => {
+  if (typeof body === 'string') {
+    try {
+      const parsed = JSON.parse(body);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
   }
-  const trimmed = value.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
-    return void 0;
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    return body;
   }
-  return trimmed;
+  return {};
 };
-const parseEnabledTypes = (value) => value.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
-const parseJsonText = (text) => {
-  if (!text) {
-    throw new Error("empty_response");
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error("invalid_json_response");
-  }
+
+const isValidFromEmail = (value) => {
+  if (!value || /[\r\n]/.test(value)) return false;
+  if (EMAIL_PATTERN.test(value)) return true;
+  const match = FROM_EMAIL_WITH_NAME_PATTERN.exec(value);
+  return Boolean(match && EMAIL_PATTERN.test(match[1]));
 };
-const requestJson = async (url) => {
+
+const normalizeEmail = (value) => {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed || trimmed.length > 254 || /[\r\n\s]/.test(trimmed)) return '';
+  return EMAIL_PATTERN.test(trimmed) ? trimmed : '';
+};
+
+const maskEmail = (email) => {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return '';
+  const [localPart, domain] = normalized.split('@');
+  if (localPart.length <= 2) {
+    return `${localPart[0] ?? '*'}***@${domain}`;
+  }
+  return `${localPart.slice(0, 2)}***@${domain}`;
+};
+
+const hashEmail = (email) =>
+  createHash('sha256').update(`liutongxue:email:${email}`).digest('hex').slice(0, 32);
+
+const hashOtpCode = (emailHash, code, secret) =>
+  createHmac('sha256', secret).update(`otp:${emailHash}:${code}`).digest('hex');
+
+const verifyOtpHash = (emailHash, code, expectedHex, secret) => {
+  if (typeof expectedHex !== 'string' || !expectedHex) return false;
+  const actualHex = hashOtpCode(emailHash, code, secret);
+  const actualBuf = Buffer.from(actualHex, 'utf8');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  return actualBuf.length === expectedBuf.length && timingSafeEqual(actualBuf, expectedBuf);
+};
+
+const generateSixDigitCode = () => String(randomInt(0, 1000000)).padStart(6, '0');
+
+const extractLastIp = (headerValue) => {
+  if (!headerValue) return '';
+  const parts = headerValue
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : '';
+};
+
+const extractClientIpHash = (req) => {
+  // Vercel 边缘节点注入的单值头最可信；若回退到 x-forwarded-for 则取最右侧代理追加 IP，避免客户端伪造首位 IP 绕过限流
+  const vercelForwarded = extractLastIp(normalizeHeaderValue(req?.headers?.['x-vercel-forwarded-for']));
+  const realIp = normalizeHeaderValue(req?.headers?.['x-real-ip']).trim();
+  const forwardedFor = extractLastIp(normalizeHeaderValue(req?.headers?.['x-forwarded-for']));
+  const rawIp = vercelForwarded || realIp || forwardedFor;
+  if (!rawIp) return 'unknown';
+  return createHash('sha256').update(`liutongxue:ip:${rawIp}`).digest('hex').slice(0, 24);
+};
+
+const EMAIL_OTP_RESERVE_SCRIPT = `-- email-otp-reserve-v1
+local cooldownKey, dailyKey, ipKey, otpKey = KEYS[1], KEYS[2], KEYS[3], KEYS[4]
+local cooldownSec = tonumber(ARGV[1])
+local dailyLimit = tonumber(ARGV[2])
+local dailyTtl = tonumber(ARGV[3])
+local ipLimit = tonumber(ARGV[4])
+local ipTtl = tonumber(ARGV[5])
+local otpJson = ARGV[6]
+local otpTtl = tonumber(ARGV[7])
+
+if redis.call('EXISTS', cooldownKey) == 1 then
+  local remainingTtl = redis.call('TTL', cooldownKey)
+  return {'cooldown', remainingTtl > 0 and remainingTtl or cooldownSec}
+end
+
+local dailyCount = tonumber(redis.call('GET', dailyKey) or '0')
+if dailyCount >= dailyLimit then
+  return {'daily_limit', dailyCount}
+end
+
+local ipCount = tonumber(redis.call('GET', ipKey) or '0')
+if ipCount >= ipLimit then
+  return {'ip_limit', ipCount}
+end
+
+redis.call('SET', otpKey, otpJson, 'EX', otpTtl)
+redis.call('SET', cooldownKey, '1', 'EX', cooldownSec)
+local nextDaily = redis.call('INCR', dailyKey)
+redis.call('EXPIRE', dailyKey, dailyTtl)
+local nextIp = redis.call('INCR', ipKey)
+redis.call('EXPIRE', ipKey, ipTtl)
+return {'ok', nextDaily}`;
+
+const EMAIL_OTP_ROLLBACK_SCRIPT = `-- email-otp-rollback-v1
+local otpKey, cooldownKey, dailyKey, ipKey = KEYS[1], KEYS[2], KEYS[3], KEYS[4]
+local dailyTtl = tonumber(ARGV[1])
+local ipTtl = tonumber(ARGV[2])
+
+redis.call('DEL', otpKey, cooldownKey)
+
+local daily = tonumber(redis.call('GET', dailyKey) or '0')
+if daily > 0 then
+  redis.call('SET', dailyKey, daily - 1, 'EX', dailyTtl)
+end
+
+local ipCount = tonumber(redis.call('GET', ipKey) or '0')
+if ipCount > 0 then
+  redis.call('SET', ipKey, ipCount - 1, 'EX', ipTtl)
+end
+
+return 1`;
+
+const EMAIL_OTP_VERIFY_SCRIPT = `-- email-otp-verify-v1
+local otpKey = KEYS[1]
+local expectedHash = ARGV[1]
+local maxAttempts = tonumber(ARGV[2])
+local nowMs = tonumber(ARGV[3])
+
+local raw = redis.call('GET', otpKey)
+if not raw then
+  return {'expired', 0}
+end
+
+local ok, record = pcall(cjson.decode, raw)
+if not ok or type(record) ~= 'table' or type(record.hash) ~= 'string' then
+  redis.call('DEL', otpKey)
+  return {'expired', 0}
+end
+
+local expiresAtMs = tonumber(record.expiresAtMs or 0)
+if expiresAtMs <= nowMs then
+  redis.call('DEL', otpKey)
+  return {'expired', 0}
+end
+
+local attempts = tonumber(record.attempts or 0)
+if attempts >= maxAttempts then
+  redis.call('DEL', otpKey)
+  return {'too_many', attempts}
+end
+
+if record.hash == expectedHash then
+  redis.call('DEL', otpKey)
+  return {'ok', attempts}
+end
+
+local nextAttempts = attempts + 1
+if nextAttempts >= maxAttempts then
+  redis.call('DEL', otpKey)
+  return {'too_many', nextAttempts}
+end
+
+record.attempts = nextAttempts
+local remainingSec = math.max(1, math.ceil((expiresAtMs - nowMs) / 1000))
+redis.call('SET', otpKey, cjson.encode(record), 'EX', remainingSec)
+return {'invalid', nextAttempts}`;
+
+const buildOtpKey = (emailHash) => `liutongxue:auth:email:otp:${emailHash}`;
+const buildCooldownKey = (emailHash) => `liutongxue:auth:email:cooldown:${emailHash}`;
+const buildEmailDailySendKey = (emailHash, date = now()) =>
+  `liutongxue:auth:email:daily:${getQuotaDateKey(date)}:${emailHash}`;
+const buildIpHourlySendKey = (ipHash, date = now()) => {
+  const hourBucket = Math.floor(date.getTime() / (60 * 60 * 1000));
+  return `liutongxue:auth:email:ip:${hourBucket}:${ipHash}`;
+};
+
+const parseCounterResult = (value) => {
+  if (value === null || value === undefined) return 0;
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error('kv_invalid_counter');
+  return parsed;
+};
+
+const getAuthConfig = () => {
+  const env = getEnv();
+  const loginEnabled = normalizeEnvValue(env.AUTH_LOGIN_ENABLED).toLowerCase() === 'true';
+  const resendApiKey = normalizeEnvValue(env.RESEND_API_KEY);
+  const resendFromEmail = normalizeEnvValue(env.RESEND_FROM_EMAIL);
+  const resendApiBaseUrl = trimTrailingSlash(normalizeEnvValue(env.RESEND_API_BASE_URL) || DEFAULT_RESEND_API_BASE_URL);
+  const logoutRedirectUrl = normalizeEnvValue(env.AUTH_LOGOUT_REDIRECT_URL) || '/figures/';
+  const sessionCookieName = normalizeEnvValue(env.AUTH_SESSION_COOKIE_NAME) || 'liutongxue_session';
+  const rawSessionSecret = normalizeEnvValue(env.AUTH_SESSION_SECRET);
+  const sessionSecret = rawSessionSecret.length >= 32 ? rawSessionSecret : '';
+  const sessionTtlSeconds = toInt(normalizeEnvValue(env.AUTH_SESSION_TTL_SECONDS), 60 * 60 * 24 * 7);
+  const dailyLimit = toInt(normalizeEnvValue(env.AUTH_DAILY_LIMIT), 10);
+  const codeTtlSeconds = toInt(normalizeEnvValue(env.AUTH_EMAIL_CODE_TTL_SECONDS), DEFAULT_CODE_TTL_SECONDS);
+  const cooldownSeconds = toInt(normalizeEnvValue(env.AUTH_EMAIL_COOLDOWN_SECONDS), DEFAULT_COOLDOWN_SECONDS);
+  const dailySendLimit = toInt(normalizeEnvValue(env.AUTH_EMAIL_DAILY_SEND_LIMIT), DEFAULT_DAILY_SEND_LIMIT);
+  const ipHourlySendLimit = toInt(normalizeEnvValue(env.AUTH_EMAIL_IP_HOURLY_SEND_LIMIT), DEFAULT_IP_HOURLY_SEND_LIMIT);
+
+  const quotaRuntime = getQuotaRuntime();
+  const hasValidFromEmail = isValidFromEmail(resendFromEmail);
+
+  const missingLoginEnv = collectMissingEnv([
+    { key: 'RESEND_API_KEY', value: resendApiKey },
+    { key: 'RESEND_FROM_EMAIL', value: hasValidFromEmail ? resendFromEmail : '' },
+    { key: 'AUTH_SESSION_SECRET', value: sessionSecret },
+    { key: 'AUTH_KV_ENABLED', value: quotaRuntime.kv.enabled ? 'true' : '' },
+    { key: 'KV_REST_API_URL', value: quotaRuntime.kv.kvRestApiUrl },
+    { key: 'KV_REST_API_TOKEN', value: quotaRuntime.kv.kvRestApiToken }
+  ]);
+
+  const isLoginReady = loginEnabled && missingLoginEnv.length === 0;
+
+  return {
+    codeTtlSeconds,
+    cooldownSeconds,
+    dailyLimit,
+    dailySendLimit,
+    ipHourlySendLimit,
+    isKvConfigured: quotaRuntime.kv.configured,
+    isLoginReady,
+    kv: {
+      enabled: quotaRuntime.kv.enabled,
+      kvRestApiToken: quotaRuntime.kv.kvRestApiToken,
+      kvRestApiUrl: quotaRuntime.kv.kvRestApiUrl,
+      mode: quotaRuntime.kv.mode
+    },
+    loginEnabled,
+    logoutRedirectUrl,
+    missingLoginEnv,
+    provider: 'email',
+    resendApiBaseUrl,
+    resendApiKey,
+    resendFromEmail,
+    sessionCookieName,
+    sessionSecret,
+    sessionTtlSeconds
+  };
+};
+
+const buildConfigErrorMessage = (missingEnv) =>
+  missingEnv.length ? `缺少或未启用认证配置：${missingEnv.join(', ')}` : '认证配置未完成。';
+
+const buildVerificationEmailHtml = (code, ttlMinutes) => `<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:32px 16px;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei',sans-serif;color:#1d1d1f;">
+  <div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:20px;padding:36px 32px;border:1px solid #e8e8ed;">
+    <p style="margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:0.06em;color:#0071e3;">LIUTONGXUE · 登录验证</p>
+    <h1 style="margin:0 0 14px;font-size:22px;line-height:1.35;color:#1d1d1f;">你的 6 位登录验证码</h1>
+    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#6e6e73;">请在页面中输入以下验证码完成登录，验证码 <strong>${ttlMinutes} 分钟</strong>内有效：</p>
+    <div style="margin:0 0 24px;padding:18px 20px;border-radius:14px;background:#f5f5f7;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#1d1d1f;">${code}</div>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#86868b;">如果这不是你本人操作，请忽略此邮件，你的账号不会受到任何影响。</p>
+  </div>
+</body>
+</html>`;
+
+const sendVerificationEmailViaResend = async ({ to, code, config }) => {
+  const ttlMinutes = Math.max(1, Math.round(config.codeTtlSeconds / 60));
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3e4);
+  const timeoutId = setTimeout(() => controller.abort(), RESEND_REQUEST_TIMEOUT_MS);
+
   try {
-    const response = await fetch(url, {
-      method: "GET",
+    const response = await fetch(`${config.resendApiBaseUrl}/emails`, {
+      method: 'POST',
       headers: {
-        Accept: "application/json",
-        "User-Agent": "liutongxue-web/1.0"
+        Authorization: `Bearer ${config.resendApiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'liutongxue-web/1.0'
       },
-      cache: "no-store",
-      redirect: "follow",
+      body: JSON.stringify({
+        from: config.resendFromEmail,
+        to: [to],
+        subject: `【刘同学】登录验证码：${code}`,
+        html: buildVerificationEmailHtml(code, ttlMinutes),
+        text: `你的登录验证码是 ${code}，${ttlMinutes} 分钟内有效。如非本人操作请忽略此邮件。`
+      }),
       signal: controller.signal
     });
-    const text = await response.text();
+
     if (!response.ok) {
-      throw new Error(`upstream_http_${response.status}:${text.slice(0, 200)}`);
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`resend_http_${response.status}`);
     }
-    return parseJsonText(text);
+
+    const payload = await response.json().catch(() => null);
+    if (!payload || typeof payload !== 'object' || typeof payload.id !== 'string' || !payload.id) {
+      throw new Error('resend_invalid_response');
+    }
+
+    return { id: payload.id };
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("upstream_timeout");
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('resend_timeout');
     }
     throw error;
   } finally {
     clearTimeout(timeoutId);
   }
 };
-const getAuthConfig = () => {
-  const loginEnabled = normalizeEnvValue(env.AUTH_LOGIN_ENABLED).toLowerCase() === "true";
-  const connectUrl = normalizeEnvValue(env.DAEN_CONNECT_URL) || "https://u.daenwl.com/connect.php";
-  const appId = normalizeEnvValue(env.DAEN_APP_ID);
-  const appKey = normalizeEnvValue(env.DAEN_APP_KEY);
-  const callbackUrl = normalizeAuthCallbackUrl(normalizeEnvValue(env.DAEN_AUTH_CALLBACK_URL));
-  const enabledTypes = parseEnabledTypes(normalizeEnvValue(env.DAEN_ENABLED_TYPES) || "qq,baidu");
-  const loginSuccessUrl = normalizeEnvValue(env.AUTH_LOGIN_SUCCESS_URL) || "/figures/";
-  const logoutRedirectUrl = normalizeEnvValue(env.AUTH_LOGOUT_REDIRECT_URL) || "/figures/";
-  const sessionCookieName = normalizeEnvValue(env.AUTH_SESSION_COOKIE_NAME) || "liutongxue_session";
-  const stateCookieName = normalizeEnvValue(env.AUTH_STATE_COOKIE_NAME) || "liutongxue_auth_state";
-  const sessionSecret = normalizeEnvValue(env.AUTH_SESSION_SECRET);
-  const sessionTtlSeconds = toInt(normalizeEnvValue(env.AUTH_SESSION_TTL_SECONDS), 60 * 60 * 24 * 7);
-  const dailyLimit = toInt(normalizeEnvValue(env.AUTH_DAILY_LIMIT), 10);
-  const kvEnabled = normalizeEnvValue(env.AUTH_KV_ENABLED).toLowerCase() === "true";
-  const kvRestApiUrl = normalizeEnvValue(env.KV_REST_API_URL);
-  const kvRestApiToken = normalizeEnvValue(env.KV_REST_API_TOKEN);
-  const kvUrl = normalizeEnvValue(env.KV_URL);
-  const isKvConfigured = Boolean(kvRestApiUrl && kvRestApiToken);
-  const kvMode = kvEnabled ? isKvConfigured ? "enforced" : "degraded" : "disabled";
-  const missingLoginEnv = collectMissingEnv([
-    { key: "DAEN_CONNECT_URL", value: connectUrl },
-    { key: "DAEN_APP_ID", value: appId },
-    { key: "DAEN_APP_KEY", value: appKey },
-    { key: "DAEN_AUTH_CALLBACK_URL", value: callbackUrl },
-    { key: "AUTH_SESSION_SECRET", value: sessionSecret }
-  ]);
-  return {
-    appId,
-    appKey,
-    callbackUrl,
-    connectUrl,
-    dailyLimit,
-    enabledTypes,
-    isCallbackReady: loginEnabled && missingLoginEnv.length === 0,
-    isKvConfigured,
-    isLoginReady: loginEnabled && missingLoginEnv.length === 0,
-    kv: {
-      enabled: kvEnabled,
-      kvRestApiToken,
-      kvRestApiUrl,
-      kvUrl,
-      mode: kvMode
-    },
-    loginEnabled,
-    loginSuccessUrl,
-    logoutRedirectUrl,
-    missingLoginEnv,
-    sessionCookieName,
-    sessionSecret,
-    sessionTtlSeconds,
-    stateCookieName
-  };
-};
-const buildConfigErrorMessage = (missingEnv) => missingEnv.length ? `\u7F3A\u5C11\u73AF\u5883\u53D8\u91CF\uFF1A${missingEnv.join(", ")}` : "\u8BA4\u8BC1\u914D\u7F6E\u672A\u5B8C\u6210\u3002";
-const resolveLoginType = (req) => {
-  const rawType = getQueryValue(req, "type")?.trim().toLowerCase();
+
+const requestEmailLoginCode = async (rawEmail, req) => {
   const config = getAuthConfig();
-  if (!rawType) {
-    return {
-      allowedTypes: config.enabledTypes,
-      isSupported: false,
-      loginType: "",
-      reason: "\u7F3A\u5C11\u767B\u5F55\u65B9\u5F0F type \u53C2\u6570\u3002"
-    };
+  if (!config.loginEnabled) {
+    return { ok: false, statusCode: 503, error: 'login_disabled', message: '登录暂未开放，可使用游客模式。' };
   }
-  if (!config.enabledTypes.includes(rawType)) {
-    return {
-      allowedTypes: config.enabledTypes,
-      isSupported: false,
-      loginType: rawType,
-      reason: `\u5F53\u524D\u53EA\u5F00\u653E\uFF1A${config.enabledTypes.join("\u3001")}`
-    };
-  }
-  return {
-    allowedTypes: config.enabledTypes,
-    isSupported: true,
-    loginType: rawType,
-    reason: ""
-  };
-};
-const buildDaenLoginRequest = (loginType, returnTo) => {
-  const config = getAuthConfig();
   if (!config.isLoginReady) {
-    throw new Error(buildConfigErrorMessage(config.missingLoginEnv));
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_config_missing',
+      message: buildConfigErrorMessage(config.missingLoginEnv),
+      missingEnv: config.missingLoginEnv
+    };
   }
-  const nonce = createNonce();
-  const redirectUrl = new URL(config.callbackUrl);
-  redirectUrl.searchParams.set("lc_state", nonce);
-  const safeReturnTo = sanitizeReturnTo(returnTo);
-  if (safeReturnTo) {
-    redirectUrl.searchParams.set("return_to", safeReturnTo);
+
+  const email = normalizeEmail(rawEmail);
+  if (!email) {
+    return { ok: false, statusCode: 400, error: 'invalid_email', message: '请输入有效的邮箱地址。' };
   }
-  const requestUrl = new URL(config.connectUrl);
-  requestUrl.searchParams.set("act", "login");
-  requestUrl.searchParams.set("appid", config.appId);
-  requestUrl.searchParams.set("appkey", config.appKey);
-  requestUrl.searchParams.set("type", loginType);
-  requestUrl.searchParams.set("redirect_uri", redirectUrl.toString());
-  return {
-    loginRequestUrl: requestUrl.toString(),
-    statePayload: {
-      expiresAt: toIsoString(new Date(Date.now() + 10 * 60 * 1e3)),
-      issuedAt: toIsoString(now()),
-      loginType,
-      nonce,
-      returnTo: safeReturnTo
+
+  const emailHash = hashEmail(email);
+  const ipHash = extractClientIpHash(req);
+  const currentDate = now();
+  const quotaRuntime = getQuotaRuntime();
+
+  const cooldownKey = buildCooldownKey(emailHash);
+  const dailyKey = buildEmailDailySendKey(emailHash, currentDate);
+  const otpKey = buildOtpKey(emailHash);
+  const ipKey = buildIpHourlySendKey(ipHash, currentDate);
+  const resetAt = getNextResetAt(currentDate);
+  const dailyTtl = getSecondsUntilReset(resetAt);
+
+  const code = generateSixDigitCode();
+  const expiresAtMs = currentDate.getTime() + config.codeTtlSeconds * 1000;
+  const otpRecord = {
+    attempts: 0,
+    expiresAt: toIsoString(new Date(expiresAtMs)),
+    expiresAtMs,
+    hash: hashOtpCode(emailHash, code, config.sessionSecret),
+    issuedAt: toIsoString(currentDate)
+  };
+
+  try {
+    const [reserveResult] = await runKvPipeline(quotaRuntime, [
+      [
+        'EVAL',
+        EMAIL_OTP_RESERVE_SCRIPT,
+        4,
+        cooldownKey,
+        dailyKey,
+        ipKey,
+        otpKey,
+        config.cooldownSeconds,
+        config.dailySendLimit,
+        dailyTtl,
+        config.ipHourlySendLimit,
+        3600,
+        JSON.stringify(otpRecord),
+        config.codeTtlSeconds
+      ]
+    ]);
+    const outcome = Array.isArray(reserveResult?.result) ? reserveResult.result[0] : '';
+    if (outcome === 'cooldown') {
+      const remainingCooldown = Math.max(
+        1,
+        Math.min(config.cooldownSeconds, parseCounterResult(reserveResult?.result?.[1]) || config.cooldownSeconds)
+      );
+      return {
+        ok: false,
+        statusCode: 429,
+        error: 'cooldown_active',
+        message: `发送过于频繁，请 ${remainingCooldown} 秒后再试。`,
+        cooldownSeconds: remainingCooldown
+      };
     }
-  };
-};
-const requestDaenLoginUrl = async (loginType, returnTo) => {
-  const { loginRequestUrl, statePayload } = buildDaenLoginRequest(loginType, returnTo);
-  const payload = await requestJson(loginRequestUrl);
-  if (payload.code !== 0 || !payload.url) {
-    throw new Error(payload.msg || "daen_login_failed");
+    if (outcome === 'daily_limit') {
+      return {
+        ok: false,
+        statusCode: 429,
+        error: 'email_daily_limit',
+        message: '该邮箱今日验证码发送次数已达上限，请明天再试。'
+      };
+    }
+    if (outcome === 'ip_limit') {
+      return {
+        ok: false,
+        statusCode: 429,
+        error: 'ip_rate_limit',
+        message: '当前网络请求验证码过于频繁，请稍后再试。'
+      };
+    }
+    if (outcome !== 'ok') {
+      throw new Error('kv_invalid_reserve_outcome');
+    }
+  } catch {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_storage_unavailable',
+      message: '验证服务暂时不可用，请稍后重试。'
+    };
   }
+
+  try {
+    await sendVerificationEmailViaResend({ to: email, code, config });
+  } catch {
+    // 发信失败时原子安全回滚（计数器不低于 0），避免用户被白白锁住或产生负计数
+    await runKvPipeline(quotaRuntime, [
+      ['EVAL', EMAIL_OTP_ROLLBACK_SCRIPT, 4, otpKey, cooldownKey, dailyKey, ipKey, dailyTtl, 3600]
+    ]).catch(() => undefined);
+
+    return {
+      ok: false,
+      statusCode: 502,
+      error: 'email_send_failed',
+      message: '验证码发送失败，请稍后重试。'
+    };
+  }
+
   return {
-    loginUrl: payload.url,
-    payload,
-    statePayload
+    ok: true,
+    statusCode: 200,
+    cooldownSeconds: config.cooldownSeconds,
+    expiresInSeconds: config.codeTtlSeconds,
+    maskedEmail: maskEmail(email),
+    message: '验证码已发送，请查收邮件（如未收到请检查垃圾箱）。'
   };
 };
-const buildDaenLoginRedirect = (loginType, returnTo) => {
-  const { loginRequestUrl, statePayload } = buildDaenLoginRequest(loginType, returnTo);
+
+const verifyEmailLoginCode = async (rawEmail, rawCode) => {
+  const config = getAuthConfig();
+  if (!config.loginEnabled) {
+    return { ok: false, statusCode: 503, error: 'login_disabled', message: '登录暂未开放，可使用游客模式。' };
+  }
+  if (!config.isLoginReady) {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_config_missing',
+      message: buildConfigErrorMessage(config.missingLoginEnv),
+      missingEnv: config.missingLoginEnv
+    };
+  }
+
+  const email = normalizeEmail(rawEmail);
+  if (!email) {
+    return { ok: false, statusCode: 400, error: 'invalid_email', message: '请输入有效的邮箱地址。' };
+  }
+
+  const code = typeof rawCode === 'string' ? rawCode.trim() : '';
+  if (!CODE_PATTERN.test(code)) {
+    return { ok: false, statusCode: 400, error: 'invalid_code_format', message: '请输入 6 位数字验证码。' };
+  }
+
+  const emailHash = hashEmail(email);
+  const otpKey = buildOtpKey(emailHash);
+  const quotaRuntime = getQuotaRuntime();
+  const candidateHash = hashOtpCode(emailHash, code, config.sessionSecret);
+
+  let outcome = '';
+  let attempts = 0;
+  try {
+    const [verifyResult] = await runKvPipeline(quotaRuntime, [
+      ['EVAL', EMAIL_OTP_VERIFY_SCRIPT, 1, otpKey, candidateHash, MAX_VERIFY_ATTEMPTS, Date.now()]
+    ]);
+    if (!Array.isArray(verifyResult?.result) || verifyResult.result.length < 2) {
+      throw new Error('kv_invalid_verify_outcome');
+    }
+    outcome = String(verifyResult.result[0] ?? '');
+    attempts = Number(verifyResult.result[1] ?? 0);
+  } catch {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_storage_unavailable',
+      message: '验证服务暂时不可用，请稍后重试。'
+    };
+  }
+
+  if (outcome === 'expired') {
+    return { ok: false, statusCode: 400, error: 'code_expired', message: '验证码不存在或已过期，请重新获取。' };
+  }
+
+  if (outcome === 'too_many') {
+    return { ok: false, statusCode: 429, error: 'too_many_attempts', message: '验证码错误次数过多，请重新获取。' };
+  }
+
+  if (outcome === 'invalid') {
+    const left = Math.max(1, MAX_VERIFY_ATTEMPTS - attempts);
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'invalid_code',
+      message: `验证码不正确，还可重试 ${left} 次。`
+    };
+  }
+
+  if (outcome !== 'ok') {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_storage_unavailable',
+      message: '验证服务暂时不可用，请稍后重试。'
+    };
+  }
+
+  const session = buildSessionFromEmail(email);
+
   return {
-    loginUrl: loginRequestUrl,
-    statePayload
+    ok: true,
+    statusCode: 200,
+    session
   };
 };
-const exchangeDaenCallback = async (loginType, code) => {
+
+const buildSessionFromEmail = (rawEmail) => {
   const config = getAuthConfig();
-  if (!config.isCallbackReady) {
-    throw new Error(buildConfigErrorMessage(config.missingLoginEnv));
-  }
-  const requestUrl = new URL(config.connectUrl);
-  requestUrl.searchParams.set("act", "callback");
-  requestUrl.searchParams.set("appid", config.appId);
-  requestUrl.searchParams.set("appkey", config.appKey);
-  requestUrl.searchParams.set("type", loginType);
-  requestUrl.searchParams.set("code", code);
-  const payload = await requestJson(requestUrl.toString());
-  if (payload.code !== 0 || !payload.social_uid) {
-    throw new Error(payload.msg || "daen_callback_failed");
-  }
-  return payload;
-};
-const buildSessionFromDaenProfile = (profile) => {
-  const config = getAuthConfig();
+  const email = normalizeEmail(rawEmail);
+  const emailHash = hashEmail(email);
+  const masked = maskEmail(email);
   const issuedAt = now();
-  const expiresAt = new Date(issuedAt.getTime() + config.sessionTtlSeconds * 1e3);
-  const loginType = profile.type?.trim().toLowerCase() || "unknown";
-  const socialUid = profile.social_uid?.trim() || "";
+  const expiresAt = new Date(issuedAt.getTime() + config.sessionTtlSeconds * 1000);
+
   return {
-    avatarUrl: profile.faceimg,
-    displayName: profile.nickname || socialUid || "\u5DF2\u767B\u5F55\u7528\u6237",
+    displayName: masked,
+    emailMasked: masked,
     expiresAt: toIsoString(expiresAt),
     issuedAt: toIsoString(issuedAt),
-    loginType,
-    provider: "daen",
-    socialUid,
-    storage: "cookie",
-    subject: `${loginType}:${socialUid}`
+    loginType: 'email',
+    provider: 'email',
+    storage: 'cookie',
+    subject: `email:${emailHash}`
   };
 };
-const buildStateCookie = async (payload, req) => {
-  const config = getAuthConfig();
-  const value = await serializeSignedPayload(payload, config.sessionSecret);
-  return buildSetCookie(config.stateCookieName, value, {
-    httpOnly: true,
-    maxAge: 10 * 60,
-    path: "/",
-    sameSite: "Lax",
-    secure: isSecureRequest(req)
-  });
-};
-const buildClearedStateCookie = (req) => {
-  const config = getAuthConfig();
-  return buildSetCookie(config.stateCookieName, "", {
-    httpOnly: true,
-    maxAge: 0,
-    path: "/",
-    sameSite: "Lax",
-    secure: isSecureRequest(req)
-  });
-};
+
 const buildSessionCookie = async (session, req) => {
   const config = getAuthConfig();
-  const value = await serializeSignedPayload(session, config.sessionSecret);
-  return buildSetCookie(config.sessionCookieName, value, {
+  if (!config.sessionSecret) {
+    throw new Error('缺少环境变量：AUTH_SESSION_SECRET');
+  }
+  const signedSession = await serializeSignedPayload(session, config.sessionSecret);
+  return buildSetCookie(config.sessionCookieName, signedSession, {
     httpOnly: true,
     maxAge: config.sessionTtlSeconds,
-    path: "/",
-    sameSite: "Lax",
+    path: '/',
+    sameSite: resolveCookieSameSite(req),
     secure: isSecureRequest(req)
   });
 };
+
 const buildClearedSessionCookie = (req) => {
   const config = getAuthConfig();
-  return buildSetCookie(config.sessionCookieName, "", {
+  return buildSetCookie(config.sessionCookieName, '', {
     httpOnly: true,
     maxAge: 0,
-    path: "/",
-    sameSite: "Lax",
+    path: '/',
+    sameSite: resolveCookieSameSite(req),
     secure: isSecureRequest(req)
   });
 };
-const readStateFromRequest = async (req) => {
-  const config = getAuthConfig();
-  if (!config.sessionSecret) {
-    return null;
-  }
-  const cookieHeader = getCookieHeader(req);
-  const cookies = parseCookies(cookieHeader);
-  return parseSignedPayload(cookies[config.stateCookieName], config.sessionSecret);
-};
+
 const readSessionFromRequest = async (req) => {
   const config = getAuthConfig();
   if (!config.loginEnabled || !config.sessionSecret) {
     return null;
   }
-  const cookieHeader = getCookieHeader(req);
-  const cookies = parseCookies(cookieHeader);
+  const cookies = parseCookies(getCookieHeader(req));
   return parseSignedPayload(cookies[config.sessionCookieName], config.sessionSecret);
 };
-const buildPostAuthRedirectUrl = async (req, status) => {
-  const config = getAuthConfig();
-  const state = await readStateFromRequest(req);
-  const redirectUrl = new URL(state?.returnTo || config.loginSuccessUrl, "https://liutongxue.local");
-  redirectUrl.searchParams.set("auth", status);
-  return `${redirectUrl.pathname}${redirectUrl.search}`;
-};
-const buildLogoutRedirectUrl = () => {
-  const config = getAuthConfig();
-  const redirectUrl = new URL(config.logoutRedirectUrl, "https://liutongxue.local");
-  redirectUrl.searchParams.set("auth", "signed-out");
-  return `${redirectUrl.pathname}${redirectUrl.search}`;
-};
-const getCallbackQuery = (req) => ({
-  code: getQueryValue(req, "code"),
-  error: getQueryValue(req, "error"),
-  errorDescription: getQueryValue(req, "error_description"),
-  loginType: getQueryValue(req, "type")?.trim().toLowerCase() ?? "",
-  nonce: getQueryValue(req, "lc_state") ?? getQueryValue(req, "state") ?? "",
-  returnTo: sanitizeReturnTo(getQueryValue(req, "return_to"))
-});
+
+const buildLogoutRedirectUrl = () => getAuthConfig().logoutRedirectUrl;
+
 export {
   buildClearedSessionCookie,
-  buildClearedStateCookie,
   buildConfigErrorMessage,
-  buildDaenLoginRequest,
-  buildDaenLoginRedirect,
   buildLogoutRedirectUrl,
-  buildPostAuthRedirectUrl,
   buildSessionCookie,
-  buildSessionFromDaenProfile,
-  buildStateCookie,
-  exchangeDaenCallback,
+  buildSessionFromEmail,
   getAuthConfig,
-  getCallbackQuery,
+  maskEmail,
+  normalizeEmail,
+  parseJsonRequestBody,
   readSessionFromRequest,
-  readStateFromRequest,
-  requestDaenLoginUrl,
-  resolveLoginType
+  requestEmailLoginCode,
+  verifyEmailLoginCode
 };

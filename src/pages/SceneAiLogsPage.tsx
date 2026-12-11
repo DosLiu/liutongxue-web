@@ -4,7 +4,7 @@ import SiteFooter from '../components/SiteFooter';
 import { loadAllSceneLogEntries, type SceneLogListItem } from '../data/scene/runtime';
 import type { SceneLogKey } from '../data/scene/types';
 import { withBaseUrl } from '../site';
-import './ScenePage.css';
+import './SceneLogPages.css';
 
 const LOGS_PER_PAGE = 4;
 
@@ -52,27 +52,19 @@ export default function SceneAiLogsPage() {
       <SiteHeader activeKey="scene" />
 
       <main className="scene-log-page">
-        <div className="scene-log-page__ambient scene-log-page__ambient--left" aria-hidden="true" />
-        <div className="scene-log-page__ambient scene-log-page__ambient--right" aria-hidden="true" />
-        <div className="scene-log-page__grid" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--left" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--right" aria-hidden="true" />
-
-        <div className="scene-log-shell scene-log-shell--resident">
-          <section className="scene-log-hero scene-log-hero--stacked" aria-labelledby="scene-ai-logs-title">
-            <h1 id="scene-ai-logs-title" className="scene-log-title scene-log-title--single">
+        <div className="scene-log-shell">
+          <section className="scene-log-hero" aria-labelledby="scene-ai-logs-title">
+            <h1 id="scene-ai-logs-title" className="scene-log-title">
               AI 工作日志
             </h1>
             <p className="section-subtitle">AI 团队的真实工作记录</p>
           </section>
 
-          <section className="scene-log-timeline scene-log-timeline--compact scene-log-timeline--resident" aria-labelledby="scene-ai-logs-list-title">
+          <section className="scene-log-timeline" aria-labelledby="scene-ai-logs-list-title">
             <div className="scene-log-timeline__header">
-              <div>
-                <h2 id="scene-ai-logs-list-title" className="scene-log-panel__title">
-                  工作日志
-                </h2>
-              </div>
+              <h2 id="scene-ai-logs-list-title" className="scene-log-panel__title">
+                工作日志
+              </h2>
 
               <div className="scene-ai-logs__teams" role="group" aria-label="按团队查看日志">
                 {TEAM_BUTTONS.map((team) => (
@@ -94,7 +86,7 @@ export default function SceneAiLogsPage() {
             ) : (
               <ol className="scene-log-timeline__list">
                 {currentLogs.map((entry) => (
-                  <li key={entry.id} className="scene-log-timeline__item scene-log-timeline__item--plain">
+                  <li key={entry.id}>
                     <a href={withBaseUrl(entry.detailHref)} className="scene-log-timeline__card scene-log-timeline__card--link">
                       <p className="scene-log-timeline__date">{entry.publishedAt}</p>
                       <h3 className="scene-log-timeline__title">{entry.title}</h3>
@@ -105,7 +97,7 @@ export default function SceneAiLogsPage() {
               </ol>
             )}
 
-            <div className="scene-log-pagination scene-log-pagination--right" aria-label="日志翻页">
+            <div className="scene-log-pagination" aria-label="日志翻页">
               <button
                 type="button"
                 className="scene-log-pagination__button"

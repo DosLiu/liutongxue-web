@@ -28,10 +28,20 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
       if (failure === 'http') return new Response('', { status: 401 });
       if (failure === 'json') return new Response('not json');
       const commands = JSON.parse(options.body);
-      return Response.json(commands.map(([command]) => {
-        if (failure === 'invalid-count') return { result: 'not-a-count' };
-        if (failure === 'null-count' && command === 'INCR') return { result: null };
+      return Response.json(commands.map(([command, script, _numKeys, _key, limitArg]) => {
+        if (failure === 'invalid-count') return { result: command === 'EVAL' ? [1, 'not-a-count'] : 'not-a-count' };
+        if (failure === 'null-count' && command === 'EVAL') return { result: null };
         if (failure === 'command') return { error: 'storage error' };
+        if (command === 'EVAL' && typeof script === 'string' && script.startsWith('-- account-quota-reserve-v1')) {
+          const limit = Number(limitArg);
+          if (used >= limit) return { result: [0, used] };
+          used += 1;
+          return { result: [1, used] };
+        }
+        if (command === 'EVAL' && typeof script === 'string' && script.startsWith('-- account-quota-rollback-v1')) {
+          used = Math.max(0, used - 1);
+          return { result: used };
+        }
         return { result: command === 'INCR' ? ++used : command === 'DECR' ? --used : command === 'GET' ? used : 1 };
       }));
     }
@@ -88,6 +98,7 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
   }
   assert.equal(modelCalls, 10);
   assert.equal((await invoke()).status, 429);
+  assert.equal(used, 10, 'over-limit rejection never increments Redis counter past limit');
   assert.equal(modelCalls, 10);
 
   used = 0;

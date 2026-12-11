@@ -101,7 +101,10 @@ export const runKvPipeline = async (runtime, commands) => {
       signal: controller.signal
     });
 
-    if (!response.ok) throw new Error(`kv_http_${response.status}`);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`kv_http_${response.status}`);
+    }
 
     const payload = await response.json();
     if (!Array.isArray(payload) || payload.length !== commands.length) {
@@ -119,6 +122,33 @@ export const runKvPipeline = async (runtime, commands) => {
 };
 
 const buildQuotaKey = (subject, date = new Date()) => `liutongxue:figure-chat:quota:${getQuotaDateKey(date)}:${subject}`;
+
+const ACCOUNT_QUOTA_RESERVE_SCRIPT = `-- account-quota-reserve-v1
+local key = KEYS[1]
+local limit = tonumber(ARGV[1])
+local ttl = tonumber(ARGV[2])
+local current = tonumber(redis.call('GET', key) or '0')
+if not current or current < 0 then
+  current = 0
+end
+if current >= limit then
+  return {0, current}
+end
+local nextVal = redis.call('INCR', key)
+redis.call('EXPIRE', key, ttl)
+return {1, nextVal}`;
+
+const ACCOUNT_QUOTA_ROLLBACK_SCRIPT = `-- account-quota-rollback-v1
+local key = KEYS[1]
+local ttl = tonumber(ARGV[1])
+local current = tonumber(redis.call('GET', key) or '0')
+if not current or current <= 0 then
+  redis.call('SET', key, 0, 'EX', ttl)
+  return 0
+end
+local nextVal = current - 1
+redis.call('SET', key, nextVal, 'EX', ttl)
+return nextVal`;
 
 export const getQuotaRuntime = () => {
   const dailyLimit = toInt(normalizeEnvValue(env.AUTH_DAILY_LIMIT), 10);
@@ -181,25 +211,24 @@ export const reserveAccountQuotaSlot = async (subject, date = new Date()) => {
   const key = buildQuotaKey(subject, date);
 
   try {
-    const [usageResult] = await runKvPipeline(runtime, [
-      ['INCR', key],
-      ['EXPIRE', key, ttlSeconds]
+    const [reserveResult] = await runKvPipeline(runtime, [
+      ['EVAL', ACCOUNT_QUOTA_RESERVE_SCRIPT, 1, key, runtime.dailyLimit, ttlSeconds]
     ]);
-    const used = parseUsageCount(usageResult?.result);
-    if (used < 1) throw new Error('kv_invalid_reservation');
+    const payload = reserveResult?.result;
+    if (!Array.isArray(payload) || payload.length < 2) throw new Error('kv_invalid_reservation');
+    const allowedFlag = Number(payload[0]);
+    const used = parseUsageCount(payload[1]);
+    if (allowedFlag !== 0 && allowedFlag !== 1) throw new Error('kv_invalid_reservation');
 
-    if (used > runtime.dailyLimit) {
-      await runKvPipeline(runtime, [
-        ['DECR', key],
-        ['EXPIRE', key, ttlSeconds]
-      ]).catch(() => undefined);
-
+    if (allowedFlag === 0) {
       return {
         allowed: false,
         reserved: false,
-        quota: buildAccountQuotaSnapshotFromUsed(runtime, runtime.dailyLimit, resetAt)
+        quota: buildAccountQuotaSnapshotFromUsed(runtime, Math.max(used, runtime.dailyLimit), resetAt)
       };
     }
+
+    if (used < 1) throw new Error('kv_invalid_reservation');
 
     return {
       allowed: true,
@@ -236,8 +265,7 @@ export const rollbackAccountQuotaSlot = async (subject, date = new Date()) => {
 
   try {
     const [usageResult] = await runKvPipeline(runtime, [
-      ['DECR', key],
-      ['EXPIRE', key, ttlSeconds]
+      ['EVAL', ACCOUNT_QUOTA_ROLLBACK_SCRIPT, 1, key, ttlSeconds]
     ]);
     return buildAccountQuotaSnapshotFromUsed(runtime, parseUsageCount(usageResult?.result), resetAt);
   } catch {

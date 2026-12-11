@@ -1,0 +1,1869 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>把岗位，交给GROK群组 · 岗位化协作</title>
+<style>
+:root {
+  --ink: #1d1d1f;
+  --ink-soft: #424245;
+  --gray: #6e6e73;
+  --gray-light: #86868b;
+  --line: #d2d2d7;
+  --line-soft: #e8e8ed;
+  --mist: #f5f5f7;
+  --white: #ffffff;
+  --dark: #050506;
+  --dark-card: #121215;
+  --dark-line: rgba(255,255,255,0.1);
+  --dark-muted: #98989f;
+  --blue: #0071e3;
+  --blue-soft: rgba(0,113,227,0.08);
+  --blue-grad: linear-gradient(95deg, #24a7ff 0%, #0071e3 58%, #5e5ce6 100%);
+  --green: #1e8e3e;
+  --green-soft: rgba(30,142,62,0.08);
+  --red: #d70015;
+  --red-soft: rgba(215,0,21,0.07);
+  --amber: #b25000;
+  --amber-soft: rgba(178,80,0,0.08);
+  --scale: 1;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 64px;
+  background: #e5e5ea;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro SC", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+svg { display: block; flex-shrink: 0; }
+
+/* Stage & Viewport (1920x1080) */
+.viewport {
+  position: relative;
+  width: calc(1920px * var(--scale));
+  height: calc(1080px * var(--scale));
+  box-shadow: 0 28px 80px rgba(0,0,0,0.14);
+  border-radius: calc(14px * var(--scale));
+  overflow: hidden;
+  background: var(--dark);
+}
+.slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: top left;
+  transform: scale(var(--scale));
+  background: var(--white);
+  color: var(--ink);
+  display: none;
+  flex-direction: column;
+  padding: 84px 116px 88px;
+}
+.slide.active {
+  display: flex;
+  animation: slideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slideIn {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+.slide.dark {
+  background: var(--dark);
+  color: #f5f5f7;
+}
+.slide.mist {
+  background: var(--mist);
+}
+
+/* Typography */
+.title {
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+.dark .title { color: #f5f5f7; }
+
+.sub {
+  font-size: 28px;
+  line-height: 1.45;
+  color: var(--gray);
+  margin-top: 16px;
+}
+.dark .sub { color: var(--dark-muted); }
+
+.accent {
+  background: var(--blue-grad);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.page-number {
+  position: absolute;
+  right: 116px;
+  bottom: 40px;
+  font: 600 19px "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.14em;
+  color: #b0b0b5;
+}
+.dark .page-number { color: #48484e; }
+
+.subtle-note {
+  position: absolute;
+  left: 116px;
+  bottom: 40px;
+  font-size: 19px;
+  color: var(--gray-light);
+}
+.dark .subtle-note { color: #58585e; }
+
+/* Minimal Step Bar */
+.step-bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 34px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.step-bar span {
+  font-size: 19px;
+  font-weight: 500;
+  color: #b0b0b5;
+  white-space: nowrap;
+}
+.step-bar span.done { color: var(--gray); }
+.step-bar span.now {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* Layout Primitives */
+.body-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 36px;
+  min-height: 0;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+
+.card {
+  background: var(--white);
+  border-radius: 32px;
+  padding: 40px 42px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.04);
+  border: 1px solid rgba(0,0,0,0.04);
+}
+.slide:not(.mist):not(.dark) .card.soft {
+  background: var(--mist);
+  box-shadow: none;
+  border: 1px solid var(--line-soft);
+}
+.dark .card {
+  background: var(--dark-card);
+  border: 1px solid var(--dark-line);
+  box-shadow: none;
+}
+
+.bottom-line {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.dark .bottom-line {
+  border-top-color: var(--dark-line);
+  color: #c7c7cc;
+}
+
+/* Cover & Dividers */
+.cover-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 72px;
+  align-items: center;
+}
+.hero-h1 {
+  font-size: 98px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  color: #ffffff;
+}
+.hero-sub {
+  font-size: 32px;
+  line-height: 1.5;
+  color: var(--dark-muted);
+  margin-top: 32px;
+}
+
+/* Metric Slide 02 */
+.metric-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 80px;
+  align-items: center;
+  flex: 1;
+}
+.mega-num {
+  font-size: 210px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+.mega-unit {
+  font-size: 46px;
+  font-weight: 600;
+  color: var(--gray);
+  margin-left: 10px;
+}
+.bar-track {
+  height: 52px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 36px;
+}
+.bar-70 {
+  width: 70%;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding-left: 24px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.bar-30 {
+  width: 30%;
+  background: var(--blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* 4 Tasks Slide 03 */
+.task-card {
+  display: flex;
+  flex-direction: column;
+  padding: 36px 32px;
+}
+.task-card .idx {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-bottom: 14px;
+}
+.task-card h3 {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 32px;
+}
+.split-item {
+  padding: 18px 20px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.split-item.exec { background: var(--mist); }
+.split-item.decide { background: var(--blue-soft); margin-bottom: 0; margin-top: auto; }
+.split-item span {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--gray);
+}
+.split-item.decide span { color: var(--blue); }
+.split-item p {
+  font-size: 23px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* Comparison Slide 04 */
+.cmp-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 26px;
+  align-items: baseline;
+}
+.cmp-row:last-child { border-bottom: 0; }
+.cmp-row strong { color: var(--gray); font-size: 22px; font-weight: 600; }
+
+/* Role Detail Slides 06-11 */
+.role-grid {
+  display: grid;
+  grid-template-columns: 1.28fr 0.72fr;
+  gap: 36px;
+  flex: 1;
+  align-items: stretch;
+}
+.role-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.bullet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.bullet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  font-size: 29px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.bullet-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--blue);
+  margin-top: 17px;
+  flex-shrink: 0;
+}
+.mini-bar {
+  margin-top: 32px;
+  padding: 22px 26px;
+  border-radius: 20px;
+  background: var(--mist);
+}
+.slide.mist .mini-bar { background: #f8f8fa; border: 1px solid var(--line-soft); }
+.role-side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.side-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.side-box .label {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--gray);
+  margin-bottom: 14px;
+}
+.side-box p {
+  font-size: 27px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.side-box.output {
+  background: #0b1829;
+  color: #fff;
+  border: 0;
+}
+.side-box.output .label { color: #64b5ff; }
+.side-box.output p { color: #fff; font-weight: 600; font-size: 29px; }
+
+/* Tag chips (minimal, restrained) */
+.chip-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chip {
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line-soft);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.chip.blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); font-weight: 600; }
+.chip.red { background: var(--red-soft); border-color: transparent; color: var(--red); font-weight: 600; }
+.chip.amber { background: var(--amber-soft); border-color: transparent; color: var(--amber); font-weight: 600; }
+.chip.green { background: var(--green-soft); border-color: transparent; color: var(--green); font-weight: 600; }
+
+/* Flow Chain */
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.node {
+  flex: 1;
+  padding: 20px 16px;
+  border-radius: 18px;
+  background: var(--white);
+  border: 1px solid var(--line-soft);
+  text-align: center;
+}
+.node strong { display: block; font-size: 22px; margin-bottom: 6px; }
+.node span { font-size: 18px; color: var(--gray); }
+.arrow { font-size: 22px; font-weight: 700; color: var(--gray-light); flex-shrink: 0; }
+
+/* Two-Column Practice Layout (Slides 17-24) */
+.split-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  flex: 1;
+  align-items: stretch;
+}
+.col-card {
+  border-radius: 32px;
+  padding: 38px 42px;
+  display: flex;
+  flex-direction: column;
+}
+.col-card.left {
+  background: var(--mist);
+  border: 1px solid var(--line-soft);
+}
+.slide.mist .col-card.left {
+  background: var(--white);
+  border: 1px solid rgba(0,0,0,0.04);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.035);
+}
+.col-card.right {
+  background: var(--white);
+  border: 1.5px solid rgba(0,113,227,0.22);
+  box-shadow: 0 12px 32px rgba(0,113,227,0.05);
+}
+.col-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gray);
+  margin-bottom: 26px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.col-card.right .col-title { color: var(--blue); }
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  font-size: 25px;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+.step-row strong { color: var(--ink); }
+.num-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.num-badge.blue { background: var(--blue); }
+
+/* Copyable Prompt Box */
+.prompt-box {
+  background: #111216;
+  color: #e5e5ea;
+  border-radius: 28px;
+  padding: 32px 36px;
+  font-size: 20px;
+  line-height: 1.65;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.prompt-box .hl {
+  background: rgba(255, 214, 10, 0.2);
+  color: #ffd60a;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.copy-btn {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  background: rgba(255,255,255,0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 999px;
+  padding: 10px 22px;
+  font: 600 18px inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.copy-btn::after {
+  content: '';
+  position: absolute;
+  inset: -24px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .copy-btn:hover { background: var(--blue); border-color: var(--blue); }
+}
+
+/* Floating Navigation */
+.deck-nav {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.1);
+  z-index: 100;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.deck-nav button {
+  font: 500 14px inherit;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .deck-nav button:hover { background: rgba(0,0,0,0.06); }
+}
+.deck-nav button.active-mode { background: var(--blue); color: #fff; }
+.deck-nav .sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+.deck-nav .counter {
+  min-width: 60px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--gray);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Overview Mode (G) */
+body.overview-mode {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: #1c1c1e;
+}
+body.overview-mode .viewport {
+  width: 100%;
+  height: auto;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  max-width: 1680px;
+  margin: 0 auto;
+}
+.overview-tile {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+  border: 2px solid transparent;
+  transition: transform 0.16s, border-color 0.16s;
+  background: #000;
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+  .overview-tile:hover { transform: translateY(-4px); border-color: #2997ff; }
+}
+.overview-tile.is-current { border-color: #0071e3; }
+.overview-tile .slide { display: flex !important; position: absolute; left: 0; top: 0; pointer-events: none; }
+.overview-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+  background: rgba(0,0,0,0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* Roadshow Auditorium Embedded Mode (iframe 内 100% 铺满暗场巨幕，独立打开不受影响) */
+body.is-embedded {
+  padding: 0;
+  background: #000000;
+  -webkit-tap-highlight-color: transparent;
+}
+body.is-embedded .viewport {
+  border-radius: 0;
+  box-shadow: none;
+}
+body.is-embedded [data-deck-ui] {
+  display: none !important;
+}
+body.is-embedded.overview-mode {
+  padding: 14px 14px 72px;
+  background: #0b0c10;
+}
+body.is-embedded.overview-mode .viewport {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(160px, 22vw, 340px)), 1fr));
+  gap: 12px;
+}
+
+body.is-pseudo-fullscreen {
+  padding: 0;
+  background: #000000;
+}
+body.is-pseudo-fullscreen .viewport {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.capture { padding: 0; background: #000; }
+.capture .viewport { border-radius: 0; box-shadow: none; }
+.capture [data-deck-ui] { display: none !important; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { display: block; width: 1920px; height: auto; overflow: visible; background: white; padding: 0; }
+  .viewport { width: 1920px; height: auto; box-shadow: none; border-radius: 0; overflow: visible; }
+  .slide { position: relative; display: flex !important; transform: none !important; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  [data-deck-ui] { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="viewport" id="viewport">
+
+<!-- ================= 01 COVER ================= -->
+<section class="slide dark" data-page="01" aria-label="封面">
+  <div class="cover-grid">
+    <div>
+      <h1 class="hero-h1">把投放拆成岗位，<br><span class="accent">交给 Grok Bot 班组</span></h1>
+      <p class="hero-sub">视频流程拆解 · 8 步搭建指南</p>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:center;">
+      <svg viewBox="0 0 540 540" width="520" height="520" aria-hidden="true">
+        <defs>
+          <radialGradient id="g1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#0071e3" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#0071e3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="rg1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#24a7ff"/>
+            <stop offset="55%" stop-color="#0071e3"/>
+            <stop offset="100%" stop-color="#5e5ce6"/>
+          </linearGradient>
+        </defs>
+        <circle cx="270" cy="270" r="245" fill="url(#g1)"/>
+        <circle cx="270" cy="270" r="200" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+        <circle cx="270" cy="270" r="132" fill="none" stroke="url(#rg1)" stroke-width="2" stroke-dasharray="8 10"/>
+        <g stroke="rgba(100,181,255,0.3)" stroke-width="1.5">
+          <line x1="270" y1="270" x2="270" y2="70"/>
+          <line x1="270" y1="270" x2="443" y2="170"/>
+          <line x1="270" y1="270" x2="443" y2="370"/>
+          <line x1="270" y1="270" x2="270" y2="470"/>
+          <line x1="270" y1="270" x2="97" y2="370"/>
+          <line x1="270" y1="270" x2="97" y2="170"/>
+        </g>
+        <circle cx="270" cy="270" r="58" fill="#0d1118" stroke="url(#rg1)" stroke-width="3"/>
+        <text x="270" y="277" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="700">人来拍板</text>
+        <g font-family="PingFang SC, Microsoft YaHei, sans-serif">
+          <g transform="translate(270,70)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#24a7ff" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">01 拆解</text></g>
+          <g transform="translate(443,170)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#0071e3" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">02 改审</text></g>
+          <g transform="translate(443,370)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#0071e3" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">03 分镜</text></g>
+          <g transform="translate(270,470)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#5e5ce6" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">04 Skill</text></g>
+          <g transform="translate(97,370)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#5e5ce6" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">05 出片</text></g>
+          <g transform="translate(97,170)"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#14161c" stroke="#24a7ff" stroke-width="1.8"/><text y="6" text-anchor="middle" fill="#f5f5f7" font-size="16" font-weight="600">06 验片</text></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="page-number">01</div>
+</section>
+
+<!-- ================= 02 METRIC ================= -->
+<section class="slide" data-page="02" aria-label="工时切分">
+  <h1 class="title">每天大部分时间，耗在<span class="accent">「看」和「写」</span></h1>
+  <div class="metric-grid">
+    <div>
+      <div style="display:flex;align-items:baseline;">
+        <span class="mega-num accent">3.2</span>
+        <span class="mega-unit">小时 / 天</span>
+      </div>
+      <p style="font-size:28px;color:var(--gray);margin-top:24px;">单名运营日均重复执行工时</p>
+    </div>
+    <div class="card soft" style="padding:48px;">
+      <div class="bar-track">
+        <div class="bar-70">70% 手脚活</div>
+        <div class="bar-30">30% 拍板</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:28px;">
+        <div>
+          <h3 style="font-size:28px;margin-bottom:8px;">70% 执行</h3>
+          <p style="font-size:24px;color:var(--gray);">翻评论、抄竞品、拉数据表、改格式</p>
+        </div>
+        <div>
+          <h3 style="font-size:28px;color:var(--blue);margin-bottom:8px;">30% 决策</h3>
+          <p style="font-size:24px;color:var(--gray);">定卖点、定口径、决定加不加预算</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="subtle-note">一线运营工时盘点</p>
+  <div class="page-number">02</div>
+</section>
+
+<!-- ================= 03 DAILY 4 TASKS ================= -->
+<section class="slide mist" data-page="03" aria-label="日常四件事">
+  <h1 class="title">日常四件事，全切出<span class="accent">「执行」与「拍板」</span></h1>
+  <div class="body-area">
+    <div class="grid-4" style="flex:1;align-items:stretch;">
+      <div class="card task-card">
+        <div class="idx">01</div>
+        <h3>拉数据</h3>
+        <div class="split-item exec"><span>执行</span><p>查消耗、汇总出表</p></div>
+        <div class="split-item decide"><span>拍板</span><p>分析数据、写结论</p></div>
+      </div>
+      <div class="card task-card">
+        <div class="idx">02</div>
+        <h3>翻同行</h3>
+        <div class="split-item exec"><span>执行</span><p>找对标、拆脚本</p></div>
+        <div class="split-item decide"><span>拍板</span><p>挑哪条结构翻拍</p></div>
+      </div>
+      <div class="card task-card">
+        <div class="idx">03</div>
+        <h3>出视频</h3>
+        <div class="split-item exec"><span>执行</span><p>改脚本、配合成片</p></div>
+        <div class="split-item decide"><span>拍板</span><p>定卖点、两次看质感</p></div>
+      </div>
+      <div class="card task-card">
+        <div class="idx">04</div>
+        <h3>盯千川</h3>
+        <div class="split-item exec"><span>执行</span><p>24h 盯消耗与流量</p></div>
+        <div class="split-item decide"><span>拍板</span><p>决定加不加预算</p></div>
+      </div>
+    </div>
+    <p class="bottom-line">一个对话框干全部，提示词越写越长、一改全乱——必须拆岗</p>
+  </div>
+  <div class="page-number">03</div>
+</section>
+
+<!-- ================= 04 HUMAN VS AI ================= -->
+<section class="slide" data-page="04" aria-label="真人团队与AI班组">
+  <h1 class="title">真人团队与 AI 班组，<span class="accent">拆法完全一致</span></h1>
+  <div class="body-area">
+    <div class="grid-2" style="flex:1;align-items:stretch;">
+      <div class="card soft" style="padding:44px 48px;">
+        <h2 style="font-size:36px;margin-bottom:24px;">真人团队</h2>
+        <div class="cmp-row"><strong>分工</strong><span>运营、编导、拍摄、审核各管一段</span></div>
+        <div class="cmp-row"><strong>工位</strong><span>每人一台电脑，互不抢鼠标</span></div>
+        <div class="cmp-row"><strong>交接</strong><span>上一步做完，下一步接手</span></div>
+        <div class="cmp-row"><strong>把关</strong><span>开头定目标，关键节点放行</span></div>
+      </div>
+      <div class="card" style="padding:44px 48px;border:1.5px solid rgba(0,113,227,0.22);">
+        <h2 style="font-size:36px;color:var(--blue);margin-bottom:24px;">Grok Bot 班组</h2>
+        <div class="cmp-row"><strong>分工</strong><span>每个 Bot 只管一环，群里对接</span></div>
+        <div class="cmp-row"><strong>工位</strong><span>每个 Bot 独立云电脑，24h 并行</span></div>
+        <div class="cmp-row"><strong>交接</strong><span>点名交接、互相打回与补位</span></div>
+        <div class="cmp-row"><strong>把关</strong><span>人只在两头：定口径、卡节点</span></div>
+      </div>
+    </div>
+    <p class="bottom-line">不调「全能超人」，按岗位结构搭班组</p>
+  </div>
+  <div class="page-number">04</div>
+</section>
+
+<!-- ================= 05 CHAPTER 1 ================= -->
+<section class="slide dark" data-page="05" aria-label="视频六岗位总览">
+  <div class="cover-grid">
+    <div>
+      <h1 class="hero-h1">一条视频，<br>拆成<span class="accent">六个岗位</span></h1>
+      <p class="hero-sub">每个岗位只管一件事、交一份标准产物</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 520 600" width="520" height="600" aria-hidden="true">
+        <defs>
+          <linearGradient id="vl" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#24a7ff"/>
+            <stop offset="100%" stop-color="#5e5ce6"/>
+          </linearGradient>
+        </defs>
+        <line x1="54" y1="48" x2="54" y2="552" stroke="url(#vl)" stroke-width="3" stroke-dasharray="6 8"/>
+        <g font-family="PingFang SC, Microsoft YaHei, sans-serif">
+          <g transform="translate(0,18)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#24a7ff" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#64b5ff" font-size="15" font-weight="700">01</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">对标与拆解</text></g>
+          <g transform="translate(0,118)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#1893f8" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#64b5ff" font-size="15" font-weight="700">02</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">改编与审核</text></g>
+          <g transform="translate(0,218)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#0071e3" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#64b5ff" font-size="15" font-weight="700">03</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">分镜文案</text></g>
+          <g transform="translate(0,318)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#2f66e5" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#8fa8ff" font-size="15" font-weight="700">04</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">Skill 提示词</text></g>
+          <g transform="translate(0,418)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#4f60e6" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#a2a6ff" font-size="15" font-weight="700">05</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">影棚出片</text></g>
+          <g transform="translate(0,518)"><circle cx="54" cy="30" r="20" fill="#0d1b2e" stroke="#5e5ce6" stroke-width="2.5"/><text x="54" y="36" text-anchor="middle" fill="#b4adff" font-size="15" font-weight="700">06</text><text x="100" y="38" fill="#f5f5f7" font-size="26" font-weight="600">验片与放行</text></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="page-number">05</div>
+</section>
+
+<!-- ================= 06 ROLE 1 ================= -->
+<section class="slide mist" data-page="06" aria-label="01 对标与拆解岗">
+  <div class="step-bar">
+    <span class="now">01 拆解</span><span>02 改审</span><span>03 分镜</span><span>04 Skill</span><span>05 出片</span><span>06 验片</span>
+  </div>
+  <h1 class="title">01 对标与拆解：<span class="accent">自动找爆款、拆帧入库</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>按类目从渠道（如飞瓜）自动拉取爆款对标</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>录屏 + 抽帧转录，定位抓人秒点与起量原因</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>按 8 个固定字段写入爆款库</span></div>
+        </div>
+        <div class="mini-bar">
+          <div class="chip-row">
+            <span class="chip">账号</span><span class="chip blue">前 3 秒钩子</span><span class="chip">卖点</span><span class="chip">节奏</span>
+            <span class="chip">人物</span><span class="chip">场景</span><span class="chip">口播</span><span class="chip">起量归因</span>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card side-box">
+          <div class="label">单拆原因</div>
+          <p>写文案的自己刷视频容易主观漏画面，拆开做更客观</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>8 字段爆款库<br>+ 每日新爆款提醒</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">06</div>
+</section>
+
+<!-- ================= 07 ROLE 2 ================= -->
+<section class="slide" data-page="07" aria-label="02 改编与审核岗">
+  <div class="step-bar">
+    <span class="done">01 拆解</span><span class="now">02 改审</span><span>03 分镜</span><span>04 Skill</span><span>05 出片</span><span>06 验片</span>
+  </div>
+  <h1 class="title">02 改编与审核：<span class="accent">写审彻底分开</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card soft role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>套用爆款骨架，结合自家卖点改写生活场景剧本</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>审核 Bot 逐条核对卖点，跑偏直接打回重写</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>退回 2–3 次是常态，半成品不到人眼前</span></div>
+        </div>
+        <div class="mini-bar" style="background:#fff;">
+          <div class="chain">
+            <div class="node"><strong>改编 Bot</strong><span>套卖点写剧本</span></div>
+            <span class="arrow" style="color:var(--blue);font-size:19px;">→ 提审<br><span style="color:var(--red);">← 打回</span></span>
+            <div class="node" style="background:var(--blue-soft);border-color:transparent;"><strong style="color:var(--blue);">审核 Bot</strong><span>核卖点 + 合规</span></div>
+            <span class="arrow" style="color:var(--green);">→ 放行</span>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card soft side-box">
+          <div class="label">单拆原因</div>
+          <p>一人写完直接拍，卖点容易写散；写审分离才能卡死质量</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>过审可投剧本<br>+ 开头 3 秒钩子备选</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">07</div>
+</section>
+
+<!-- ================= 08 ROLE 3 ================= -->
+<section class="slide mist" data-page="08" aria-label="03 分镜文案岗">
+  <div class="step-bar">
+    <span class="done">01 拆解</span><span class="done">02 改审</span><span class="now">03 分镜</span><span>04 Skill</span><span>05 出片</span><span>06 验片</span>
+  </div>
+  <h1 class="title">03 分镜文案：<span class="accent">落固定三列，格式锁死</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>按固定三列拆分：<strong>镜头分组 / 画面描述 / 台词口播</strong></span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>常规走三段式，细节多走六段式</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>附带产品资料与参考图，统一喂给下游</span></div>
+        </div>
+        <div class="mini-bar">
+          <div style="display:grid;grid-template-columns:170px 1fr 1fr;gap:12px;font-size:20px;">
+            <div style="font-weight:700;color:var(--blue);">镜头分组</div>
+            <div style="font-weight:700;color:var(--blue);">画面描述</div>
+            <div style="font-weight:700;color:var(--blue);">台词口播</div>
+            <div style="color:var(--ink);">01 钩子 0-3s</div>
+            <div style="color:var(--gray);">近景痛点场景 + 微表情</div>
+            <div style="color:var(--gray);">一句直击冲突</div>
+            <div style="color:var(--ink);">02 卖点展开</div>
+            <div style="color:var(--gray);">产品演示 + 对比特写</div>
+            <div style="color:var(--gray);">卖点融进生活对话</div>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card side-box">
+          <div class="label">单拆原因</div>
+          <p>格式不锁死，下游就只能靠猜；三列表让每个镜头直接可执行</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>标准三列分镜表<br>+ 产品参考图</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">08</div>
+</section>
+
+<!-- ================= 09 ROLE 4 ================= -->
+<section class="slide" data-page="09" aria-label="04 Skill 提示词层">
+  <div class="step-bar">
+    <span class="done">01 拆解</span><span class="done">02 改审</span><span class="done">03 分镜</span><span class="now">04 Skill</span><span>05 出片</span><span>06 验片</span>
+  </div>
+  <h1 class="title">04 Skill 提示词：<span class="accent">规范封进 Skill，批量复用</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card soft role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>按分镜表自动生成七段式竖屏出片词</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>写死质感标准：25 岁+ 人物、去 AI 生成感、固定总描</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>全线共用一套 Skill，新人也能稳定出片</span></div>
+        </div>
+        <div class="mini-bar" style="background:#fff;">
+          <div class="grid-4" style="gap:14px;">
+            <div><strong style="color:var(--blue);font-size:21px;">锁输入</strong><div style="font-size:18px;color:var(--gray);margin-top:4px;">三列定稿分镜</div></div>
+            <div><strong style="color:var(--blue);font-size:21px;">固规范</strong><div style="font-size:18px;color:var(--gray);margin-top:4px;">25岁+ / 去生成感</div></div>
+            <div><strong style="color:var(--blue);font-size:21px;">定动作</strong><div style="font-size:18px;color:var(--gray);margin-top:4px;">运镜与节奏</div></div>
+            <div><strong style="color:var(--blue);font-size:21px;">锁出口</strong><div style="font-size:18px;color:var(--gray);margin-top:4px;">≤30s 带总描</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card soft side-box">
+          <div class="label">单拆原因</div>
+          <p>手写长 Prompt 必然发挥不稳；封进 Skill 才能批量复制</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>视频线复用 Skill<br>+ 标准化竖屏词</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">09</div>
+</section>
+
+<!-- ================= 10 ROLE 5 ================= -->
+<section class="slide mist" data-page="10" aria-label="05 影棚出片岗">
+  <div class="step-bar">
+    <span class="done">01 拆解</span><span class="done">02 改审</span><span class="done">03 分镜</span><span class="done">04 Skill</span><span class="now">05 出片</span><span>06 验片</span>
+  </div>
+  <h1 class="title">05 影棚出片：<span class="accent">先试跑两条，再批量放量</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>自动登录影棚，按定稿一次生成多版成片</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>新方向先试跑 2 条看质感，确认再批跑</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>云端独立工位后台生成，不占人工桌面</span></div>
+        </div>
+        <div class="mini-bar">
+          <div class="chain">
+            <div class="node"><strong>两次确认</strong><span>定脚本 + 定词</span></div>
+            <span class="arrow">→</span>
+            <div class="node" style="background:var(--blue-soft);border-color:transparent;"><strong style="color:var(--blue);">试跑 2 条</strong><span>检验质感</span></div>
+            <span class="arrow">→</span>
+            <div class="node"><strong>批量开跑</strong><span>多版候选</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card side-box">
+          <div class="label">单拆原因</div>
+          <p>耗时算力交给独立工位，人只在进影棚前确认两次</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>试跑样片<br>/ 多版候选成片</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">10</div>
+</section>
+
+<!-- ================= 11 ROLE 6 ================= -->
+<section class="slide" data-page="11" aria-label="06 验片与放行">
+  <div class="step-bar">
+    <span class="done">01 拆解</span><span class="done">02 改审</span><span class="done">03 分镜</span><span class="done">04 Skill</span><span class="done">05 出片</span><span class="now">06 验片</span>
+  </div>
+  <h1 class="title">06 验片与放行：<span class="accent">反向验画面，过五道合规闸</span></h1>
+  <div class="body-area">
+    <div class="role-grid">
+      <div class="card soft role-main">
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="bullet-dot"></span><span>反向看成片验画面，对不上脚本直接打回重跑</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>发布前强制过五道合规闸</span></div>
+          <div class="bullet-item"><span class="bullet-dot"></span><span>通过后同步工作群，由人最终放行测投</span></div>
+        </div>
+        <div class="mini-bar" style="background:#fff;">
+          <div class="chip-row">
+            <span class="chip red">① 极限词</span>
+            <span class="chip red">② 功效宣称</span>
+            <span class="chip red">③ 价格口径</span>
+            <span class="chip red">④ 肖像风险</span>
+            <span class="chip red">⑤ AI 标识</span>
+          </div>
+        </div>
+      </div>
+      <div class="role-side">
+        <div class="card soft side-box">
+          <div class="label">单拆原因</div>
+          <p>质检内建在最后一道关，到人手里已是筛过的合规片</p>
+        </div>
+        <div class="card side-box output">
+          <div class="label">标准产物</div>
+          <p>合规成片<br>+ 工作群通知</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">11</div>
+</section>
+
+<!-- ================= 12 FIVE MUTUALS ================= -->
+<section class="slide dark" data-page="12" aria-label="五个互相">
+  <h1 class="title">分岗之后，长出<span class="accent">五个「互相」</span></h1>
+  <div class="body-area">
+    <div class="grid-5">
+      <div class="card" style="padding:40px 30px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:44px;font-weight:700;color:#2997ff;">01</div>
+        <div><h3 style="font-size:34px;margin-bottom:16px;">互相打回</h3><p style="font-size:23px;color:var(--dark-muted);line-height:1.5;">带理由退回重做，退三次是常事</p></div>
+      </div>
+      <div class="card" style="padding:40px 30px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:44px;font-weight:700;color:#2997ff;">02</div>
+        <div><h3 style="font-size:34px;margin-bottom:16px;">互相验收</h3><p style="font-size:23px;color:var(--dark-muted);line-height:1.5;">打分验画面，半成品不到人眼前</p></div>
+      </div>
+      <div class="card" style="padding:40px 30px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:44px;font-weight:700;color:#2997ff;">03</div>
+        <div><h3 style="font-size:34px;margin-bottom:16px;">互相借用</h3><p style="font-size:23px;color:var(--dark-muted);line-height:1.5;">结构与口径全线共享，越用越省事</p></div>
+      </div>
+      <div class="card" style="padding:40px 30px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:44px;font-weight:700;color:#2997ff;">04</div>
+        <div><h3 style="font-size:34px;margin-bottom:16px;">互相补位</h3><p style="font-size:23px;color:var(--dark-muted);line-height:1.5;">接口为空切页面，不全线停摆</p></div>
+      </div>
+      <div class="card" style="padding:40px 30px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:44px;font-weight:700;color:#2997ff;">05</div>
+        <div><h3 style="font-size:34px;margin-bottom:16px;">互相报时</h3><p style="font-size:23px;color:var(--dark-muted);line-height:1.5;">谁等谁群里可见，不用挨个催</p></div>
+      </div>
+    </div>
+    <p class="bottom-line">质检内建在流程里，交到人手上的东西已被筛过一遍</p>
+  </div>
+  <div class="page-number">12</div>
+</section>
+
+<!-- ================= 13 SIX WORKFLOWS ================= -->
+<section class="slide mist" data-page="13" aria-label="六个可复用工作流">
+  <h1 class="title">同一套拆法，复用<span class="accent">六个工作流</span></h1>
+  <div class="body-area">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:26px;flex:1;">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">01</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">达人建联与寄样</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">筛达人 → 发建联 → 跟寄样排期，人只谈高价坑位</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">02</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">评论与差评洞察</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">抓评论差评 → 聚类提炼痛点 → 反哺开头钩子</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">03</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">直播复盘切片</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">标高转化点 → 拆主播话术 → 批量剪高光短视频</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">04</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">客服质检巡检</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">抽检高频漏答 → 沉淀话术库 → 异常客诉秒提醒</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">05</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">竞品价格盯盘</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">定时查主图、赠品与机制 → 出对比日报供调价</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">06</span>
+        <div><h3 style="font-size:30px;margin-bottom:12px;">新品上新素材包</h3><p style="font-size:22px;color:var(--gray);line-height:1.5;">一套卖点表派生主图、详情文案、标题与讲品词</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">13</div>
+</section>
+
+<!-- ================= 14 CHAPTER 2 ================= -->
+<section class="slide dark" data-page="14" aria-label="8步搭建指南">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <h1 class="hero-h1">8 步，<span class="accent">搭出你的 AI 班组</span></h1>
+    <p class="hero-sub">先立两条规矩，再按顺序落地</p>
+    <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:14px;margin-top:76px;">
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">01</div><div style="font-size:20px;font-weight:600;margin-top:10px;">选活拆岗</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">02</div><div style="font-size:20px;font-weight:600;margin-top:10px;">备好材料</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">03</div><div style="font-size:20px;font-weight:600;margin-top:10px;">写清岗位</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">04</div><div style="font-size:20px;font-weight:600;margin-top:10px;">一键建群</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">05</div><div style="font-size:20px;font-weight:600;margin-top:10px;">查漏补缺</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">06</div><div style="font-size:20px;font-weight:600;margin-top:10px;">私聊授权</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">07</div><div style="font-size:20px;font-weight:600;margin-top:10px;">群里立规</div></div>
+      <div class="card" style="padding:24px 14px;text-align:center;"><div style="color:#2997ff;font-size:26px;font-weight:700;">08</div><div style="font-size:20px;font-weight:600;margin-top:10px;">点名试跑</div></div>
+    </div>
+  </div>
+  <div class="page-number">14</div>
+</section>
+
+<!-- ================= 15 RULE 1 ================= -->
+<section class="slide" data-page="15" aria-label="规矩一：一件事建一个群">
+  <h1 class="title">规矩一：<span class="accent">一件事，建一个群</span></h1>
+  <div class="body-area" style="gap:32px;">
+    <div class="grid-3">
+      <div class="card soft" style="padding:28px 32px;">
+        <h3 style="font-size:26px;color:var(--red);margin-bottom:10px;">01 串记忆</h3>
+        <p style="font-size:22px;color:var(--gray);line-height:1.45;">共用聊天记录，极易串口径抓错废稿</p>
+      </div>
+      <div class="card soft" style="padding:28px 32px;">
+        <h3 style="font-size:26px;color:var(--red);margin-bottom:10px;">02 乱抢麦</h3>
+        <p style="font-size:22px;color:var(--gray);line-height:1.45;">脚本未拍板，出片 Bot 容易抢跑烧算力</p>
+      </div>
+      <div class="card soft" style="padding:28px 32px;">
+        <h3 style="font-size:26px;color:var(--red);margin-bottom:10px;">03 难维护</h3>
+        <p style="font-size:22px;color:var(--gray);line-height:1.45;">一改群规全线乱套；拆开只动一个群</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns:0.75fr 1.25fr;flex:1;">
+      <div class="card" style="background:var(--red-soft);border:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;">
+        <h3 style="font-size:28px;color:var(--red);margin-bottom:16px;">✗ 混群</h3>
+        <p style="font-size:25px;color:var(--ink-soft);line-height:1.6;">拉数 × 拆解 × 改稿 × 出片<br>全部塞进一群，互相打架</p>
+      </div>
+      <div class="card" style="border:1.5px solid rgba(30,142,62,0.28);display:flex;flex-direction:column;justify-content:space-between;">
+        <h3 style="font-size:26px;color:var(--green);">✓ 按业务隔离 · 按轻重拆分</h3>
+        <div style="display:grid;grid-template-columns:1fr 74px 1fr;gap:14px;align-items:center;margin:14px 0;">
+          <div style="padding:20px 22px;border-radius:18px;background:var(--mist);">
+            <strong style="font-size:22px;color:var(--blue);">拆改写词群（轻）</strong>
+            <div style="font-size:19px;margin-top:8px;">①拆解 → ②改 ⇄ ③审 → ④写词</div>
+            <div style="font-size:17px;color:var(--gray);margin-top:6px;">高频试错，绝不出片</div>
+          </div>
+          <div style="text-align:center;font-size:16px;font-weight:700;color:var(--blue);">定稿<br>━━▶</div>
+          <div style="padding:20px 22px;border-radius:18px;background:var(--blue-soft);">
+            <strong style="font-size:22px;color:var(--blue);">影棚出片群（重）</strong>
+            <div style="font-size:19px;margin-top:8px;">⑤试跑 / 批跑 → ⑥反向验片</div>
+            <div style="font-size:17px;color:var(--gray);margin-top:6px;">独立授权，只吃定稿</div>
+          </div>
+        </div>
+        <div style="font-size:20px;color:var(--gray);">报表群独立隔离：查消耗 → 出表 → 异常提醒</div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">15</div>
+</section>
+
+<!-- ================= 16 RULE 2 ================= -->
+<section class="slide mist" data-page="16" aria-label="规矩二：每步点名交接">
+  <h1 class="title">规矩二：别自动连跑，<span class="accent">每步点名交接</span></h1>
+  <div class="body-area" style="gap:28px;">
+    <div class="card" style="padding:32px 38px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px;">
+        <h3 style="font-size:26px;color:var(--red);">✗ 自动连跑</h3>
+        <span style="font-size:21px;color:var(--red);">误差从 10% 放大到 100%，黑盒难排错</span>
+      </div>
+      <div class="chain">
+        <div class="node" style="background:var(--red-soft);border:0;"><strong>① 拆错钩子</strong><span>埋雷</span></div>
+        <span class="arrow" style="color:var(--red);">→</span>
+        <div class="node" style="background:var(--red-soft);border:0;"><strong>② 写散卖点</strong><span>跑偏</span></div>
+        <span class="arrow" style="color:var(--red);">→</span>
+        <div class="node" style="background:var(--red-soft);border:0;"><strong>③ 审核过场</strong><span>漏拦</span></div>
+        <span class="arrow" style="color:var(--red);">→</span>
+        <div class="node" style="background:var(--red-soft);border:0;"><strong>④ 词不对版</strong><span>走样</span></div>
+        <span class="arrow" style="color:var(--red);">→</span>
+        <div class="node" style="background:var(--red);color:#fff;border:0;"><strong>⑤ 出废片</strong><span style="color:rgba(255,255,255,0.85);">全重来</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:34px 38px;border:1.5px solid rgba(30,142,62,0.28);flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <h3 style="font-size:26px;color:var(--green);">✓ 点名交接</h3>
+        <span style="font-size:21px;color:var(--gray);">前 2–3 单手动 @ 跑顺，死守两道定稿门</span>
+      </div>
+      <div class="chain" style="margin:22px 0;">
+        <div class="node"><strong>① 拆解</strong><span>出骨架停</span></div>
+        <span class="arrow">→</span>
+        <div class="node"><strong>② 改稿</strong><span>落三列表</span></div>
+        <span class="arrow">⇄</span>
+        <div class="node" style="background:var(--amber-soft);border-color:rgba(178,80,0,0.25);"><strong style="color:var(--amber);">卡门 1 · ③审</strong><span>核钩子与合规</span></div>
+        <span class="arrow">→</span>
+        <div class="node" style="background:var(--amber-soft);border-color:rgba(178,80,0,0.25);"><strong style="color:var(--amber);">卡门 2 · ④词</strong><span>总描 + ≤30s</span></div>
+        <span class="arrow">→</span>
+        <div class="node" style="background:var(--green-soft);border-color:rgba(30,142,62,0.25);"><strong style="color:var(--green);">进影棚</strong><span>只吃定稿</span></div>
+      </div>
+      <div class="grid-3" style="padding-top:20px;border-top:1px solid var(--line-soft);font-size:22px;">
+        <div><strong style="color:var(--blue);">发起</strong> · 丢材料 @①</div>
+        <div><strong style="color:var(--blue);">纠偏</strong> · 歪了当场改</div>
+        <div><strong style="color:var(--blue);">拍板</strong> · 守两道定稿门</div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">16</div>
+</section>
+
+<!-- ================= 17 STEP 1 ================= -->
+<section class="slide" data-page="17" aria-label="01 选活拆岗">
+  <div class="step-bar">
+    <span class="now">01 选活拆岗</span><span>02 备好材料</span><span>03 写清岗位</span><span>04 一键建群</span>
+    <span>05 查漏补缺</span><span>06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">01 选活拆岗：<span class="accent">拆 → 改 → 审 → 出词</span></h1>
+  <div class="body-area">
+    <div class="split-2">
+      <div class="col-card left">
+        <div class="col-title">通用 4 段公式</div>
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge">1</span><div><strong>找材料 / 拆结构：</strong>只提取原料，不改编</div></div>
+          <div class="step-row"><span class="num-badge">2</span><div><strong>做初稿 / 套卖点：</strong>按模板出第一版</div></div>
+          <div class="step-row"><span class="num-badge">3</span><div><strong>挑刺 / 查合规：</strong>只审不重写，不过打回</div></div>
+          <div class="step-row"><span class="num-badge">4</span><div><strong>出成品 / 给交付：</strong>按定稿输出最终格式</div></div>
+        </div>
+      </div>
+      <div class="col-card right">
+        <div class="col-title">视频拆改 4 岗</div>
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge blue">①</span><div><strong>素材拆解岗：</strong>拆手法、场景、人物、台词与钩子</div></div>
+          <div class="step-row"><span class="num-badge blue">②</span><div><strong>脚本改编岗：</strong>卖点进生活场景，落三列分镜表</div></div>
+          <div class="step-row"><span class="num-badge blue">③</span><div><strong>卖点审核岗：</strong>核卖点与五道合规闸，不过打回 ②</div></div>
+          <div class="step-row"><span class="num-badge blue">④</span><div><strong>提示词岗：</strong>写七段式词，≤30s 带总描，不出片</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">17</div>
+</section>
+
+<!-- ================= 18 STEP 2 ================= -->
+<section class="slide mist" data-page="18" aria-label="02 备好材料">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="now">02 备好材料</span><span>03 写清岗位</span><span>04 一键建群</span>
+    <span>05 查漏补缺</span><span>06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">02 备好材料：<span class="accent">建群前，先备三样真料</span></h1>
+  <div class="body-area">
+    <div class="split-2">
+      <div class="col-card left">
+        <div class="col-title">建群前准备</div>
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge">1</span><div><strong>老模板：</strong>标出不能动的表头与列</div></div>
+          <div class="step-row"><span class="num-badge">2</span><div><strong>范围名单：</strong>写清账号、产品或渠道</div></div>
+          <div class="step-row"><span class="num-badge">3</span><div><strong>参考资料：</strong>卖点表、禁用词与爆款</div></div>
+        </div>
+      </div>
+      <div class="col-card right" style="justify-content:space-between;">
+        <div>
+          <div class="col-title">桌面 3 件套</div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div style="padding:18px 22px;border-radius:16px;background:var(--mist);"><strong style="font-size:23px;">三列分镜模板.xlsx</strong><div style="font-size:19px;color:var(--gray);margin-top:4px;">镜头 / 口播 / 画面（常规 6 段，试跑 3 段）</div></div>
+            <div style="padding:18px 22px;border-radius:16px;background:var(--mist);"><strong style="font-size:23px;">卖点与禁用词表.md</strong><div style="font-size:19px;color:var(--gray);margin-top:4px;">核心卖点 + 五道合规闸</div></div>
+            <div style="padding:18px 22px;border-radius:16px;background:var(--mist);"><strong style="font-size:23px;">爆款参考库.xlsx</strong><div style="font-size:19px;color:var(--gray);margin-top:4px;">跑量同行视频 + 5 种 3 秒钩子</div></div>
+          </div>
+        </div>
+        <p style="font-size:20px;font-weight:600;color:var(--green);margin-top:16px;">换新品只换这 3 份文件，群与 Bot 零改动</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">18</div>
+</section>
+
+<!-- ================= 19 STEP 3 ================= -->
+<section class="slide" data-page="19" aria-label="03 写清岗位">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="now">03 写清岗位</span><span>04 一键建群</span>
+    <span>05 查漏补缺</span><span>06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">03 写清岗位：<span class="accent">每个 Bot 写死 4 句话</span></h1>
+  <div class="body-area" style="gap:28px;">
+    <div class="grid-4">
+      <div class="card soft" style="padding:26px 28px;"><strong style="color:var(--blue);font-size:21px;">① 定职责</strong><p style="font-size:23px;margin-top:10px;">只负责【做什么】</p></div>
+      <div class="card soft" style="padding:26px 28px;"><strong style="color:var(--blue);font-size:21px;">② 定标准</strong><p style="font-size:23px;margin-top:10px;">按【什么标准】做</p></div>
+      <div class="card soft" style="padding:26px 28px;"><strong style="color:var(--red);font-size:21px;">③ 画红线</strong><p style="font-size:23px;margin-top:10px;">绝不【越界做什么】</p></div>
+      <div class="card soft" style="padding:26px 28px;"><strong style="color:var(--amber);font-size:21px;">④ 锁触发</strong><p style="font-size:23px;margin-top:10px;">等点名，不连跑</p></div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card" style="background:var(--red-soft);border:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;">
+        <h3 style="font-size:24px;color:var(--red);margin-bottom:14px;">✗ 泛泛写法</h3>
+        <p style="font-size:28px;font-weight:700;margin-bottom:14px;">「你是短视频专家，帮我改脚本」</p>
+        <p style="font-size:22px;color:var(--ink-soft);">无标准、无边界，容易硬塞参数并越权写词</p>
+      </div>
+      <div class="card" style="border:1.5px solid rgba(30,142,62,0.3);display:flex;flex-direction:column;justify-content:center;">
+        <h3 style="font-size:24px;color:var(--green);margin-bottom:14px;">✓ 4 句示范（② 脚本改编岗）</h3>
+        <p style="font-size:23px;line-height:1.6;">「只负责把 ① 拆出的内容改成自家产品脚本；卖点进生活场景、前 3 秒抓钩子，落三列分镜表；<strong>绝不审稿、写词或出片</strong>；只看群消息，<strong>等点名再开始，不自动连跑</strong>」</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">19</div>
+</section>
+
+<!-- ================= 20 STEP 4 ================= -->
+<section class="slide mist" data-page="20" aria-label="04 一键建群">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="done">03 写清岗位</span><span class="now">04 一键建群</span>
+    <span>05 查漏补缺</span><span>06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">04 一键建群：<span class="accent">发给任意 Bot，两分钟建齐</span></h1>
+  <div class="body-area">
+    <div style="display:grid;grid-template-columns:1.42fr 0.58fr;gap:30px;flex:1;align-items:stretch;">
+      <div class="prompt-box" id="prompt-create">
+        <button class="copy-btn" type="button" data-copy="prompt-create">复制</button>
+        <div>请帮我在 Grok Bot 里建 4 个机器人和 1 个群，把简介完整写进岗位说明，建完发我名单核对：</div>
+        <div><strong>① 爆款素材拆解岗</strong>｜只看参考视频/文案，拆手法、场景、人物、台词和开头钩子；不改编、不审核、不写词；等点名再开始，不连跑</div>
+        <div><strong>② 脚本改编岗</strong>｜按 <span class="hl">【自家产品核心卖点】</span> 把①内容改成生活场景脚本，落三列分镜表；不审稿、不写词；等点名再开始，不连跑</div>
+        <div><strong>③ 卖点合规审核岗</strong>｜只审②的卖点和五道合规闸；不过写明问题退回②，通过交④；不重写、不写词；等点名再开始</div>
+        <div><strong>④ 反推提示词岗</strong>｜按③定稿写七段式画面词，每段≤30秒，带人物总描、场景总描和禁止项；不出片；等点名再开始</div>
+        <div style="color:#64b5ff;font-weight:600;">群名称：⑤【群聊】视频拆改自动化 ｜ 成员：①、②、③、④</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge blue">1</span><div>发给任意 Bot</div></div>
+          <div class="step-row"><span class="num-badge blue">2</span><div>自动建 4 岗 + 1 群</div></div>
+          <div class="step-row"><span class="num-badge blue">3</span><div>核对名单进下一步</div></div>
+        </div>
+        <p style="font-size:19px;color:var(--gray);line-height:1.55;padding-top:18px;border-top:1px solid var(--line-soft);">换其他业务，只需替换 ①–④ 职责；务必保留「不出片」</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">20</div>
+</section>
+
+<!-- ================= 21 STEP 5 ================= -->
+<section class="slide" data-page="21" aria-label="05 查漏补缺">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="done">03 写清岗位</span><span class="done">04 一键建群</span>
+    <span class="now">05 查漏补缺</span><span>06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">05 查漏补缺：<span class="accent">开跑前 1 分钟体检</span></h1>
+  <div class="body-area" style="gap:24px;">
+    <div style="padding:18px 28px;border-radius:18px;background:var(--mist);display:flex;justify-content:space-between;align-items:center;font-size:23px;">
+      <span>查左侧数量 → 逐个点右上角齿轮查简介 → 点群标题核成员</span>
+      <code style="background:#fff;padding:6px 16px;border-radius:10px;color:var(--blue);font-weight:700;font-size:20px;">Cmd / Ctrl + Shift + I</code>
+    </div>
+    <div class="split-2">
+      <div class="col-card left">
+        <div class="col-title">必查 3 项</div>
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge" style="background:var(--green);">✓</span><div><strong>数量：</strong>4 个 Bot 与 1 个群是否齐全</div></div>
+          <div class="step-row"><span class="num-badge" style="background:var(--green);">✓</span><div><strong>简介：</strong>4 句说明是否完整写入齿轮</div></div>
+          <div class="step-row"><span class="num-badge" style="background:var(--amber);">!</span><div><strong>去重：</strong>右键 Delete 永久删多余项</div></div>
+        </div>
+      </div>
+      <div class="col-card right">
+        <div class="col-title">重点核对两处</div>
+        <div style="display:flex;flex-direction:column;gap:20px;flex:1;justify-content:center;">
+          <div style="padding:24px 28px;border-radius:20px;background:var(--mist);">
+            <strong style="font-size:24px;color:var(--blue);">③ 审核岗</strong>
+            <p style="font-size:22px;color:var(--ink-soft);margin-top:8px;">必须保留「不通过写明问题退回 ②」</p>
+          </div>
+          <div style="padding:24px 28px;border-radius:20px;background:var(--mist);">
+            <strong style="font-size:24px;color:var(--blue);">④ 提示词岗</strong>
+            <p style="font-size:22px;color:var(--ink-soft);margin-top:8px;">必须保留「≤30 秒 + 人物场景总描 + 不出片」</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">21</div>
+</section>
+
+<!-- ================= 22 STEP 6 ================= -->
+<section class="slide mist" data-page="22" aria-label="06 私聊授权">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="done">03 写清岗位</span><span class="done">04 一键建群</span>
+    <span class="done">05 查漏补缺</span><span class="now">06 私聊授权</span><span>07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">06 私聊授权：<span class="accent">私聊管权限，大群管干活</span></h1>
+  <div class="body-area" style="gap:24px;">
+    <div style="padding:16px 26px;border-radius:16px;background:var(--green-soft);color:var(--green);font-size:22px;font-weight:600;">
+      纯文案 / 拆脚本群跳过此步（零配置）；仅「抓对标、拉千川、进影棚」需要单独授权
+    </div>
+    <div class="split-2">
+      <div class="col-card left">
+        <div class="col-title">操作步骤</div>
+        <div class="step-list">
+          <div class="step-row"><span class="num-badge">1</span><div>单独打开对应 Bot 私聊窗</div></div>
+          <div class="step-row"><span class="num-badge">2</span><div>完成平台登录或滑块验证</div></div>
+          <div class="step-row"><span class="num-badge">3</span><div>拉数仅开只读，过期回私聊续</div></div>
+        </div>
+      </div>
+      <div class="col-card right" style="justify-content:center;gap:20px;">
+        <div style="padding:26px 28px;border-radius:20px;background:var(--mist);">
+          <strong style="font-size:25px;">私聊窗 · 权限区</strong>
+          <p style="font-size:21px;color:var(--gray);margin-top:8px;">连接口 · 扫登录 · 过验证 · 过期续签</p>
+        </div>
+        <div style="text-align:center;font-size:20px;font-weight:700;color:var(--blue);">↕ 彻底隔离</div>
+        <div style="padding:26px 28px;border-radius:20px;background:var(--blue-soft);">
+          <strong style="font-size:25px;color:var(--blue);">工作大群 · 交付区</strong>
+          <p style="font-size:21px;color:var(--ink-soft);margin-top:8px;">只发素材 · 只做 @ 交接 · 无报错刷屏</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">22</div>
+</section>
+
+<!-- ================= 23 STEP 7 ================= -->
+<section class="slide" data-page="23" aria-label="07 群里立规">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="done">03 写清岗位</span><span class="done">04 一键建群</span>
+    <span class="done">05 查漏补缺</span><span class="done">06 私聊授权</span><span class="now">07 群里立规</span><span>08 点名试跑</span>
+  </div>
+  <h1 class="title">07 群里立规：<span class="accent">开跑前发一条置顶群规</span></h1>
+  <div class="body-area">
+    <div class="split-2">
+      <div class="col-card left" style="justify-content:space-between;">
+        <div>
+          <div class="col-title">群规三要素</div>
+          <div class="step-list">
+            <div class="step-row"><span class="num-badge">1</span><div>写清先后交接顺序</div></div>
+            <div class="step-row"><span class="num-badge">2</span><div>附上当期卖点、模板与禁用词</div></div>
+            <div class="step-row"><span class="num-badge">3</span><div>明文规定审核不过退回重改</div></div>
+          </div>
+        </div>
+        <p style="font-size:20px;color:var(--gray);padding-top:18px;border-top:1px solid var(--line-soft);">第 3 步简介管自己 · 第 7 步群规管交接</p>
+      </div>
+      <div class="col-card right" style="justify-content:space-between;">
+        <div class="prompt-box" id="prompt-rule" style="flex:1;justify-content:center;">
+          <button class="copy-btn" type="button" data-copy="prompt-rule">复制</button>
+          <div style="font-size:22px;line-height:1.7;">「本群只看群消息，不自动连跑，每步点名交接；顺序：①拆手法 → ②改卖点进生活场景 → ③审卖点与合规（不过退回②）→ ④写≤30秒提示词带总描；<span class="hl">本群做到提示词为止，不出片</span>」</div>
+        </div>
+        <div class="chip-row" style="margin-top:18px;">
+          <span class="chip blue">主打卖点表</span>
+          <span class="chip blue">三列分镜格式</span>
+          <span class="chip red">禁用词清单</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">23</div>
+</section>
+
+<!-- ================= 24 STEP 8 ================= -->
+<section class="slide mist" data-page="24" aria-label="08 点名试跑">
+  <div class="step-bar">
+    <span class="done">01 选活拆岗</span><span class="done">02 备好材料</span><span class="done">03 写清岗位</span><span class="done">04 一键建群</span>
+    <span class="done">05 查漏补缺</span><span class="done">06 私聊授权</span><span class="done">07 群里立规</span><span class="now">08 点名试跑</span>
+  </div>
+  <h1 class="title">08 点名试跑：<span class="accent">按顺序 @ 完第一单</span></h1>
+  <div class="body-area">
+    <div class="grid-4" style="align-items:stretch;">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:32px 28px;">
+        <div>
+          <div style="font-size:19px;font-weight:700;color:var(--gray);margin-bottom:12px;">第 1 棒</div>
+          <h3 style="font-size:30px;margin-bottom:14px;">@① 拆爆款</h3>
+          <p style="font-size:21px;color:var(--gray);line-height:1.5;">拆手法、场景、台词与 3 秒钩子</p>
+        </div>
+        <div style="margin-top:24px;font-size:19px;font-weight:600;color:var(--blue);">@① 拆这条参考视频</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:32px 28px;">
+        <div>
+          <div style="font-size:19px;font-weight:700;color:var(--gray);margin-bottom:12px;">第 2 棒</div>
+          <h3 style="font-size:30px;margin-bottom:14px;">@② 改脚本</h3>
+          <p style="font-size:21px;color:var(--gray);line-height:1.5;">卖点进生活场景，落三列分镜表</p>
+        </div>
+        <div style="margin-top:24px;font-size:19px;font-weight:600;color:var(--blue);">@② 按主打卖点改</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:32px 28px;border:2px solid rgba(178,80,0,0.32);">
+        <div>
+          <div style="font-size:19px;font-weight:700;color:var(--amber);margin-bottom:12px;">卡门 1 · 定脚本</div>
+          <h3 style="font-size:30px;margin-bottom:14px;">@③ 审卖点</h3>
+          <p style="font-size:21px;color:var(--gray);line-height:1.5;">核卖点与五道合规闸，过审定稿</p>
+        </div>
+        <div style="margin-top:24px;font-size:19px;font-weight:600;color:var(--amber);">@③ 审卖点 + 合规</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;padding:32px 28px;border:2px solid rgba(0,113,227,0.32);">
+        <div>
+          <div style="font-size:19px;font-weight:700;color:var(--blue);margin-bottom:12px;">卡门 2 · 定词</div>
+          <h3 style="font-size:30px;margin-bottom:14px;">@④ 出提示词</h3>
+          <p style="font-size:21px;color:var(--gray);line-height:1.5;">七段式 ≤30s + 总描，确认后出片</p>
+        </div>
+        <div style="margin-top:24px;font-size:19px;font-weight:600;color:var(--blue);">@④ 按定稿出词</div>
+      </div>
+    </div>
+    <div style="margin-top:24px;padding:20px 30px;border-radius:18px;background:var(--red-soft);display:flex;justify-content:space-between;align-items:center;font-size:22px;">
+      <span><strong style="color:var(--red);">↺ 打回闭环：</strong>③ 查出硬塞参数或禁用词，直接退回 ② 重改复审</span>
+      <span style="color:var(--green);font-weight:700;">双门确认 → 进出片群</span>
+    </div>
+  </div>
+  <div class="page-number">24</div>
+</section>
+
+<!-- ================= 25 DAILY 5 CHECKS ================= -->
+<section class="slide" data-page="25" aria-label="群主日常盯5件事">
+  <h1 class="title">群主日常，只盯 <span class="accent">5 件事</span></h1>
+  <div class="body-area">
+    <div class="grid-2" style="grid-template-columns:1.12fr 0.88fr;align-items:stretch;">
+      <div class="card soft" style="padding:42px 46px;display:flex;flex-direction:column;justify-content:space-between;">
+        <h3 style="font-size:24px;color:var(--blue);margin-bottom:24px;">日常运行 · 3 件</h3>
+        <div style="display:flex;flex-direction:column;gap:28px;flex:1;justify-content:center;">
+          <div style="display:flex;gap:20px;"><span style="font-size:34px;font-weight:700;color:var(--blue);line-height:1;">01</span><div><h4 style="font-size:27px;margin-bottom:6px;">防漏报瞎编</h4><p style="font-size:22px;color:var(--gray);">无数据或打不开必须报错，严禁硬编</p></div></div>
+          <div style="display:flex;gap:20px;"><span style="font-size:34px;font-weight:700;color:var(--blue);line-height:1;">02</span><div><h4 style="font-size:27px;margin-bottom:6px;">防审核放水</h4><p style="font-size:22px;color:var(--gray);">跑偏或踩红线必打回 ②，绝不放行</p></div></div>
+          <div style="display:flex;gap:20px;"><span style="font-size:34px;font-weight:700;color:var(--blue);line-height:1;">03</span><div><h4 style="font-size:27px;margin-bottom:6px;">防格式变脸</h4><p style="font-size:22px;color:var(--gray);">三列表不动；词带总描且每段 ≤30s</p></div></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:42px 46px;border:1.5px solid rgba(178,80,0,0.22);display:flex;flex-direction:column;justify-content:space-between;">
+        <h3 style="font-size:24px;color:var(--amber);margin-bottom:24px;">异常与换新 · 2 件</h3>
+        <div style="display:flex;flex-direction:column;gap:36px;flex:1;justify-content:center;">
+          <div style="display:flex;gap:20px;"><span style="font-size:34px;font-weight:700;color:var(--amber);line-height:1;">04</span><div><h4 style="font-size:27px;margin-bottom:6px;">防验证刷屏</h4><p style="font-size:22px;color:var(--gray);">登录过期回私聊续，别刷乱大群</p></div></div>
+          <div style="display:flex;gap:20px;"><span style="font-size:34px;font-weight:700;color:var(--amber);line-height:1;">05</span><div><h4 style="font-size:27px;margin-bottom:6px;">防旧规跑新货</h4><p style="font-size:22px;color:var(--gray);">换新品先更新简介与群规，再发任务</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-number">25</div>
+</section>
+
+</main>
+
+<nav class="deck-nav" data-deck-ui aria-label="演示导航">
+  <button id="prevBtn" type="button">← 上一页</button>
+  <span class="counter" id="counter">01 / 25</span>
+  <button id="nextBtn" type="button">下一页 →</button>
+  <span class="sep"></span>
+  <button id="gridBtn" type="button">总览 (G)</button>
+  <button id="fullBtn" type="button">全屏</button>
+</nav>
+
+<script>
+(() => {
+  const isEmbedded = window.self !== window.top;
+  if (isEmbedded) document.body.classList.add('is-embedded');
+
+  const viewport = document.getElementById('viewport');
+  const slides = [...viewport.querySelectorAll(':scope > .slide')];
+  const counter = document.getElementById('counter');
+  const gridBtn = document.getElementById('gridBtn');
+  let current = 0;
+  let inOverview = false;
+
+  function notifyHost() {
+    if (!isEmbedded || !window.parent) return;
+    const activeSlide = slides[current];
+    const theme = activeSlide?.classList.contains('dark')
+      ? 'dark'
+      : activeSlide?.classList.contains('mist')
+        ? 'mist'
+        : 'light';
+    const hostOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : null;
+    if (!hostOrigin) return;
+    window.parent.postMessage({
+      type: 'ROADSHOW_DECK_STATE',
+      index: current,
+      total: slides.length,
+      theme,
+      label: activeSlide?.getAttribute('aria-label') || '',
+      overview: inOverview
+    }, hostOrigin);
+  }
+
+  function fit() {
+    if (inOverview) { layoutOverviewTiles(); return; }
+    const full =
+      isEmbedded ||
+      document.body.classList.contains('capture') ||
+      document.body.classList.contains('is-pseudo-fullscreen') ||
+      Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const scale = Math.min(window.innerWidth / 1920, (window.innerHeight - (full ? 0 : 72)) / 1080);
+    document.documentElement.style.setProperty('--scale', String(scale));
+  }
+
+  function show(index, updateHash = true) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    if (inOverview) exitOverview();
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    if (updateHash && !isEmbedded && !document.body.classList.contains('capture')) {
+      history.replaceState(null, '', `#/${current + 1}`);
+    }
+    notifyHost();
+  }
+
+  function layoutOverviewTiles() {
+    viewport.querySelectorAll('.overview-tile').forEach(tile => {
+      const s = tile.querySelector('.slide');
+      if (s) s.style.transform = `scale(${tile.clientWidth / 1920})`;
+    });
+  }
+
+  function enterOverview() {
+    if (inOverview) return;
+    inOverview = true;
+    document.body.classList.add('overview-mode');
+    gridBtn.classList.add('active-mode');
+    slides.forEach((s, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'overview-tile' + (i === current ? ' is-current' : '');
+      tile.innerHTML = `<span class="overview-badge">${String(i + 1).padStart(2, '0')}</span>`;
+      tile.appendChild(s);
+      tile.onclick = () => show(i);
+      viewport.appendChild(tile);
+    });
+    requestAnimationFrame(layoutOverviewTiles);
+    notifyHost();
+  }
+
+  function exitOverview() {
+    if (!inOverview) return;
+    inOverview = false;
+    document.body.classList.remove('overview-mode');
+    gridBtn.classList.remove('active-mode');
+    viewport.querySelectorAll('.overview-tile').forEach(tile => {
+      const s = tile.querySelector('.slide');
+      if (s) { s.style.transform = ''; viewport.appendChild(s); }
+      tile.remove();
+    });
+    fit();
+    notifyHost();
+  }
+
+  function toggleOverview() { inOverview ? exitOverview() : enterOverview(); }
+
+  const copyTimers = new WeakMap();
+  function copyTextSafely(text) {
+    if (navigator.clipboard?.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+    }
+    return fallbackCopyText(text);
+  }
+  function fallbackCopyText(text) {
+    return new Promise((resolve, reject) => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.fontSize = '16px';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) resolve();
+        else reject(new Error('copy_failed'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const box = document.getElementById(btn.dataset.copy);
+      if (!box) return;
+      const clone = box.cloneNode(true);
+      clone.querySelectorAll('.copy-btn, [data-copy]').forEach(el => el.remove());
+      const blocks = Array.from(clone.children)
+        .map(el => (el.textContent || '').trim())
+        .filter(Boolean);
+      const text = blocks.length ? blocks.join('\n') : (clone.textContent || '').trim();
+      if (!text) return;
+      const prevTimer = copyTimers.get(btn);
+      if (prevTimer) clearTimeout(prevTimer);
+      copyTextSafely(text)
+        .then(() => {
+          btn.textContent = '已复制';
+          copyTimers.set(btn, setTimeout(() => { btn.textContent = '复制'; }, 1500));
+        })
+        .catch(() => {
+          btn.textContent = '复制失败';
+          copyTimers.set(btn, setTimeout(() => { btn.textContent = '复制'; }, 1800));
+        });
+    });
+  });
+
+  function postHostCmd(cmd) {
+    const hostOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : null;
+    if (isEmbedded && window.parent && hostOrigin) {
+      window.parent.postMessage({ type: 'ROADSHOW_DECK_CMD', cmd }, hostOrigin);
+      return true;
+    }
+    return false;
+  }
+
+  document.getElementById('prevBtn').onclick = () => show(current - 1);
+  document.getElementById('nextBtn').onclick = () => show(current + 1);
+  gridBtn.onclick = toggleOverview;
+  document.getElementById('fullBtn').onclick = () => {
+    if (postHostCmd('toggleFocus')) {
+      return;
+    }
+    const root = document.documentElement;
+    const req = root.requestFullscreen?.bind(root) || root.webkitRequestFullscreen?.bind(root);
+    const exit = document.exitFullscreen?.bind(document) || document.webkitExitFullscreen?.bind(document);
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFs && req) {
+      Promise.resolve(req()).catch(() => {
+        document.body.classList.toggle('is-pseudo-fullscreen');
+        fit();
+      });
+    } else if (isFs && exit) {
+      Promise.resolve(exit()).catch(() => {});
+    } else {
+      document.body.classList.toggle('is-pseudo-fullscreen');
+      fit();
+    }
+  };
+
+  // 移动端左右滑动手势翻页（仅在非总览模式下生效，避开复制按钮与垂直滚动）
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchTracking = false;
+  viewport.addEventListener('touchstart', (e) => {
+    if (inOverview || e.touches.length !== 1) {
+      touchTracking = false;
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('button, a, [data-copy]')) {
+      touchTracking = false;
+      return;
+    }
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchTracking = true;
+  }, { passive: true });
+  viewport.addEventListener('touchend', (e) => {
+    if (!touchTracking || inOverview || e.changedTouches.length !== 1) {
+      touchTracking = false;
+      return;
+    }
+    touchTracking = false;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) show(current + 1);
+      else show(current - 1);
+    }
+  }, { passive: true });
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin || event.source !== window.parent) return;
+    const data = event.data;
+    if (!data || typeof data !== 'object' || data.type !== 'ROADSHOW_HOST_CMD') return;
+    if (data.cmd === 'next') show(current + 1);
+    else if (data.cmd === 'prev') show(current - 1);
+    else if (data.cmd === 'home') show(0);
+    else if (data.cmd === 'end') show(slides.length - 1);
+    else if (data.cmd === 'overview') toggleOverview();
+    else if (data.cmd === 'fit') fit();
+  });
+
+  window.addEventListener('resize', fit);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(fit).observe(document.documentElement);
+  }
+  document.addEventListener('fullscreenchange', fit);
+  document.addEventListener('webkitfullscreenchange', fit);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'g' || e.key === 'G') { e.preventDefault(); toggleOverview(); return; }
+    if (e.key === 'Escape') {
+      if (inOverview) { e.preventDefault(); exitOverview(); return; }
+      if (document.body.classList.contains('is-pseudo-fullscreen')) {
+        e.preventDefault();
+        document.body.classList.remove('is-pseudo-fullscreen');
+        fit();
+        return;
+      }
+      if (postHostCmd('escape')) {
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      if (!postHostCmd('toggleFocus')) {
+        document.getElementById('fullBtn').click();
+      }
+      return;
+    }
+    if (inOverview) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+  });
+
+  window.yuDeck = { show, fit, toggleOverview, get count() { return slides.length; } };
+  const m = !isEmbedded ? location.hash.match(/^#\/(\d+)$/) : null;
+  show(m ? parseInt(m[1], 10) - 1 : 0, false);
+  fit();
+})();
+</script>
+</body>
+</html>

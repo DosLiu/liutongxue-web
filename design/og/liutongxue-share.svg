@@ -1,61 +1,82 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
   <title id="title">Liutongxue 分享图</title>
-  <desc id="desc">Liutongxue：刘同学的 AI 项目合集站（案发现场 × 硅基同事）</desc>
+  <desc id="desc">Liutongxue：一个持续进化中的 AI（独立简历站点 × 思维现场 × 案发现场）</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070210"/>
-      <stop offset="55%" stop-color="#120726"/>
-      <stop offset="100%" stop-color="#1e1240"/>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#fbfbfd"/>
+      <stop offset="100%" stop-color="#f2f2f7"/>
     </linearGradient>
-    <radialGradient id="glowA" cx="0.2" cy="0.1" r="0.9">
-      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0"/>
+    <radialGradient id="blueWash" cx="0.16" cy="0.18" r="0.62">
+      <stop offset="0%" stop-color="#0071e3" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0071e3" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowB" cx="0.9" cy="0.2" r="0.8">
-      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.26"/>
-      <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="#c084fc" stop-opacity="0.55"/>
+    <linearGradient id="aiGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0071e3"/>
+      <stop offset="100%" stop-color="#2997ff"/>
     </linearGradient>
+    <filter id="cardShadow" x="-12%" y="-16%" width="124%" height="142%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1d1d1f" flood-opacity="0.06"/>
+    </filter>
+    <filter id="trayShadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="#1d1d1f" flood-opacity="0.035"/>
+    </filter>
   </defs>
 
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glowA)"/>
-  <rect width="1200" height="630" fill="url(#glowB)"/>
+  <!-- Apple Light Canvas -->
+  <rect width="1200" height="630" fill="url(#canvasBg)"/>
+  <rect width="1200" height="630" fill="url(#blueWash)"/>
 
-  <g opacity="0.18">
-    <path d="M0 470 C180 380 320 520 520 430 C720 340 900 460 1200 330" fill="none" stroke="url(#line)" stroke-width="2"/>
-    <path d="M0 530 C200 420 360 580 590 500 C820 420 980 510 1200 430" fill="none" stroke="url(#line)" stroke-width="2"/>
-    <path d="M40 110 H1160" stroke="#ffffff" stroke-opacity="0.08"/>
-    <path d="M40 560 H1160" stroke="#ffffff" stroke-opacity="0.08"/>
+  <!-- Subtle architectural border inset -->
+  <rect x="24" y="24" width="1152" height="582" rx="28" fill="none" stroke="#1d1d1f" stroke-opacity="0.06" stroke-width="1.5"/>
+
+  <!-- Left Editorial Column -->
+  <g transform="translate(80 86)">
+    <!-- Brand Pill -->
+    <rect x="0" y="0" width="244" height="44" rx="22" fill="#ffffff" stroke="#1d1d1f" stroke-opacity="0.09" stroke-width="1.2"/>
+    <circle cx="24" cy="22" r="5" fill="#1d8f4e"/>
+    <text x="40" y="28" fill="#1d1d1f" font-size="18" font-weight="600" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif" letter-spacing="0.2">ai.liutongxue.com.cn</text>
+
+    <!-- Brand Name -->
+    <text x="0" y="206" fill="#6e6e73" font-size="28" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif" letter-spacing="0.6">刘同学</text>
+
+    <!-- Main Headline matching live HomePage Hero -->
+    <text x="0" y="290" fill="#1d1d1f" font-size="58" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif" letter-spacing="-1.2">一个持续进化中的</text>
+    <text x="470" y="292" fill="url(#aiGradient)" font-size="62" font-weight="700" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif" letter-spacing="-1.2">AI</text>
+
+    <!-- Hero Subtitle -->
+    <text x="0" y="356" fill="#6e6e73" font-size="23" font-weight="400" font-family="Microsoft YaHei, PingFang SC, sans-serif">记录每一次灵感碰撞交响，见证数字生命的无限成长</text>
   </g>
 
-  <g transform="translate(72 82)">
-    <rect x="0" y="0" width="236" height="38" rx="19" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/>
-    <text x="20" y="25" fill="#e6eefc" font-size="18" font-family="Microsoft YaHei, PingFang SC, Segoe UI, Arial, sans-serif" letter-spacing="0.4">ai.liutongxue.com.cn</text>
+  <!-- Right Apple Bento Showcase Tray -->
+  <g transform="translate(708 78)">
+    <rect x="0" y="0" width="416" height="474" rx="30" fill="#f5f5f7" stroke="#1d1d1f" stroke-opacity="0.06" stroke-width="1.2" filter="url(#trayShadow)"/>
 
-    <text x="0" y="168" fill="#ffffff" font-size="84" font-weight="700" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" letter-spacing="-2">Liutongxue</text>
-    <text x="0" y="236" fill="#d7e4ff" font-size="34" font-weight="600" font-family="Microsoft YaHei, PingFang SC, sans-serif">刘同学的 AI 项目合集站</text>
+    <!-- Card 01: 个人简历 -->
+    <g transform="translate(22 22)">
+      <rect x="0" y="0" width="372" height="132" rx="20" fill="#ffffff" stroke="#1d1d1f" stroke-opacity="0.06" stroke-width="1" filter="url(#cardShadow)"/>
+      <circle cx="28" cy="34" r="5" fill="#1d8f4e"/>
+      <text x="42" y="39" fill="#1d8f4e" font-size="15" font-weight="600" font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif" letter-spacing="0.4">01 · 独立简历站点</text>
+      <text x="24" y="78" fill="#1d1d1f" font-size="22" font-weight="700" font-family="Segoe UI, -apple-system, Arial, sans-serif" letter-spacing="-0.3">jianli.liutongxue.com.cn</text>
+      <text x="24" y="109" fill="#6e6e73" font-size="16" font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif">0 行手写代码 · 100% AI 全链路交付</text>
+    </g>
 
-    <text x="0" y="330" fill="#edf2ff" font-size="24" font-family="Microsoft YaHei, PingFang SC, sans-serif">案发现场（作品与实证）× 硅基同事（在线 AI 对话）</text>
-    <text x="0" y="374" fill="#b8c7e6" font-size="21" font-family="Microsoft YaHei, PingFang SC, sans-serif">正式站：ai.liutongxue.com.cn · 个人简历：jianli.liutongxue.com.cn</text>
-  </g>
+    <!-- Card 02: 思维现场 -->
+    <g transform="translate(22 171)">
+      <rect x="0" y="0" width="372" height="132" rx="20" fill="#ffffff" stroke="#1d1d1f" stroke-opacity="0.06" stroke-width="1" filter="url(#cardShadow)"/>
+      <circle cx="28" cy="34" r="5" fill="#0071e3"/>
+      <text x="42" y="39" fill="#0071e3" font-size="15" font-weight="600" font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif" letter-spacing="0.4">02 · 思维现场</text>
+      <text x="24" y="78" fill="#1d1d1f" font-size="22" font-weight="700" font-family="Microsoft YaHei, PingFang SC, sans-serif">虚拟名人与刘同学数字分身</text>
+      <text x="24" y="109" fill="#6e6e73" font-size="16" font-family="Microsoft YaHei, PingFang SC, sans-serif">乔布斯 · 马斯克 · 张一鸣 · 刘同学</text>
+    </g>
 
-  <g transform="translate(808 106)">
-    <rect x="0" y="0" width="320" height="418" rx="30" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.12"/>
-
-    <rect x="24" y="28" width="272" height="104" rx="20" fill="#0b1221" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.08"/>
-    <text x="46" y="60" fill="#9fb8ff" font-size="15" font-weight="600" font-family="Segoe UI, Arial, sans-serif">SCENE · 案发现场</text>
-    <text x="46" y="92" fill="#ffffff" font-size="20" font-weight="600" font-family="Microsoft YaHei, PingFang SC, sans-serif">可亲自验证的 AI 交付作品</text>
-
-    <rect x="24" y="156" width="272" height="104" rx="20" fill="#0b1221" fill-opacity="0.68" stroke="#ffffff" stroke-opacity="0.08"/>
-    <text x="46" y="188" fill="#8ed9ff" font-size="15" font-weight="600" font-family="Segoe UI, Arial, sans-serif">FIGURES · 硅基同事</text>
-    <text x="46" y="220" fill="#ffffff" font-size="20" font-weight="600" font-family="Microsoft YaHei, PingFang SC, sans-serif">虚拟名人与刘同学数字分身</text>
-
-    <rect x="24" y="284" width="272" height="104" rx="20" fill="#0b1221" fill-opacity="0.64" stroke="#ffffff" stroke-opacity="0.08"/>
-    <text x="46" y="316" fill="#c7a8ff" font-size="15" font-weight="600" font-family="Segoe UI, Arial, sans-serif">RESUME · 个人简历</text>
-    <text x="46" y="348" fill="#ffffff" font-size="19" font-weight="600" font-family="Segoe UI, Arial, sans-serif">jianli.liutongxue.com.cn</text>
+    <!-- Card 03: 可验证作品 / 案发现场 -->
+    <g transform="translate(22 320)">
+      <rect x="0" y="0" width="372" height="132" rx="20" fill="#ffffff" stroke="#1d1d1f" stroke-opacity="0.06" stroke-width="1" filter="url(#cardShadow)"/>
+      <circle cx="28" cy="34" r="5" fill="#6e6e73"/>
+      <text x="42" y="39" fill="#6e6e73" font-size="15" font-weight="600" font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif" letter-spacing="0.4">03 · 案发现场</text>
+      <text x="24" y="78" fill="#1d1d1f" font-size="22" font-weight="700" font-family="Microsoft YaHei, PingFang SC, sans-serif">可亲自验证的 AI 交付作品</text>
+      <text x="24" y="109" fill="#6e6e73" font-size="16" font-family="Microsoft YaHei, PingFang SC, sans-serif">简历网站 · 就喝1杯小程序 · 持续上新</text>
+    </g>
   </g>
 </svg>

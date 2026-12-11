@@ -1,19 +1,25 @@
+import { useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
-import steveJobsAvatar from '../assets/figures/steve-jobs.jpg';
-import elonMuskAvatar from '../assets/figures/elon-musk.jpg';
-import zhangYimingAvatar from '../assets/figures/zhang-yiming.jpg';
-import liuDongshengAvatar from '../assets/figures/liu-dongsheng.jpg';
+import EmailLoginModal from '../features/email-auth/EmailLoginModal';
+import { useEmailAuth } from '../features/email-auth/useEmailAuth';
+import steveJobsAvatar from '../assets/figures/steve-jobs.webp';
+import elonMuskAvatar from '../assets/figures/elon-musk.webp';
+import zhangYimingAvatar from '../assets/figures/zhang-yiming.webp';
+import johnVonNeumannAvatar from '../assets/figures/john-von-neumann.webp';
+import alanTuringAvatar from '../assets/figures/alan-turing.webp';
+import liuDongshengWide from '../assets/figures/liu-dongsheng-wide.webp';
 import { sitePaths } from '../site';
 import './FiguresPage.css';
 
 type FigureEntry = {
   id: string;
   name: string;
-  avatarLabel?: string;
-  avatarImageSrc?: string;
-  avatarImagePosition?: string;
-  avatarImageSize?: string;
+  tagline: string;
+  avatarImageSrc: string;
+  avatarObjectPosition?: string;
+  avatarOrigin?: string;
+  avatarScale?: number;
   href: string;
 };
 
@@ -21,108 +27,194 @@ const figureEntries: FigureEntry[] = [
   {
     id: 'steve-jobs',
     name: '乔布斯',
-    avatarLabel: 'SJ',
+    tagline: '产品定义、设计判断与极简聚焦',
     avatarImageSrc: steveJobsAvatar,
+    avatarObjectPosition: '50% 22%',
     href: sitePaths.figuresSteveJobs
   },
   {
     id: 'elon-musk',
     name: '马斯克',
-    avatarLabel: 'EM',
+    tagline: '第一性原理、工程推进与未来产业',
     avatarImageSrc: elonMuskAvatar,
-    avatarImagePosition: 'center 18%',
+    avatarObjectPosition: '50% 18%',
     href: sitePaths.figuresElonMusk
   },
   {
     id: 'zhang-yiming',
     name: '张一鸣',
-    avatarLabel: 'ZY',
+    tagline: '产品增长、组织效率与延迟满足',
     avatarImageSrc: zhangYimingAvatar,
-    avatarImagePosition: '46% 27%',
-    avatarImageSize: '178%',
+    avatarObjectPosition: '48% 26%',
+    avatarOrigin: '48% 26%',
+    avatarScale: 1.62,
     href: sitePaths.figuresZhangYiming
   }
 ];
 
-function FigureEntryItem({ entry }: { entry: FigureEntry }) {
+const pioneerFigureEntries: FigureEntry[] = [
+  {
+    id: 'john-von-neumann',
+    name: '冯·诺依曼',
+    tagline: '博弈论决策、系统架构与数学建模',
+    avatarImageSrc: johnVonNeumannAvatar,
+    avatarObjectPosition: '50% 20%',
+    href: sitePaths.figuresJohnVonNeumann
+  },
+  {
+    id: 'alan-turing',
+    name: '图灵',
+    tagline: '可计算边界、机器智能与形式化推理',
+    avatarImageSrc: alanTuringAvatar,
+    avatarObjectPosition: '50% 20%',
+    href: sitePaths.figuresAlanTuring
+  }
+];
+
+function FigurePortraitCard({ entry, priority = false }: { entry: FigureEntry; priority?: boolean }) {
   return (
-    <a
-      className="figures-entry figures-entry--active"
-      href={entry.href}
-      aria-label={`进入 ${entry.name} 对话`}
-    >
-      <div className="figures-entry__visual-shell">
-        <div className="figures-entry__glow-backdrop" aria-hidden="true" />
-        <div
-          className={`figures-entry__avatar${entry.avatarImageSrc ? ' figures-entry__avatar--image' : ''}`}
-          style={
-            entry.avatarImageSrc
-              ? {
-                  backgroundImage: `url(${entry.avatarImageSrc})`,
-                  backgroundPosition: entry.avatarImagePosition ?? 'center',
-                  backgroundSize: entry.avatarImageSize ?? 'cover'
-                }
-              : undefined
-          }
-          aria-hidden="true"
-        >
-          {!entry.avatarImageSrc && entry.avatarLabel ? <span className="figures-entry__avatar-label">{entry.avatarLabel}</span> : null}
-        </div>
+    <a className="figure-card" href={entry.href} aria-label={`进入 ${entry.name} 对话`}>
+      <div className="figure-card__media">
+        <img
+          src={entry.avatarImageSrc}
+          alt={entry.name}
+          className="figure-card__image"
+          style={{
+            objectPosition: entry.avatarObjectPosition ?? 'center',
+            ...(entry.avatarOrigin ? { transformOrigin: entry.avatarOrigin } : {}),
+            ...(entry.avatarScale ? { ['--portrait-base-scale' as string]: entry.avatarScale } : {})
+          }}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
+        />
       </div>
-      <h2 className="figures-entry__name">{entry.name}</h2>
+
+      <div className="figure-card__footer">
+        <div className="figure-card__info">
+          <h2 className="figure-card__name">{entry.name}</h2>
+          <p className="figure-card__tagline">{entry.tagline}</p>
+        </div>
+        <span className="figure-card__arrow" aria-hidden="true">
+          ›
+        </span>
+      </div>
     </a>
   );
 }
 
 export default function FiguresPage() {
+  const auth = useEmailAuth();
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+
+  const accountQuotaText =
+    auth.quota && auth.quota.remaining !== null
+      ? `今日剩余 ${auth.quota.remaining} / ${auth.quota.limit} 次`
+      : `每日 ${auth.dailyLimit} 次额度`;
+
   return (
-    <div className="figures-page">
-      <SiteHeader activeKey="figures" />
+    <div className="figures-page" data-surface="dark">
+      <SiteHeader activeKey="figures" surface="dark" />
 
       <main className="figures-shell">
-        {/* 宇宙环境星云微光 */}
-        <div className="figures-ambient-haze" aria-hidden="true" />
-
         <section className="figures-hero" aria-labelledby="figures-title">
-          <div className="figures-hero__content">
-            <h1 id="figures-title" className="figures-title">
-              顶级思维面对面
-            </h1>
-            <p className="figures-subtitle">与行业传奇，展开一场跨时空的深度对话</p>
-            <p className="figures-auth-hint">游客每天可体验 5 次对话</p>
+          <h1 id="figures-title" className="figures-title">
+            顶级思维面对面
+          </h1>
+          <p className="figures-subtitle">与行业传奇，展开一场跨时空的深度对话</p>
+          <div className="figures-auth-slot">
+            {auth.loginReady ? (
+              auth.authenticated && auth.user ? (
+                <div className="figures-auth-pill" aria-live="polite">
+                  <span className="figures-auth-pill__dot" aria-hidden="true" />
+                  <span className="figures-auth-pill__email">{auth.user.emailMasked || auth.user.displayName}</span>
+                  <span className="figures-auth-pill__sep" aria-hidden="true" />
+                  <span className="figures-auth-pill__quota">{accountQuotaText}</span>
+                  <button
+                    type="button"
+                    className="figures-auth-pill__logout"
+                    onClick={() => void auth.logout()}
+                  >
+                    退出
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="figures-auth-pill figures-auth-pill--guest"
+                  onClick={() => setIsLoginOpen(true)}
+                >
+                  <span>游客每天可体验 5 次对话</span>
+                  <span className="figures-auth-pill__sep" aria-hidden="true" />
+                  <span className="figures-auth-pill__cta">
+                    邮箱登录解锁 {auth.dailyLimit} 次 <span aria-hidden="true">›</span>
+                  </span>
+                </button>
+              )
+            ) : !auth.loaded ? (
+              <span className="figures-auth-hint figures-auth-hint--pending" aria-hidden="true">
+                正在同步对话额度…
+              </span>
+            ) : (
+              <p className="figures-auth-hint">游客每天可体验 5 次对话</p>
+            )}
           </div>
         </section>
 
-        <section className="figures-grid" aria-label="硅基同事列表">
-          {figureEntries.map((entry) => (
-            <FigureEntryItem key={entry.id} entry={entry} />
+        <section className="figures-grid" aria-label="当代科技与商业人物">
+          {figureEntries.map((entry, idx) => (
+            <FigurePortraitCard key={entry.id} entry={entry} priority={idx < 2} />
           ))}
         </section>
 
-        <section className="figures-digital-intro" aria-labelledby="figures-digital-intro-title">
-          <h2 id="figures-digital-intro-title" className="figures-digital-intro__title">
-            一个持续进化中的我
-          </h2>
-          <p className="figures-digital-intro__subtitle">把我走过的路，和想过的事，跨越时空与你交谈</p>
+        <section className="figures-grid figures-grid--duo" aria-label="计算与人工智能奠基双星">
+          {pioneerFigureEntries.map((entry) => (
+            <FigurePortraitCard key={entry.id} entry={entry} />
+          ))}
+        </section>
 
-          <a className="figures-entry figures-entry--active figures-digital-placeholder" href={sitePaths.figuresLiuDongsheng} aria-label="进入刘同学的数字分身对话">
-            <div className="figures-entry__visual-shell" aria-hidden="true">
-              <div className="figures-entry__glow-backdrop" />
-              <div
-                className="figures-entry__avatar figures-entry__avatar--image"
-                style={{
-                  backgroundImage: `url(${liuDongshengAvatar})`,
-                  backgroundPosition: 'center',
-                  backgroundSize: 'cover'
-                }}
+        <section className="figures-featured" aria-labelledby="figures-digital-intro-title">
+          <div className="figures-featured-card">
+            <div className="figures-featured-card__media">
+              <img
+                src={liuDongshengWide}
+                alt="刘同学"
+                className="figures-featured-card__avatar-image"
+                loading="lazy"
+                decoding="async"
               />
             </div>
-            <span className="figures-entry__name">刘同学</span>
-          </a>
+
+            <div className="figures-featured-card__body">
+              <p className="figures-featured-card__eyebrow">一个持续进化中的刘同学</p>
+              <h2 id="figures-digital-intro-title" className="figures-featured-card__title">
+                把我走过的路，和想过的事，
+                <br className="figures-desktop-br" />
+                用数字分身，跨越时空与你交谈
+              </h2>
+              <a
+                className="figures-featured-card__cta"
+                href={sitePaths.figuresLiuDongsheng}
+                aria-label="进入刘同学的数字分身对话"
+              >
+                <span>开始对话</span>
+                <span className="figures-featured-card__cta-arrow" aria-hidden="true">›</span>
+              </a>
+            </div>
+          </div>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter surface="dark" />
+
+      <EmailLoginModal
+        open={isLoginOpen}
+        theme="dark"
+        dailyLimit={auth.dailyLimit}
+        defaultCooldownSeconds={auth.cooldownSeconds}
+        onClose={() => setIsLoginOpen(false)}
+        onSendCode={auth.sendCode}
+        onVerifyCode={auth.verifyCode}
+      />
     </div>
   );
 }

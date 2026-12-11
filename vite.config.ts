@@ -2,9 +2,7 @@ import { readdirSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
 import { isSceneLogPath, SCENE_LOGS_UNDER_MAINTENANCE } from './src/data/scene/routes';
-import { touchDeviceMediaQuery } from './src/device';
 import {
   createCriticalPageBreadcrumbStructuredData,
   createCriticalPageFaqStructuredData,
@@ -16,10 +14,6 @@ import {
 } from './src/seo/criticalPageContent';
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
-
-const canonicalPathOverrides: Record<string, string> = {
-  '/tools/': '/scene/'
-};
 
 const toCanonicalPath = (filename?: string, pagePath?: string) => {
   if (filename) {
@@ -64,15 +58,22 @@ const applyHeadMetadata = (html: string, title: string, description: string) => 
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
 
-  let nextHtml = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  let nextHtml = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${safeTitle}</title>`);
+
+  if (/<meta\s+name=["']viewport["']/i.test(nextHtml)) {
+    nextHtml = nextHtml.replace(
+      /<meta\s+name=["']viewport["']\s+content=["'][\s\S]*?["']\s*\/?>/i,
+      () => '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />'
+    );
+  }
 
   if (/<meta\s+name=["']description["']/i.test(nextHtml)) {
     nextHtml = nextHtml.replace(
       /<meta\s+name=["']description["']\s+content=["'][\s\S]*?["']\s*\/?>/i,
-      `<meta name="description" content="${safeDescription}" />`
+      () => `<meta name="description" content="${safeDescription}" />`
     );
   } else {
-    nextHtml = nextHtml.replace('</head>', `    <meta name="description" content="${safeDescription}" />\n  </head>`);
+    nextHtml = nextHtml.replace('</head>', () => `    <meta name="description" content="${safeDescription}" />\n  </head>`);
   }
 
   return nextHtml;
@@ -85,7 +86,7 @@ const injectRootSnapshot = (html: string, pathname: string, baseUrl: string) => 
     return html;
   }
 
-  return html.replace('<div id="root"></div>', `<div id="root">${snapshotHtml}</div>`);
+  return html.replace('<div id="root"></div>', () => `<div id="root">${snapshotHtml}</div>`);
 };
 
 // 正式口径：ai.liutongxue.com.cn（Vercel 托管；原 jianli.liutongxue.com.cn 已归简历网站使用，GitHub Pages 为不收录镜像）
@@ -109,7 +110,7 @@ const collectHtmlFiles = (directory: string): string[] =>
 
 const htmlInputs = [
   resolve(__dirname, 'index.html'),
-  ...['figures', 'scene'].flatMap((directory) => collectHtmlFiles(resolve(__dirname, directory)))
+  ...['figures', 'scene', 'meditations', 'roadshow'].flatMap((directory) => collectHtmlFiles(resolve(__dirname, directory)))
 ];
 
 let buildBaseUrl = '/';
@@ -117,7 +118,6 @@ let buildBaseUrl = '/';
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss(),
     {
       name: 'scene-log-maintenance',
       transformIndexHtml: {
@@ -130,7 +130,7 @@ export default defineConfig({
           return renderSceneLogMaintenancePage(
             buildAbsoluteUrl(canonicalSiteUrl, pathname),
             `${buildBaseUrl}scene/`,
-            isNonCanonicalBuild ? nonCanonicalRobotsContent : 'index, follow'
+            isNonCanonicalBuild ? nonCanonicalRobotsContent : 'noindex, follow'
           );
         }
       }
@@ -144,14 +144,14 @@ export default defineConfig({
         const pathname = toCanonicalPath(ctx.filename, ctx.path);
         if (SCENE_LOGS_UNDER_MAINTENANCE && isSceneLogPath(pathname)) return html;
 
-        const canonicalPath = canonicalPathOverrides[pathname] ?? pathname;
+        const canonicalPath = pathname;
         const absoluteUrl = buildAbsoluteUrl(canonicalSiteUrl, canonicalPath);
         const rawTitle = extractTagContent(html, /<title>([\s\S]*?)<\/title>/i) || 'Liutongxue';
         const rawDescription = extractTagContent(html, /<meta\s+name=["']description["']\s+content=["']([\s\S]*?)["']\s*\/?>/i);
         const seoMeta = resolveCriticalPageSeoMetadata(canonicalPath, rawTitle, rawDescription);
         const socialImageUrl = buildAbsoluteUrl(canonicalSiteUrl, defaultSocialImagePath);
-        const socialImageAlt = `Liutongxue 分享图：${seoMeta.socialTitle}`;
-        const htmlWithSnapshot = injectRootSnapshot(html, pathname, buildBaseUrl);
+        const socialImageAlt = `刘同学（Liutongxue）分享图：${seoMeta.socialTitle}`;
+        const htmlWithSnapshot = isSceneLogPath(pathname) ? injectRootSnapshot(html, pathname, buildBaseUrl) : html;
         const htmlWithMetadata = applyHeadMetadata(htmlWithSnapshot, seoMeta.title, seoMeta.description);
         const hasCriticalSnapshot = htmlWithSnapshot !== html;
         const primaryStructuredData = createCriticalPagePrimaryStructuredData(canonicalPath, absoluteUrl, canonicalSiteUrl);
@@ -166,21 +166,30 @@ export default defineConfig({
                   {
                     tag: 'style',
                     children: criticalPageFallbackStyle,
-                    injectTo: 'head' as const
+                    injectTo: 'head-prepend' as const
                   }
                 ]
-              : []),
-            // Let touch devices paint while the font stylesheet loads.
-            {
-              tag: 'link',
-              attrs: {
-                rel: 'stylesheet',
-                href: 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800;900&display=swap',
-                media: `not all and ${touchDeviceMediaQuery}`,
-                onload: "this.media='all'"
-              },
-              injectTo: 'head'
-            },
+              : [
+                  {
+                    tag: 'style',
+                    children:
+                      pathname === '/figures/' || pathname === '/roadshow/'
+                        ? 'html,body{margin:0;background:#000000;color:#f5f5f7;}'
+                        : 'html,body{margin:0;background:#ffffff;color:#1d1d1f;}',
+                    injectTo: 'head-prepend' as const
+                  },
+                  ...(pathname === '/'
+                    ? [
+                        {
+                          tag: 'noscript',
+                          children:
+                            '<style>.tools-showcase-section *,.testimonials-section *,.features-section *,.contact-section *{opacity:1!important;transform:none!important;}</style>',
+                          injectTo: 'head' as const
+                        }
+                      ]
+                    : [])
+                ]),
+            // 零外链纯原生字体栈（SF Pro / 苹方 / HarmonyOS Sans / MiSans / Segoe UI / 微软雅黑），避免第三方字体镜像拖慢加载与触发 FOUT
             {
               tag: 'link',
               attrs: {
@@ -191,10 +200,27 @@ export default defineConfig({
               injectTo: 'head'
             },
             {
+              tag: 'link',
+              attrs: {
+                rel: 'apple-touch-icon',
+                sizes: '180x180',
+                href: '/apple-touch-icon.png'
+              },
+              injectTo: 'head'
+            },
+            {
               tag: 'meta',
               attrs: {
                 name: 'theme-color',
-                content: '#060010'
+                content: pathname === '/figures/' || pathname === '/roadshow/' ? '#000000' : '#ffffff'
+              },
+              injectTo: 'head'
+            },
+            {
+              tag: 'meta',
+              attrs: {
+                name: 'color-scheme',
+                content: pathname === '/figures/' || pathname === '/roadshow/' ? 'dark' : 'light'
               },
               injectTo: 'head'
             },
@@ -202,7 +228,7 @@ export default defineConfig({
               tag: 'meta',
               attrs: {
                 name: 'author',
-                content: '刘同学 (Liutongxue)'
+                content: '刘同学（Liutongxue）'
               },
               injectTo: 'head'
             },
@@ -258,7 +284,7 @@ export default defineConfig({
               tag: 'meta',
               attrs: {
                 property: 'og:site_name',
-                content: 'Liutongxue'
+                content: '刘同学'
               },
               injectTo: 'head'
             },
@@ -465,7 +491,7 @@ export default defineConfig({
                     attrs: {
                       type: 'application/ld+json'
                     },
-                    children: JSON.stringify(primaryStructuredData, null, 2),
+                    children: JSON.stringify(primaryStructuredData),
                     injectTo: 'head' as const
                   }
                 ]
@@ -477,7 +503,7 @@ export default defineConfig({
                     attrs: {
                       type: 'application/ld+json'
                     },
-                    children: JSON.stringify(breadcrumbStructuredData, null, 2),
+                    children: JSON.stringify(breadcrumbStructuredData),
                     injectTo: 'head' as const
                   }
                 ]
@@ -489,7 +515,7 @@ export default defineConfig({
                     attrs: {
                       type: 'application/ld+json'
                     },
-                    children: JSON.stringify(criticalPageFaqStructuredData, null, 2),
+                    children: JSON.stringify(criticalPageFaqStructuredData),
                     injectTo: 'head' as const
                   }
                 ]
@@ -502,7 +528,19 @@ export default defineConfig({
   base: '/',
   build: {
     rollupOptions: {
-      input: htmlInputs
+      input: htmlInputs,
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return 'vendor-react';
+          }
+          if (/[\\/]node_modules[\\/](motion|framer-motion)[\\/]/.test(id)) {
+            return 'vendor-motion';
+          }
+          return undefined;
+        }
+      }
     }
   }
 });

@@ -1,60 +1,38 @@
-/* ===========================================
-   TESTIMONIALS SECTION - React Bits adapted
-   =========================================== */
+/* ==========================================================================
+   TESTIMONIALS SECTION — Pure White Surface (#FFFFFF) + Mist Gray Quote Cards
+   ========================================================================== */
 
 .testimonials-section {
   width: 100%;
-  padding: clamp(6rem, 8vw, 7.5rem) 0;
-  background: transparent;
+  padding: var(--section-space) 0;
+  background: var(--bg-canvas);
   overflow: hidden;
 }
 
 .testimonials-container {
-  max-width: 1400px;
+  width: 100%;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding-inline: var(--page-gutter);
 }
-
-/* ===========================================
-   HEADER
-   =========================================== */
 
 .testimonials-header {
   text-align: center;
-  margin-bottom: clamp(2.75rem, 4.5vw, 3.5rem);
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.testimonials-header.visible {
-  opacity: 1;
-  transform: translateY(0);
+  margin-bottom: clamp(3rem, 5.5vw, 4.25rem);
 }
 
 .testimonials-title {
-  display: inline-block;
   margin: 0;
-  font-family: 'Figtree', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  font-size: clamp(2.75rem, 2.2rem + 1.45vw, 3.45rem);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-  text-align: center;
-  color: #ffffff;
-  background: linear-gradient(175deg, #ffffff 0%, #f0f6ff 35%, #dbeafe 70%, #c7d2fe 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.18)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  font-size: clamp(1.875rem, 3.6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
 }
 
-/* ===========================================
-   MARQUEE CONTAINER
-   =========================================== */
-
+/* --- Marquee Container with Pure White Edge Masks --- */
 .testimonials-marquee-container {
   position: relative;
   width: 100%;
@@ -69,31 +47,25 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 200px;
-  z-index: 10;
+  width: clamp(24px, 7vw, 140px);
+  z-index: 4;
   pointer-events: none;
 }
 
 .testimonials-marquee-container::before {
   left: 0;
-  background: linear-gradient(to right, var(--bg-body), transparent);
+  background: linear-gradient(to right, var(--bg-canvas) 0%, transparent 100%);
 }
 
 .testimonials-marquee-container::after {
   right: 0;
-  background: linear-gradient(to left, var(--bg-body), transparent);
+  background: linear-gradient(to left, var(--bg-canvas) 0%, transparent 100%);
 }
 
-/* ===========================================
-   MARQUEE ROW
-   =========================================== */
-
 .testimonial-row {
-  --testimonial-marquee-gap: 20px;
+  --testimonial-marquee-gap: 16px;
   width: 100%;
-  overflow: visible;
-  margin-bottom: 20px;
-  padding: 2px 0;
+  margin-bottom: 16px;
 }
 
 .testimonial-row:last-child {
@@ -110,22 +82,22 @@
   gap: var(--testimonial-marquee-gap);
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  perspective: 1000px;
   contain: layout style;
-  will-change: transform;
+}
+
+.testimonial-track.is-ready {
   animation-name: testimonials-marquee;
-  animation-duration: var(--testimonial-marquee-duration, 18s);
+  animation-duration: var(--testimonial-marquee-duration, 24s);
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   animation-play-state: paused;
 }
 
-.testimonials-marquee-container.is-visible .testimonial-track {
+.testimonials-marquee-container.is-visible .testimonial-track.is-ready {
   animation-play-state: running;
 }
 
-.testimonial-row.is-mouse-over .testimonial-track {
+.testimonial-row.is-mouse-over .testimonial-track.is-ready {
   animation-play-state: paused;
 }
 
@@ -143,48 +115,33 @@
   from {
     transform: translate3d(0, 0, 0);
   }
-
   to {
     transform: translate3d(calc(-1 * var(--testimonial-marquee-distance, 0px)), 0, 0);
   }
 }
 
-/* ===========================================
-   CARD
-   =========================================== */
-
+/* --- Light Mist Gray Quote Card --- */
 .testimonial-card {
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
+  justify-content: space-between;
   gap: 14px;
-  width: 392px;
-  padding: 24px;
-  color: inherit;
-  text-decoration: none;
-  cursor: default;
-  background: rgba(6, 0, 16, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.testimonial-card:hover,
-.testimonial-card:focus-visible {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.12);
-  outline: none;
+  width: 360px;
+  padding: 22px 24px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  transition: background-color 180ms var(--ease-out);
 }
 
 .testimonial-text {
-  flex-grow: 1;
   margin: 0;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--text-primary);
   font-size: 1rem;
-  line-height: 1.76;
-  letter-spacing: 0.01em;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0;
 }
 
 .testimonial-author {
@@ -193,125 +150,40 @@
 }
 
 .testimonial-handle {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.84rem;
+  color: var(--text-tertiary);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
 }
 
-/* ===========================================
-   RESPONSIVE
-   =========================================== */
-
-@media (max-width: 1280px) {
-  .testimonial-card {
-    width: 340px;
+@media (hover: hover) and (pointer: fine) {
+  .testimonial-card:hover {
+    background: var(--bg-hover);
   }
 }
 
 @media (max-width: 1024px) {
   .testimonial-card {
-    width: 300px;
+    width: 310px;
     padding: 20px;
   }
-
-  .testimonial-text {
-    font-size: 0.96rem;
-    line-height: 1.7;
-  }
-
-  .testimonial-handle {
-    font-size: 0.88rem;
-  }
-
-  .testimonials-title {
-    font-size: 2.35rem;
-    line-height: 1.12;
-  }
 }
 
-@media (max-width: 768px) {
-  .testimonials-section {
-    padding: 3.25rem 0;
-  }
-
-  .testimonials-header {
-    margin-bottom: 1.75rem;
-  }
-
-  .testimonials-title {
-    font-size: 2.15rem;
-    line-height: 1.14;
-  }
-
-  .testimonials-marquee-container::before,
-  .testimonials-marquee-container::after {
-    width: 44px;
-  }
-
+@media (max-width: 640px) {
   .testimonial-card {
-    width: 272px;
-    padding: 16px 18px;
-    gap: 10px;
+    width: 268px;
+    padding: 18px;
+    gap: 12px;
   }
 
   .testimonial-text {
-    font-size: 0.9rem;
+    font-size: 0.9375rem;
     line-height: 1.62;
   }
-
-  .testimonial-handle {
-    font-size: 0.82rem;
-  }
-
-  .testimonial-row {
-    --testimonial-marquee-gap: 14px;
-    margin-bottom: 12px;
-  }
 }
 
-@media (max-width: 480px) {
-  .testimonials-section {
-    padding: 2.75rem 0;
-  }
-
-  .testimonials-container {
-    padding: 0 16px;
-  }
-
-  .testimonials-header {
-    margin-bottom: 1.4rem;
-  }
-
-  .testimonials-marquee-container::before,
-  .testimonials-marquee-container::after {
-    width: 22px;
-  }
-
-  .testimonial-row {
-    --testimonial-marquee-gap: 12px;
-    margin-bottom: 10px;
-  }
-
-  .testimonial-card {
-    width: 262px;
-    padding: 14px 16px;
-    gap: 8px;
-    border-radius: 14px;
-  }
-
-  .testimonials-title {
-    font-size: 1.78rem;
-    line-height: 1.16;
-  }
-
-  .testimonial-text {
-    font-size: 0.86rem;
-    line-height: 1.58;
-  }
-
-  .testimonial-handle {
-    font-size: 0.78rem;
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="system"] .testimonial-track.is-ready {
+    animation-play-state: paused;
   }
 }
-

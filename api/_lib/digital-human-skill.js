@@ -30,6 +30,7 @@ async function githubJson(path, token, signal) {
   if (!response.ok) {
     const rateLimited = response.status === 429 ||
       (response.status === 403 && (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')));
+    await response.body?.cancel().catch(() => undefined);
     throw new KnowledgeError('GitHub request failed', !rateLimited && response.status >= 400 && response.status < 500);
   }
   return response.json();
@@ -68,32 +69,33 @@ async function fetchSnapshot(token, previousSnapshot) {
 }
 
 export async function loadDigitalHumanKnowledge(token) {
-  if (!token?.trim()) throw new KnowledgeError('Knowledge token not configured', true);
+  const cleanToken = typeof token === 'string' ? token.trim() : '';
+  if (!cleanToken) throw new KnowledgeError('Knowledge token not configured', true);
   const now = Date.now();
-  if (cached?.token === token && now - cached.checkedAt < REFRESH_MS &&
+  if (cached?.token === cleanToken && now - cached.checkedAt < REFRESH_MS &&
       (!cached.snapshot.stale || now - cached.verifiedAt < MAX_STALE_MS)) return cached.snapshot;
-  if (inFlight?.token === token) return inFlight.promise;
+  if (inFlight?.token === cleanToken) return inFlight.promise;
 
-  const previousSnapshot = cached?.token === token ? cached.snapshot : undefined;
+  const previousSnapshot = cached?.token === cleanToken ? cached.snapshot : undefined;
   const promise = (async () => {
     try {
-      const snapshot = await fetchSnapshot(token, previousSnapshot);
+      const snapshot = await fetchSnapshot(cleanToken, previousSnapshot);
       const verifiedAt = Date.now();
-      cached = { token, snapshot, checkedAt: verifiedAt, verifiedAt };
+      cached = { token: cleanToken, snapshot, checkedAt: verifiedAt, verifiedAt };
       return snapshot;
     } catch (error) {
-      if (cached?.token === token && !error?.permanent && Date.now() - cached.verifiedAt < MAX_STALE_MS) {
+      if (cached?.token === cleanToken && !error?.permanent && Date.now() - cached.verifiedAt < MAX_STALE_MS) {
         cached.checkedAt = Date.now();
         cached.snapshot = { ...cached.snapshot, stale: true };
         return cached.snapshot;
       }
-      if (cached?.token === token && error?.permanent) cached = null;
+      if (cached?.token === cleanToken && error?.permanent) cached = null;
       throw error;
     } finally {
       if (inFlight?.promise === promise) inFlight = null;
     }
   })();
-  inFlight = { token, promise };
+  inFlight = { token: cleanToken, promise };
   return promise;
 }
 

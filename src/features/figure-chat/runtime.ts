@@ -35,7 +35,7 @@ export const getFigureChatApiUrl = () => {
   }
 
   if (typeof window === 'undefined') {
-    return null;
+    return '/api/chat';
   }
 
   return `${trimTrailingSlash(window.location.origin)}/api/chat`;
@@ -44,6 +44,6 @@ export const getFigureChatApiUrl = () => {
 export const canUseFigureChatStaticFallback = (apiUrl: string | null) => {
   if (!apiUrl || typeof window === 'undefined') return false;
   const { hostname, origin } = window.location;
-  const isPreviewHost = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.endsWith('.github.io');
+  const isPreviewHost = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
   return isPreviewHost && (apiUrl === `${origin}/api/chat` || apiUrl === '/api/chat');
 };

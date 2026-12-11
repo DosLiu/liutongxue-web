@@ -1,4 +1,4 @@
-import miniProgramQr from '../assets/mini-program-qr.jpg';
+import miniProgramQr from '../assets/mini-program-qr.webp';
 import { sitePaths } from '../site';
 
 export type ToolShowcaseItem = {
@@ -27,27 +27,30 @@ export const TOOL_SHOWCASE_ITEMS: ToolShowcaseItem[] = [
     label: '简历网站',
     tag: 'Zero Manual Code · 现场证据',
     status: '已交付上线',
-    description: '一份我没写过一行代码的简历网站。需求我提，成品 AI 出——从零到上线，全程 AI 交付。',
+    description: '一份我没写过一行代码的简历网站。需求我提，成品 AI 出——从 0 到上线，全程 AI 交付。',
     actionLabel: '查看简历网站',
     href: sitePaths.resumeSite,
     isExternal: true
   },
   {
+    id: 'local-ai-group',
+    label: '本地AI群组',
+    tag: '本地部署 · 多 Bot 协同',
+    status: '已投入使用',
+    description: '部署在个人主机的多 Bot 群聊工作台：共享本地知识库，直连云端大模型 API 协作交付。',
+    actionLabel: '进入交互演示',
+    href: sitePaths.sceneLocalAiGroup
+  },
+  {
     id: 'mini-program',
     label: '就喝1杯',
-    tag: '趣味小程序 · 零糖零卡',
+    tag: '趣味小程序 · 0糖0卡',
     status: '微信体验',
-    description: '想喝奶茶又怕胖？来这里假装喝一杯：点单、摇杯、插吸管，仪式感拉满，糖分热量都是零。',
+    description: '想喝奶茶又怕胖？来这里假装喝一杯：点单、摇杯、插吸管，仪式感拉满，糖分热量都是 0。',
     actionLabel: '扫码假装喝一杯',
     qr: {
       caption: '微信扫码或长按识别，马上假装喝一杯',
       imageSrc: miniProgramQr
     }
-  },
-  {
-    id: 'new-project-placeholder',
-    label: '',
-    description: '',
-    isPlaceholder: true
   }
 ];

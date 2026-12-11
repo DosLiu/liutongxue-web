@@ -1,6 +1,6 @@
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
-import './ScenePage.css';
+import './SceneLogPages.css';
 
 type SceneLogDetailPageProps = {
   logDate: string;
@@ -28,15 +28,9 @@ export default function SceneLogDetailPage({
       <SiteHeader activeKey="scene" />
 
       <main className="scene-log-page">
-        <div className="scene-log-page__ambient scene-log-page__ambient--left" aria-hidden="true" />
-        <div className="scene-log-page__ambient scene-log-page__ambient--right" aria-hidden="true" />
-        <div className="scene-log-page__grid" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--left" aria-hidden="true" />
-        <div className="scene-log-page__edge scene-log-page__edge--right" aria-hidden="true" />
-
-        <div className="scene-log-shell scene-log-shell--detail">
-          <section className="scene-log-hero scene-log-hero--detail" aria-labelledby="scene-log-detail-title">
-            <h1 id="scene-log-detail-title" className="scene-log-title scene-log-title--detail">
+        <div className="scene-log-shell">
+          <section className="scene-log-hero" aria-labelledby="scene-log-detail-title">
+            <h1 id="scene-log-detail-title" className="scene-log-title">
               {logTitle}
             </h1>
           </section>
@@ -48,6 +42,7 @@ export default function SceneLogDetailPage({
                   src={imageSrc}
                   alt={imageAlt ?? logTitle}
                   className="scene-log-detail__image"
+                  fetchPriority="high"
                   decoding="async"
                 />
                 {imageCaption ? <p className="scene-log-detail__image-caption">{imageCaption}</p> : null}
@@ -76,7 +71,7 @@ export default function SceneLogDetailPage({
                 </p>
               ) : null}
 
-              <p className="scene-log-detail__date scene-log-detail__date--tail">{logDate}</p>
+              <p className="scene-log-detail__date--tail">{logDate}</p>
             </div>
           </article>
         </div>
