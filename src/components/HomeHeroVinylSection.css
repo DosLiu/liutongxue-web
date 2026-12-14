@@ -58,6 +58,10 @@
   color: var(--accent);
 }
 
+.home-hero__subtitle-ai {
+  display: inline-block;
+}
+
 /* 槽位空置态：彻底留白隐藏文字，保证绝不同时出现两个 AI */
 .home-ai-slot.is-empty {
   color: transparent !important;
@@ -129,6 +133,11 @@
 
 .home-hero__ai.is-landed {
   animation: home-hero-ai-land-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-hero__subtitle-ai.is-relaying {
+  color: var(--accent);
+  animation: home-hero-ai-land-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* --- Vinyl Sleeve Card Container --- */

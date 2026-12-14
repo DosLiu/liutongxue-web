@@ -7,6 +7,8 @@ import './HomeHeroVinylSection.css';
 const HERO_HOLD_MS = 2300;
 const LYRIC_HOLD_MS = 4000;
 const FLIGHT_MS = 1360;
+const RELAY_APPROACH_MS = 760;
+const RELAY_HOLD_MS = 280;
 const TRAIL_COUNT = 5;
 const VINYL_PLAYBACK_LABELS = {
   idle: '播放《AI 到底属于哪个年代》',
@@ -22,6 +24,13 @@ const easeInOutCubic = (t: number) =>
 
 const randomRange = (min: number, max: number) => min + Math.random() * (max - min);
 
+type FlightPoint = {
+  cx: number;
+  cy: number;
+  fontSize: number;
+  rotation: number;
+};
+
 export default function HomeHeroVinylSection() {
   const [vinylPlayback, setVinylPlayback] = useState<keyof typeof VINYL_PLAYBACK_LABELS>('idle');
   const vinylAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -29,6 +38,7 @@ export default function HomeHeroVinylSection() {
 
   const stageRef = useRef<HTMLElement | null>(null);
   const heroSlotRef = useRef<HTMLSpanElement | null>(null);
+  const relaySlotRef = useRef<HTMLSpanElement | null>(null);
   const lyricSlotRef = useRef<HTMLSpanElement | null>(null);
   const flyerRef = useRef<HTMLSpanElement | null>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -53,10 +63,11 @@ export default function HomeHeroVinylSection() {
     if (typeof window === 'undefined') return;
     const stage = stageRef.current;
     const heroSlot = heroSlotRef.current;
+    const relaySlot = relaySlotRef.current;
     const lyricSlot = lyricSlotRef.current;
     const flyer = flyerRef.current;
     const sleeve = sleeveRef.current;
-    if (!stage || !heroSlot || !lyricSlot || !flyer) return;
+    if (!stage || !heroSlot || !relaySlot || !lyricSlot || !flyer) return;
 
     let timerId = 0;
     let rafId = 0;
@@ -75,7 +86,7 @@ export default function HomeHeroVinylSection() {
       }
     };
 
-    const measureSlot = (el: HTMLElement) => {
+    const measureSlot = (el: HTMLElement, rotation = 0): FlightPoint => {
       const stageRect = stage.getBoundingClientRect();
       const rect = el.getBoundingClientRect();
       const visualScale = Number(el.dataset.visualScale || '1');
@@ -83,11 +94,13 @@ export default function HomeHeroVinylSection() {
       return {
         cx: rect.left - stageRect.left + rect.width / 2,
         cy: rect.top - stageRect.top + rect.height / 2,
-        fontSize
+        fontSize,
+        rotation
       };
     };
 
-    const hideTrails = () => {
+    const hideFlyer = () => {
+      flyer.classList.remove('is-flying');
       trailRefs.current.forEach((dot) => {
         if (dot) dot.style.opacity = '0';
       });
@@ -95,8 +108,7 @@ export default function HomeHeroVinylSection() {
 
     const setRestState = (target: 'hero' | 'lyric') => {
       if (disposed) return;
-      flyer.classList.remove('is-flying');
-      hideTrails();
+      hideFlyer();
 
       if (target === 'hero') {
         heroSlot.classList.remove('is-empty');
@@ -117,21 +129,8 @@ export default function HomeHeroVinylSection() {
       }
     };
 
-    const startFlight = (dest: 'hero' | 'lyric') => {
-      if (disposed || reducedMotion || !inViewport) return;
-      clearScheduled();
-
-      if (document.hidden) {
-        return;
-      }
-
-      const goingDown = dest === 'lyric';
-      const heroM = measureSlot(heroSlot);
-      const lyricM = measureSlot(lyricSlot);
-      const from = goingDown ? heroM : lyricM;
-      const to = goingDown ? lyricM : heroM;
-
-      const baseFontSize = heroM.fontSize;
+    const flyBetween = (from: FlightPoint, to: FlightPoint, durationMs: number, onArrival: () => void) => {
+      const baseFontSize = Math.max(from.fontSize, to.fontSize);
       flyer.style.fontSize = `${baseFontSize}px`;
       const halfW = flyer.offsetWidth / 2;
       const halfH = flyer.offsetHeight / 2;
@@ -139,18 +138,16 @@ export default function HomeHeroVinylSection() {
       const fromScale = from.fontSize / baseFontSize;
       const toScale = to.fontSize / baseFontSize;
       const isCompact = window.innerWidth <= 640;
-      const cardAngle = isCompact ? -1.1 : -1.5;
-      const fromRot = goingDown ? 0 : cardAngle;
-      const toRot = goingDown ? cardAngle : 0;
 
-      // 每趟飞行随机生成独立的自然螺旋参数（方向、圈数、半径、椭圆比、初相位）
+      // 每段独立抽取螺旋参数，短距离接力适当收小摆幅。
+      const distance = Math.hypot(to.cx - from.cx, to.cy - from.cy);
       const spiralDir = Math.random() < 0.5 ? 1 : -1;
-      const spiralTurns = randomRange(1.15, 1.85);
-      const spiralRadius = isCompact ? randomRange(22, 38) : randomRange(38, 66);
+      const spiralTurns = randomRange(1.15, 1.85) * Math.sqrt(durationMs / FLIGHT_MS);
+      const spiralRadius = Math.min(distance * 0.28, isCompact ? randomRange(22, 38) : randomRange(38, 66));
       const spiralAspect = randomRange(0.72, 1.15);
       const spiralPhase = randomRange(0, Math.PI * 2);
-      const driftX = randomRange(isCompact ? -16 : -30, isCompact ? 16 : 30);
-      const driftY = randomRange(isCompact ? -12 : -22, isCompact ? 12 : 22);
+      const driftX = randomRange(-0.45, 0.45) * spiralRadius;
+      const driftY = randomRange(-0.35, 0.35) * spiralRadius;
 
       const sampleSpiralPos = (rawProgress: number) => {
         const clamped = Math.max(0, Math.min(1, rawProgress));
@@ -168,26 +165,27 @@ export default function HomeHeroVinylSection() {
         };
       };
 
-      // 起飞前先同步定位起点，再亮出唯一飞行体并清空双槽位，杜绝首帧闪跳与双 AI 并存
-      flyer.style.transform = `translate3d(${(from.cx - halfW).toFixed(2)}px, ${(from.cy - halfH).toFixed(2)}px, 0) rotate(${fromRot.toFixed(2)}deg) scale(${fromScale.toFixed(4)})`;
-      heroSlot.classList.add('is-empty');
-      lyricSlot.classList.add('is-empty');
+      const placeFlyer = (x: number, y: number, rotation: number, scale: number) => {
+        flyer.style.transform = `translate3d(${(x - halfW).toFixed(2)}px, ${(y - halfH).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      };
+
+      placeFlyer(from.cx, from.cy, from.rotation, fromScale);
       flyer.classList.add('is-flying');
 
       const startTime = performance.now();
 
       const step = (now: number) => {
         if (disposed) return;
-        const rawT = Math.min(1, (now - startTime) / FLIGHT_MS);
+        const rawT = Math.min(1, (now - startTime) / durationMs);
         const p = sampleSpiralPos(rawT);
 
         const midLift = p.envelope * 0.1;
         const scale = fromScale + (toScale - fromScale) * p.t + midLift;
         // 螺旋飞行时随横向切线微微压弯倾斜，丝滑灵动且保持 AI 清晰可读
         const bankAngle = -Math.sin(p.angle) * spiralDir * 18 * p.envelope;
-        const rot = fromRot + (toRot - fromRot) * p.t + bankAngle;
+        const rotation = from.rotation + (to.rotation - from.rotation) * p.t + bankAngle;
 
-        flyer.style.transform = `translate3d(${(p.x - halfW).toFixed(2)}px, ${(p.y - halfH).toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        placeFlyer(p.x, p.y, rotation, scale);
 
         // 5 颗极轻柔蓝色星尘拖尾，凸显随机螺旋轨迹（不含任何重复文字）
         for (let i = 0; i < TRAIL_COUNT; i += 1) {
@@ -209,17 +207,45 @@ export default function HomeHeroVinylSection() {
           rafId = window.requestAnimationFrame(step);
         } else {
           rafId = 0;
-          setRestState(dest);
+          onArrival();
         }
       };
 
       rafId = window.requestAnimationFrame(step);
     };
 
+    const startFlight = (dest: 'hero' | 'lyric') => {
+      if (disposed || reducedMotion || !inViewport) return;
+      clearScheduled();
+      if (document.hidden) return;
+
+      const cardAngle = window.innerWidth <= 640 ? -1.1 : -1.5;
+      const hero = measureSlot(heroSlot);
+      heroSlot.classList.add('is-empty');
+      lyricSlot.classList.add('is-empty');
+
+      if (dest === 'hero') {
+        flyBetween(measureSlot(lyricSlot, cardAngle), hero, FLIGHT_MS, () => setRestState('hero'));
+        return;
+      }
+
+      const relay = measureSlot(relaySlot);
+      flyBetween(hero, relay, RELAY_APPROACH_MS, () => {
+        hideFlyer();
+        relaySlot.classList.add('is-relaying');
+
+        timerId = window.setTimeout(() => {
+          timerId = 0;
+          relaySlot.classList.remove('is-relaying');
+          flyBetween(relay, measureSlot(lyricSlot, cardAngle), FLIGHT_MS - RELAY_APPROACH_MS, () => setRestState('lyric'));
+        }, RELAY_HOLD_MS);
+      });
+    };
+
     const parkAtHero = () => {
       clearScheduled();
-      flyer.classList.remove('is-flying');
-      hideTrails();
+      hideFlyer();
+      relaySlot.classList.remove('is-relaying');
       heroSlot.classList.remove('is-empty');
       lyricSlot.classList.add('is-empty');
     };
@@ -272,7 +298,7 @@ export default function HomeHeroVinylSection() {
     return () => {
       disposed = true;
       observer?.disconnect();
-      clearScheduled();
+      parkAtHero();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
@@ -292,7 +318,7 @@ export default function HomeHeroVinylSection() {
         />
       ))}
 
-      {/* 唯一飞行实体 AI：飞行时展示，与两处静态槽位严格互斥 */}
+      {/* 飞行体在副标题交棒时交由原位文字呈现。 */}
       <span ref={flyerRef} className="home-ai-flyer" aria-hidden="true">
         AI
       </span>
@@ -304,10 +330,12 @@ export default function HomeHeroVinylSection() {
             <span ref={heroSlotRef} className="home-hero__ai home-ai-slot">
               AI
             </span>
-            -刘同学
+            {' · 刘同学'}
           </span>
         </h1>
-        <p className="home-hero__subtitle">用 AI 做设计、造产品，解决真实的落地问题</p>
+        <p className="home-hero__subtitle">
+          用 <span ref={relaySlotRef} className="home-hero__subtitle-ai">AI</span> 做设计、造产品，解决真实的落地问题
+        </p>
 
         <div className={`home-vinyl-wrap${vinylPlayback === 'playing' ? ' is-playing' : ''}`}>
           {/* 后方错角暖黄唱片内衬纸 */}
