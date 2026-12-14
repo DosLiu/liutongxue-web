@@ -1659,16 +1659,23 @@
     grid-row: 1;
     width: 52px;
     align-self: center;
-    box-shadow:
-      0 14px 32px rgba(0, 0, 0, 0.56),
-      0 4px 10px rgba(0, 0, 0, 0.36);
+    background: transparent;
+    box-shadow: none;
   }
 
-  .med-cinema__big-book::after {
-    right: -5px;
-    top: 5px;
-    bottom: 5px;
-    width: 6px;
+  .med-cinema__big-book::after,
+  .med-cinema__big-book-frame::before,
+  .med-cinema__big-book-frame::after {
+    content: none;
+  }
+
+  .med-cinema__big-book-frame {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .med-cinema__big-book-frame .med-book__cover-img {
+    object-fit: contain;
   }
 
   .med-cinema__meta {
