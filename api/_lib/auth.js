@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { buildSetCookie, getCookieHeader, isSecureRequest, parseCookies, resolveCookieSameSite } from './http.js';
-import { getNextResetAt, getQuotaDateKey, getQuotaRuntime, getSecondsUntilReset, runKvPipeline } from './quota.js';
+import { buildSetCookie, getCookieHeader, isSecureRequest, json, parseCookies, resolveCookieSameSite } from './http.js';
+import { getAccountQuotaSnapshot, getNextResetAt, getQuotaDateKey, getQuotaRuntime, getSecondsUntilReset, runKvPipeline } from './quota.js';
 
 const getEnv = () => globalThis.process?.env ?? {};
 const textEncoder = new TextEncoder();
@@ -12,6 +12,10 @@ const DEFAULT_COOLDOWN_SECONDS = 60;
 const DEFAULT_DAILY_SEND_LIMIT = 10;
 const DEFAULT_IP_HOURLY_SEND_LIMIT = 20;
 const MAX_VERIFY_ATTEMPTS = 5;
+const REGISTRATION_TTL_SECONDS = 10 * 60;
+// Keep registration proofs and authenticated sessions in separate signature domains.
+const REGISTRATION_SIGNATURE_CONTEXT = 'member-registration:';
+const MEMBER_NAME_MAX_LENGTH = 24;
 const RESEND_REQUEST_TIMEOUT_MS = 8000;
 
 const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
@@ -68,22 +72,22 @@ const verifySignedValue = async (value, signature, secret) => {
   return expected === signature;
 };
 
-const serializeSignedPayload = async (payload, secret) => {
+const serializeSignedPayload = async (payload, secret, signatureContext = '') => {
   const encodedPayload = encodeBase64Url(JSON.stringify(payload));
-  const signature = await signValue(encodedPayload, secret);
+  const signature = await signValue(signatureContext + encodedPayload, secret);
   return `${encodedPayload}.${signature}`;
 };
 
-const parseSignedPayload = async (rawValue, secret) => {
+const parseSignedPayload = async (rawValue, secret, signatureContext = '') => {
   if (!rawValue) return null;
   const [encodedPayload, signature] = rawValue.split('.');
   if (!encodedPayload || !signature) return null;
-  const isValid = await verifySignedValue(encodedPayload, signature, secret);
+  const isValid = await verifySignedValue(signatureContext + encodedPayload, signature, secret);
   if (!isValid) return null;
   try {
     const payload = JSON.parse(decodeBase64Url(encodedPayload));
-    if (!payload?.expiresAt) return null;
-    if (new Date(payload.expiresAt).getTime() <= Date.now()) return null;
+    const expiresAt = Date.parse(payload?.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
     return payload;
   } catch {
     return null;
@@ -270,6 +274,31 @@ const buildEmailDailySendKey = (emailHash, date = now()) =>
 const buildIpHourlySendKey = (ipHash, date = now()) => {
   const hourBucket = Math.floor(date.getTime() / (60 * 60 * 1000));
   return `liutongxue:auth:email:ip:${hourBucket}:${ipHash}`;
+};
+
+const buildMemberProfileKey = (subject) => 'liutongxue:auth:member:' + subject;
+
+const readMemberProfile = async (runtime, subject) => {
+  const [{ result }] = await runKvPipeline(runtime, [['GET', buildMemberProfileKey(subject)]]);
+  if (result === null) return null;
+
+  const profile = JSON.parse(result);
+  if (typeof profile?.memberName !== 'string') throw new Error('kv_invalid_member_profile');
+  return profile;
+};
+
+const createMemberProfile = async (runtime, subject, memberName) => {
+  const profile = { memberName };
+  const [{ result }] = await runKvPipeline(runtime, [
+    ['SET', buildMemberProfileKey(subject), JSON.stringify(profile), 'NX']
+  ]);
+  if (result === 'OK') return profile;
+  if (result === null) {
+    // A concurrent or retried registration always returns the profile first saved.
+    const existingProfile = await readMemberProfile(runtime, subject);
+    if (existingProfile) return existingProfile;
+  }
+  throw new Error('kv_member_write_failed');
 };
 
 const parseCounterResult = (value) => {
@@ -556,10 +585,14 @@ const verifyEmailLoginCode = async (rawEmail, rawCode) => {
   const otpKey = buildOtpKey(emailHash);
   const quotaRuntime = getQuotaRuntime();
   const candidateHash = hashOtpCode(emailHash, code, config.sessionSecret);
+  const subject = 'email:' + emailHash;
 
   let outcome = '';
   let attempts = 0;
+  let profile;
   try {
+    // Leave the one-time code usable if member storage cannot be read.
+    profile = await readMemberProfile(quotaRuntime, subject);
     const [verifyResult] = await runKvPipeline(quotaRuntime, [
       ['EVAL', EMAIL_OTP_VERIFY_SCRIPT, 1, otpKey, candidateHash, MAX_VERIFY_ATTEMPTS, Date.now()]
     ]);
@@ -604,32 +637,26 @@ const verifyEmailLoginCode = async (rawEmail, rawCode) => {
     };
   }
 
-  const session = buildSessionFromEmail(email);
+  if (!profile) return { ok: true, statusCode: 200, registrationSubject: subject };
 
-  return {
-    ok: true,
-    statusCode: 200,
-    session
-  };
+  return { ok: true, statusCode: 200, session: buildMemberSession(email, subject, profile, config) };
 };
 
-const buildSessionFromEmail = (rawEmail) => {
-  const config = getAuthConfig();
-  const email = normalizeEmail(rawEmail);
-  const emailHash = hashEmail(email);
+const buildMemberSession = (email, subject, profile, config) => {
   const masked = maskEmail(email);
   const issuedAt = now();
   const expiresAt = new Date(issuedAt.getTime() + config.sessionTtlSeconds * 1000);
 
   return {
-    displayName: masked,
+    displayName: profile.memberName || masked,
     emailMasked: masked,
     expiresAt: toIsoString(expiresAt),
     issuedAt: toIsoString(issuedAt),
     loginType: 'email',
+    memberTier: 'free',
     provider: 'email',
     storage: 'cookie',
-    subject: `email:${emailHash}`
+    subject
   };
 };
 
@@ -659,6 +686,75 @@ const buildClearedSessionCookie = (req) => {
   });
 };
 
+const getRegistrationCookieName = (config) => config.sessionCookieName + '_registration';
+
+const buildRegistrationCookie = async (subject, req) => {
+  const config = getAuthConfig();
+  const expiresAt = toIsoString(new Date(Date.now() + REGISTRATION_TTL_SECONDS * 1000));
+  const proof = await serializeSignedPayload({ subject, expiresAt }, config.sessionSecret, REGISTRATION_SIGNATURE_CONTEXT);
+  return buildSetCookie(getRegistrationCookieName(config), proof, {
+    path: '/api/auth',
+    maxAge: REGISTRATION_TTL_SECONDS,
+    sameSite: resolveCookieSameSite(req),
+    secure: isSecureRequest(req)
+  });
+};
+
+const buildClearedRegistrationCookie = (req) =>
+  buildSetCookie(getRegistrationCookieName(getAuthConfig()), '', {
+    path: '/api/auth',
+    maxAge: 0,
+    sameSite: resolveCookieSameSite(req),
+    secure: isSecureRequest(req)
+  });
+
+const completeEmailRegistration = async (rawEmail, rawMemberName, req) => {
+  const config = getAuthConfig();
+  if (!config.isLoginReady) {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: config.loginEnabled ? 'auth_config_missing' : 'login_disabled',
+      message: '注册服务暂时不可用，请稍后重试。'
+    };
+  }
+
+  const email = normalizeEmail(rawEmail);
+  const subject = 'email:' + hashEmail(email);
+  const cookies = parseCookies(getCookieHeader(req));
+  const proof = await parseSignedPayload(
+    cookies[getRegistrationCookieName(config)],
+    config.sessionSecret,
+    REGISTRATION_SIGNATURE_CONTEXT
+  );
+  if (!email || proof?.subject !== subject) {
+    return {
+      ok: false,
+      statusCode: 401,
+      error: 'registration_expired',
+      message: '请重新验证该邮箱后继续注册。'
+    };
+  }
+
+  const memberName = typeof rawMemberName === 'string' ? rawMemberName.trim() : '';
+  if ((rawMemberName !== undefined && typeof rawMemberName !== 'string') ||
+      memberName.length > MEMBER_NAME_MAX_LENGTH || /[\u0000-\u001f\u007f-\u009f]/u.test(memberName)) {
+    return { ok: false, statusCode: 400, error: 'invalid_member_name', message: '请输入 24 字以内的单行会员名，或留空。' };
+  }
+
+  try {
+    const profile = await createMemberProfile(getQuotaRuntime(), subject, memberName);
+    return { ok: true, statusCode: 200, session: buildMemberSession(email, subject, profile, config) };
+  } catch {
+    return {
+      ok: false,
+      statusCode: 503,
+      error: 'auth_storage_unavailable',
+      message: '暂时无法保存会员资料，请重试。'
+    };
+  }
+};
+
 const readSessionFromRequest = async (req) => {
   const config = getAuthConfig();
   if (!config.loginEnabled || !config.sessionSecret) {
@@ -670,17 +766,40 @@ const readSessionFromRequest = async (req) => {
 
 const buildLogoutRedirectUrl = () => getAuthConfig().logoutRedirectUrl;
 
+const getSessionUser = (session) => ({
+  displayName: session.displayName ?? '已登录用户',
+  emailMasked: session.emailMasked,
+  expiresAt: session.expiresAt,
+  issuedAt: session.issuedAt,
+  loginType: session.loginType,
+  memberTier: session.memberTier,
+  provider: session.provider,
+  storage: session.storage,
+  subject: session.subject
+});
+
+const respondWithEmailSession = async (req, res, session, message) => {
+  const sessionCookie = await buildSessionCookie(session, req);
+  const quota = await getAccountQuotaSnapshot(session.subject);
+  res.setHeader('Set-Cookie', [sessionCookie, buildClearedRegistrationCookie(req)]);
+  json(res, 200, { authenticated: true, message, ok: true, provider: 'email', quota, user: getSessionUser(session) });
+};
+
 export {
+  buildClearedRegistrationCookie,
   buildClearedSessionCookie,
   buildConfigErrorMessage,
   buildLogoutRedirectUrl,
+  buildRegistrationCookie,
   buildSessionCookie,
-  buildSessionFromEmail,
+  completeEmailRegistration,
   getAuthConfig,
+  getSessionUser,
   maskEmail,
   normalizeEmail,
   parseJsonRequestBody,
   readSessionFromRequest,
   requestEmailLoginCode,
+  respondWithEmailSession,
   verifyEmailLoginCode
 };

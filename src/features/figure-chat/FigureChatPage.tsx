@@ -662,22 +662,22 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
                     ref={accountBtnRef}
                     type="button"
                     className="chat-auth-btn chat-auth-btn--signed"
-                    aria-label={`账号菜单：${auth.user.emailMasked || auth.user.displayName}`}
+                    aria-label={`账号菜单 ${auth.user.displayName || auth.user.emailMasked}`}
                     aria-expanded={isAccountMenuOpen}
                     aria-haspopup="menu"
                     onClick={() => setIsAccountMenuOpen((open) => !open)}
                   >
                     <span className="chat-auth-btn__dot" aria-hidden="true" />
-                    <span className="chat-auth-btn__label">{auth.user.emailMasked || auth.user.displayName}</span>
+                    <span className="chat-auth-btn__label">{auth.user.displayName || auth.user.emailMasked}</span>
                     <span className="chat-auth-btn__chev" aria-hidden="true">⌄</span>
                   </button>
                   {isAccountMenuOpen ? (
                     <div className="chat-account-popover" role="menu">
                       <div className="chat-account-popover__email">
-                        {auth.user.emailMasked || auth.user.displayName}
+                        {auth.user.displayName || auth.user.emailMasked}
                       </div>
                       <div className="chat-account-popover__meta">
-                        邮箱已登录 · 今日账号额度{' '}
+                        {auth.user.memberTier === 'free' ? '免费会员' : '邮箱已登录'} · 今日账号额度{' '}
                         {quotaScope === 'account' && remaining !== null
                           ? `${remaining}/${quotaLimit} 次`
                           : auth.quota?.remaining !== null && auth.quota?.remaining !== undefined
@@ -872,6 +872,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
         onClose={() => setIsLoginModalOpen(false)}
         onSendCode={auth.sendCode}
         onVerifyCode={auth.verifyCode}
+        onCompleteRegistration={auth.completeRegistration}
         onAuthenticated={(result) => {
           if (result.quota) setServerQuota(result.quota);
           setError('');

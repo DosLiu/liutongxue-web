@@ -1771,7 +1771,7 @@ export default function MeditationsPage() {
                               {' · '}
                             </span>
                             <span className="med-auth-inline-user">
-                              ● {auth.user.emailMasked || auth.user.displayName}
+                              ● {auth.user.displayName || auth.user.emailMasked}{auth.user.memberTier === 'free' ? ' · 免费会员' : ''}
                             </span>{' '}
                             <button
                               type="button"
@@ -1866,6 +1866,7 @@ export default function MeditationsPage() {
         onClose={() => setIsLoginModalOpen(false)}
         onSendCode={auth.sendCode}
         onVerifyCode={auth.verifyCode}
+        onCompleteRegistration={auth.completeRegistration}
         onAuthenticated={(result) => {
           if (result.quota) setQuota(result.quota);
           setBookErrorById({});

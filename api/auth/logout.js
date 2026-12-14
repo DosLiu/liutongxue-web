@@ -1,4 +1,4 @@
-import { buildClearedSessionCookie, buildLogoutRedirectUrl, getAuthConfig } from '../_lib/auth.js';
+import { buildClearedRegistrationCookie, buildClearedSessionCookie, buildLogoutRedirectUrl, getAuthConfig } from '../_lib/auth.js';
 import { applyCors, assertAllowedPostRequest, handleOptionsRequest, json, methodNotAllowed } from '../_lib/http.js';
 
 export default async function handler(req, res) {
@@ -18,8 +18,7 @@ export default async function handler(req, res) {
     json(res, 503, { error: 'login_disabled', message: '登录暂未开放，可使用游客模式。' });
     return;
   }
-  const clearedCookie = buildClearedSessionCookie(req);
-  res.setHeader('Set-Cookie', clearedCookie);
+  res.setHeader('Set-Cookie', [buildClearedSessionCookie(req), buildClearedRegistrationCookie(req)]);
   json(res, 200, {
     ok: true,
     redirectTo: buildLogoutRedirectUrl(),

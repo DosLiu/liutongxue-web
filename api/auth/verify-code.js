@@ -1,6 +1,5 @@
-import { buildSessionCookie, parseJsonRequestBody, verifyEmailLoginCode } from '../_lib/auth.js';
+import { buildRegistrationCookie, parseJsonRequestBody, respondWithEmailSession, verifyEmailLoginCode } from '../_lib/auth.js';
 import { applyCors, assertAllowedPostRequest, handleOptionsRequest, json, methodNotAllowed, readJsonBody } from '../_lib/http.js';
-import { getAccountQuotaSnapshot } from '../_lib/quota.js';
 
 export default async function handler(req, res) {
   applyCors(req, res, 'POST, OPTIONS');
@@ -39,26 +38,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  const session = result.session;
-  const sessionCookie = await buildSessionCookie(session, req);
-  const quota = await getAccountQuotaSnapshot(session.subject);
-  res.setHeader('Set-Cookie', sessionCookie);
+  if (result.registrationSubject) {
+    res.setHeader('Set-Cookie', await buildRegistrationCookie(result.registrationSubject, req));
+    json(res, 200, { authenticated: false, ok: true, provider: 'email', registrationRequired: true });
+    return;
+  }
 
-  json(res, 200, {
-    authenticated: true,
-    message: '登录成功。',
-    ok: true,
-    provider: 'email',
-    quota,
-    user: {
-      displayName: session.displayName ?? '已登录用户',
-      emailMasked: session.emailMasked,
-      expiresAt: session.expiresAt,
-      issuedAt: session.issuedAt,
-      loginType: session.loginType,
-      provider: session.provider,
-      storage: session.storage,
-      subject: session.subject
-    }
-  });
+  await respondWithEmailSession(req, res, result.session, '登录成功。');
 }

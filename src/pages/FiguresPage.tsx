@@ -126,7 +126,8 @@ export default function FiguresPage() {
               auth.authenticated && auth.user ? (
                 <div className="figures-auth-pill" aria-live="polite">
                   <span className="figures-auth-pill__dot" aria-hidden="true" />
-                  <span className="figures-auth-pill__email">{auth.user.emailMasked || auth.user.displayName}</span>
+                  <span className="figures-auth-pill__email">{auth.user.displayName || auth.user.emailMasked}</span>
+                  {auth.user.memberTier === 'free' ? <span className="figures-auth-pill__tier">免费会员</span> : null}
                   <span className="figures-auth-pill__sep" aria-hidden="true" />
                   <span className="figures-auth-pill__quota">{accountQuotaText}</span>
                   <button
@@ -214,6 +215,7 @@ export default function FiguresPage() {
         onClose={() => setIsLoginOpen(false)}
         onSendCode={auth.sendCode}
         onVerifyCode={auth.verifyCode}
+        onCompleteRegistration={auth.completeRegistration}
       />
     </div>
   );

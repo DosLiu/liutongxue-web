@@ -9,6 +9,7 @@ export type EmailAuthUser = {
   expiresAt?: string;
   issuedAt?: string;
   loginType?: string;
+  memberTier?: 'free';
   provider?: string;
   subject: string;
 };
@@ -37,6 +38,7 @@ export type SendEmailCodeResponse = {
 export type VerifyEmailCodeResponse = {
   ok: boolean;
   authenticated?: boolean;
+  registrationRequired?: boolean;
   user?: EmailAuthUser | null;
   quota?: FigureChatQuota | null;
   error?: string;
@@ -174,22 +176,32 @@ export function useEmailAuth() {
     }
   }, []);
 
-  const verifyCode = useCallback(async (email: string, code: string): Promise<VerifyEmailCodeResponse> => {
+  const submitAuthentication = useCallback(async (
+    endpoint: 'verify-code' | 'complete-registration',
+    details: { email: string; code: string } | { email: string; memberName: string }
+  ): Promise<VerifyEmailCodeResponse> => {
     try {
-      const response = await fetch(resolveAuthEndpoint('verify-code'), {
+      const response = await fetch(resolveAuthEndpoint(endpoint), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ email, code })
+        body: JSON.stringify(details)
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok || !data?.user) {
+      const isVerification = endpoint === 'verify-code';
+      const registrationRequired = isVerification && data?.registrationRequired === true;
+      if (!response.ok || !data?.ok || (!data.user && !registrationRequired)) {
+        const fallback = isVerification
+          ? { error: 'verify_failed', message: '验证码校验失败，请重试。' }
+          : { error: 'registration_failed', message: '注册失败，请重试。' };
         return {
           ok: false,
-          error: typeof data?.error === 'string' ? data.error : 'verify_failed',
-          message: typeof data?.message === 'string' ? data.message : '验证码校验失败，请重试。'
+          error: typeof data?.error === 'string' ? data.error : fallback.error,
+          message: typeof data?.message === 'string' ? data.message : fallback.message
         };
       }
+      if (registrationRequired) return { ok: true, registrationRequired };
+
       refreshAbortRef.current?.abort();
       stateVersionRef.current += 1;
       setState((prev) => ({
@@ -214,6 +226,16 @@ export function useEmailAuth() {
       };
     }
   }, []);
+
+  const verifyCode = useCallback(
+    (email: string, code: string) => submitAuthentication('verify-code', { email, code }),
+    [submitAuthentication]
+  );
+
+  const completeRegistration = useCallback(
+    (email: string, memberName: string) => submitAuthentication('complete-registration', { email, memberName }),
+    [submitAuthentication]
+  );
 
   const logout = useCallback(async () => {
     refreshAbortRef.current?.abort();
@@ -248,6 +270,7 @@ export function useEmailAuth() {
     refresh,
     sendCode,
     verifyCode,
+    completeRegistration,
     logout,
     syncQuota
   };

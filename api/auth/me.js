@@ -1,4 +1,4 @@
-import { buildConfigErrorMessage, getAuthConfig, readSessionFromRequest } from '../_lib/auth.js';
+import { buildConfigErrorMessage, getAuthConfig, getSessionUser, readSessionFromRequest } from '../_lib/auth.js';
 import { GUEST_LIMIT } from '../_lib/guest-quota.js';
 import { applyCors, handleOptionsRequest, json, methodNotAllowed } from '../_lib/http.js';
 import { getAccountQuotaSnapshot } from '../_lib/quota.js';
@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     cooldownSeconds: config.cooldownSeconds,
     dailyLimit: config.dailyLimit,
     endpoints: {
+      completeRegistration: '/api/auth/complete-registration',
       logout: '/api/auth/logout',
       me: '/api/auth/me',
       sendCode: '/api/auth/send-code',
@@ -69,17 +70,6 @@ export default async function handler(req, res) {
     provider: 'email',
     quota,
     status,
-    user: session
-      ? {
-          displayName: session.displayName ?? '已登录用户',
-          emailMasked: session.emailMasked,
-          expiresAt: session.expiresAt,
-          issuedAt: session.issuedAt,
-          loginType: session.loginType,
-          provider: session.provider,
-          storage: session.storage,
-          subject: session.subject
-        }
-      : null
+    user: session ? getSessionUser(session) : null
   });
 }

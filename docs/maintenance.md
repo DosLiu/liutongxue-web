@@ -196,7 +196,9 @@ POST 处理顺序：校验 Origin 和 JSON → 判断是否走直出回复 → *
 2. 配置 `RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_SESSION_SECRET` 和 KV 变量。
 3. 设置 `AUTH_LOGIN_ENABLED=true` 并重新部署。
 
-接口：`/api/auth/send-code`、`/api/auth/verify-code`、`/api/auth/me`（前端据此判断 `loginEnabled`）、`/api/auth/logout`。防刷参数包括 `AUTH_EMAIL_CODE_TTL_SECONDS`、`AUTH_EMAIL_COOLDOWN_SECONDS`、`AUTH_EMAIL_DAILY_SEND_LIMIT`、`AUTH_EMAIL_IP_HOURLY_SEND_LIMIT`。实现见 [auth.js](../api/_lib/auth.js)，前端见 [email-auth/](../src/features/email-auth/)，思维现场列表、人物页和集思录都接入了登录。
+首次用验证码确认邮箱后，用户可以填写会员名或留空。完成注册后，会员资料保存在现有 Redis 中，后续登录按同一 `subject` 读取资料和额度。已有的邮箱登录会话可以继续使用，下次验证邮箱时会完成首次会员注册。
+
+邮箱登录由 `/api/auth/send-code`、`/api/auth/verify-code`、`/api/auth/complete-registration`、`/api/auth/me` 和 `/api/auth/logout` 提供。防刷参数包括 `AUTH_EMAIL_CODE_TTL_SECONDS`、`AUTH_EMAIL_COOLDOWN_SECONDS`、`AUTH_EMAIL_DAILY_SEND_LIMIT` 和 `AUTH_EMAIL_IP_HOURLY_SEND_LIMIT`。思维现场列表、人物页和集思录共用 [邮箱登录界面](../src/features/email-auth/) 和 [认证逻辑](../api/_lib/auth.js)。
 
 ## 9. SEO / GEO
 

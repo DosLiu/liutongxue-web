@@ -150,12 +150,17 @@
 }
 
 .figures-auth-pill__email {
+  max-width: min(100%, 13rem);
+  overflow: hidden;
   color: #ffffff;
   font-weight: 600;
   font-family: var(--font-mono);
   font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.figures-auth-pill__tier,
 .figures-auth-pill__quota {
   color: rgba(245, 245, 247, 0.72);
 }

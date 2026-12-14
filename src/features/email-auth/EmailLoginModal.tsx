@@ -12,10 +12,11 @@ type EmailLoginModalProps = {
   onClose: () => void;
   onSendCode: (email: string) => Promise<SendEmailCodeResponse>;
   onVerifyCode: (email: string, code: string) => Promise<VerifyEmailCodeResponse>;
+  onCompleteRegistration: (email: string, memberName: string) => Promise<VerifyEmailCodeResponse>;
   onAuthenticated?: (result: VerifyEmailCodeResponse) => void;
 };
 
-type ModalStep = 'email' | 'code' | 'success';
+type ModalStep = 'email' | 'code' | 'registration' | 'success';
 
 const EMAIL_SIMPLE_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,11 +28,13 @@ export default function EmailLoginModal({
   onClose,
   onSendCode,
   onVerifyCode,
+  onCompleteRegistration,
   onAuthenticated
 }: EmailLoginModalProps) {
   const [step, setStep] = useState<ModalStep>('email');
   const [email, setEmail] = useState('');
   const [maskedEmail, setMaskedEmail] = useState('');
+  const [memberName, setMemberName] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [isOtpFocused, setIsOtpFocused] = useState(false);
   const [errorText, setErrorText] = useState('');
@@ -45,6 +48,8 @@ export default function EmailLoginModal({
   const backdropPointerDownRef = useRef(false);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const otpInputRef = useRef<HTMLInputElement | null>(null);
+  const memberNameInputRef = useRef<HTMLInputElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   const onAuthenticatedRef = useRef(onAuthenticated);
@@ -74,6 +79,7 @@ export default function EmailLoginModal({
 
     setStep('email');
     setOtpCode('');
+    setMemberName('');
     setIsOtpFocused(false);
     setErrorText('');
     setIsSubmitting(false);
@@ -161,6 +167,15 @@ export default function EmailLoginModal({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || step !== 'registration') return;
+    if (window.matchMedia('(pointer: fine)').matches) {
+      memberNameInputRef.current?.focus();
+    } else {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, step]);
+
   // 60s 重发倒计时
   const hasCooldown = cooldown > 0;
   useEffect(() => {
@@ -234,6 +249,24 @@ export default function EmailLoginModal({
     }
   }, [defaultCooldownSeconds, email, onSendCode, pinOtpCaretToEnd]);
 
+  const finishLogin = useCallback((result: VerifyEmailCodeResponse) => {
+    const display = result.user?.displayName || result.user?.emailMasked || maskedEmail;
+    const tier = result.user?.memberTier === 'free' ? ' · 免费会员' : '';
+    const remaining = result.quota?.remaining;
+    const quotaText = typeof remaining === 'number'
+      ? `今日剩余 ${remaining} / ${result.quota?.limit ?? dailyLimit} 次`
+      : `每日 ${dailyLimit} 次对话`;
+    setSuccessSub(`${display}${tier} · ${quotaText}`);
+    setStep('success');
+    onAuthenticatedRef.current?.(result);
+
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onCloseRef.current();
+    }, 950);
+  }, [dailyLimit, maskedEmail]);
+
   const submitVerify = useCallback(
     async (fullCode: string) => {
       if (submittingRef.current) return;
@@ -263,18 +296,12 @@ export default function EmailLoginModal({
           return;
         }
 
-        const display = result.user?.emailMasked || result.user?.displayName || maskedEmail;
-        setSuccessSub(`${display} · 今日对话额度已升级至 ${dailyLimit} 次`);
-        setStep('success');
-        onAuthenticatedRef.current?.(result);
-
-        if (closeTimerRef.current !== null) {
-          window.clearTimeout(closeTimerRef.current);
+        if (result.registrationRequired) {
+          setStep('registration');
+          return;
         }
-        closeTimerRef.current = window.setTimeout(() => {
-          closeTimerRef.current = null;
-          onCloseRef.current();
-        }, 950);
+
+        finishLogin(result);
       } finally {
         if (requestSessionId === sessionIdRef.current) {
           submittingRef.current = false;
@@ -282,8 +309,37 @@ export default function EmailLoginModal({
         }
       }
     },
-    [dailyLimit, email, maskedEmail, onVerifyCode, pinOtpCaretToEnd]
+    [email, finishLogin, onVerifyCode, pinOtpCaretToEnd]
   );
+
+  const submitRegistration = useCallback(async () => {
+    if (submittingRef.current) return;
+
+    const requestSessionId = sessionIdRef.current;
+    submittingRef.current = true;
+    setErrorText('');
+    setIsSubmitting(true);
+    try {
+      const result = await onCompleteRegistration(email, memberName.trim());
+      if (!openRef.current || requestSessionId !== sessionIdRef.current) return;
+
+      if (!result.ok) {
+        if (result.error === 'registration_expired') {
+          setStep('email');
+          setOtpCode('');
+        }
+        setErrorText(result.message || '注册失败，请重试。');
+        return;
+      }
+
+      finishLogin(result);
+    } finally {
+      if (requestSessionId === sessionIdRef.current) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    }
+  }, [email, finishLogin, memberName, onCompleteRegistration]);
 
   const handleOtpInputChange = (rawValue: string) => {
     if (submittingRef.current) return;
@@ -304,9 +360,6 @@ export default function EmailLoginModal({
     }
     setOtpCode(nextCode);
     if (errorText) setErrorText('');
-    if (nextCode.length === 6 && nextCode !== otpCode) {
-      void submitVerify(nextCode);
-    }
   };
 
   const handleOtpInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -357,11 +410,13 @@ export default function EmailLoginModal({
         </button>
 
         <div className="email-auth-modal__eyebrow">Liutongxue · 邮箱验证</div>
-        <h2 id="email-auth-modal-title" className="email-auth-modal__title">
-          邮箱快捷登录
+        <h2 id="email-auth-modal-title" ref={titleRef} tabIndex={-1} className="email-auth-modal__title">
+          {step === 'registration' ? '完成会员注册' : '邮箱快捷登录'}
         </h2>
         <p className="email-auth-modal__desc">
-          无需注册，输入常用邮箱接收 6 位验证码，立即解锁每日 {dailyLimit} 次对话
+          {step === 'registration'
+            ? `邮箱 ${maskedEmail} 已验证，免费会员每日可对话 ${dailyLimit} 次。`
+            : `用邮箱验证码登录，每日可对话 ${dailyLimit} 次。`}
         </p>
 
         {step === 'email' ? (
@@ -485,7 +540,7 @@ export default function EmailLoginModal({
               disabled={isSubmitting || otpCode.length < 6}
               onClick={() => void submitVerify(otpCode)}
             >
-              {isSubmitting ? '正在验证…' : '验证并登录'}
+              {isSubmitting ? '正在验证…' : '确认验证码'}
             </button>
 
             <div className="email-auth-helper-row">
@@ -500,6 +555,44 @@ export default function EmailLoginModal({
               </button>
             </div>
           </div>
+        ) : null}
+
+        {step === 'registration' ? (
+          <form
+            className="email-auth-step"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitRegistration();
+            }}
+          >
+            <label className="email-auth-field-label" htmlFor="email-auth-member-name">
+              会员名<span>（选填）</span>
+            </label>
+            <input
+              id="email-auth-member-name"
+              ref={memberNameInputRef}
+              className="email-auth-input"
+              name="memberName"
+              autoComplete="nickname"
+              enterKeyHint="done"
+              maxLength={24}
+              placeholder="例如 阿刘"
+              value={memberName}
+              aria-describedby="email-auth-member-name-note"
+              onChange={(event) => {
+                setMemberName(event.target.value);
+                if (errorText) setErrorText('');
+              }}
+              disabled={isSubmitting}
+            />
+            <p id="email-auth-member-name-note" className="email-auth-field-note">
+              留空时，会员名显示为脱敏邮箱。
+            </p>
+            {errorText ? <div className="email-auth-error" role="alert">{errorText}</div> : null}
+            <button type="submit" className="email-auth-primary-btn" disabled={isSubmitting}>
+              {isSubmitting ? '正在完成注册…' : '完成注册'}
+            </button>
+          </form>
         ) : null}
 
         {step === 'success' ? (

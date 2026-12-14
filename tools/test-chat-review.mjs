@@ -36,13 +36,14 @@ test('only explicitly allowed origins can receive credentialed chat responses', 
   assert.equal(headers['Access-Control-Allow-Credentials'], undefined);
 });
 
-test('email OTP login is disabled by default, enforces rate limits/brute-force protection, and issues signed session cookies', async (t) => {
+test('email OTP enforces attempt limits and signs users in after first-time registration', async (t) => {
   const emailAuthSettings = {
     RESEND_API_KEY: 're_test_key',
     RESEND_FROM_EMAIL: '刘同学 <noreply@mail.liutongxue.com.cn>',
     RESEND_API_BASE_URL: 'https://resend.invalid',
     AUTH_SESSION_SECRET: 'test-session-secret-longer-than-32-characters',
     AUTH_KV_ENABLED: 'true',
+    AUTH_DAILY_LIMIT: '10',
     KV_REST_API_URL: 'https://kv.invalid',
     KV_REST_API_TOKEN: 'test-kv-token',
     AUTH_EMAIL_CODE_TTL_SECONDS: '300',
@@ -65,14 +66,23 @@ test('email OTP login is disabled by default, enforces rate limits/brute-force p
   let resendCalls = 0;
   let resendShouldFail = false;
   let lastSentEmail = null;
+  let failingMemberCommand = '';
 
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     if (url.hostname === 'kv.invalid') {
       const commands = JSON.parse(options.body);
       return Response.json(commands.map(([cmd, ...args]) => {
+        if (cmd === failingMemberCommand && args[0].startsWith('liutongxue:auth:member:')) {
+          return { error: 'member storage unavailable' };
+        }
         if (cmd === 'GET') return { result: kvStore.has(args[0]) ? kvStore.get(args[0]) : null };
-        if (cmd === 'SET') { kvStore.set(args[0], String(args[1])); return { result: 'OK' }; }
+        if (cmd === 'SET') {
+          const [key, value, mode] = args;
+          if (mode === 'NX' && kvStore.has(key)) return { result: null };
+          kvStore.set(key, String(value));
+          return { result: 'OK' };
+        }
         if (cmd === 'DEL') { const existed = kvStore.delete(args[0]); return { result: existed ? 1 : 0 }; }
         if (cmd === 'INCR') { const next = Number(kvStore.get(args[0]) ?? 0) + 1; kvStore.set(args[0], String(next)); return { result: next }; }
         if (cmd === 'DECR') { const next = Math.max(0, Number(kvStore.get(args[0]) ?? 0) - 1); kvStore.set(args[0], String(next)); return { result: next }; }
@@ -167,6 +177,7 @@ test('email OTP login is disabled by default, enforces rate limits/brute-force p
 
   const { default: sendCode } = await import('../api/auth/send-code.js');
   const { default: verifyCode } = await import('../api/auth/verify-code.js');
+  const { default: completeRegistration } = await import('../api/auth/complete-registration.js');
   const { default: logout } = await import('../api/auth/logout.js');
   const { default: me } = await import('../api/auth/me.js');
 
@@ -183,7 +194,7 @@ test('email OTP login is disabled by default, enforces rate limits/brute-force p
   }
 
   // 1. 默认关闭登录时，所有接口返回 503 且绝不触发 Resend / KV 请求
-  for (const handler of [sendCode, verifyCode, logout]) {
+  for (const handler of [sendCode, verifyCode, completeRegistration, logout]) {
     const response = await invoke(handler, { body: { email: 'visitor@example.com', code: '123456' } });
     assert.equal(response.status, 503);
     assert.equal(response.body.error, 'login_disabled');
@@ -241,30 +252,82 @@ test('email OTP login is disabled by default, enforces rate limits/brute-force p
   assert.equal(cooled.status, 429);
   assert.equal(cooled.body.error, 'cooldown_active');
 
-  // 6. 输错验证码会被计数且不可登录；正确验证码签发 HttpOnly Cookie 并一次性消费
+  // 6. 正确验证码一次性消费，首次验证还需要完成会员注册
   const wrongCode = code === '000000' ? '999999' : '000000';
   const wrongAttempt = await invoke(verifyCode, { body: { email: 'user@example.com', code: wrongCode } });
   assert.equal(wrongAttempt.status, 400);
   assert.equal(wrongAttempt.body.error, 'invalid_code');
 
+  failingMemberCommand = 'GET';
+  assert.equal((await invoke(verifyCode, { body: { email: 'user@example.com', code } })).status, 503);
+  failingMemberCommand = '';
   const verified = await invoke(verifyCode, { body: { email: 'USER@example.com', code } });
   assert.equal(verified.status, 200);
-  assert.equal(verified.body.authenticated, true);
-  assert.equal(verified.body.user.provider, 'email');
-  assert.equal(verified.body.user.displayName, 'us***@example.com');
-  assert.ok(typeof verified.headers['Set-Cookie'] === 'string' && verified.headers['Set-Cookie'].includes('HttpOnly'));
+  assert.equal(verified.body.registrationRequired, true);
+  assert.equal(verified.body.authenticated, false);
+  assert.match(verified.headers['Set-Cookie'], /Path=\/api\/auth; Max-Age=600; HttpOnly/);
+  const registrationCookie = verified.headers['Set-Cookie'].split(';')[0];
+  const pending = await invoke(me, { method: 'GET', headers: { cookie: registrationCookie } });
+  assert.equal(pending.body.authenticated, false);
 
   // 同一验证码禁止二次重放
   const replay = await invoke(verifyCode, { body: { email: 'user@example.com', code } });
   assert.equal(replay.status, 400);
   assert.equal(replay.body.error, 'code_expired');
 
-  // 携带签发的 Cookie 访问 /api/auth/me 可识别已登录态与每日 10 次额度
-  const authedMe = await invoke(me, { method: 'GET', headers: { cookie: verified.headers['Set-Cookie'].split(';')[0] } });
-  assert.equal(authedMe.status, 200);
+  const complete = (memberName, email = 'user@example.com', cookie = registrationCookie) =>
+    invoke(completeRegistration, { body: { email, memberName }, headers: { cookie } });
+
+  assert.equal((await complete('尚未验证', 'user@example.com', '')).status, 401);
+  assert.equal((await complete('邮箱不匹配', 'other@example.com')).status, 401);
+  assert.equal((await complete('长'.repeat(25))).body.error, 'invalid_member_name');
+
+  failingMemberCommand = 'SET';
+  assert.equal((await complete('阿刘')).status, 503);
+  failingMemberCommand = '';
+  const registered = await complete(' 阿刘 ');
+  const retry = await complete('后来填写的名字');
+  for (const response of [registered, retry]) {
+    assert.equal(response.status, 200);
+    assert.equal(response.body.user.displayName, '阿刘');
+    assert.equal(response.body.user.memberTier, 'free');
+    const [session, cleared] = response.headers['Set-Cookie'];
+    assert.match(session, /HttpOnly/);
+    assert.ok(cleared.startsWith(registrationCookie.split('=')[0] + '=;'));
+  }
+
+  const cookie = registered.headers['Set-Cookie'][0].split(';')[0];
+  const subject = registered.body.user.subject;
+  const { getQuotaDateKey } = await import('../api/_lib/quota.js');
+  kvStore.set('liutongxue:figure-chat:quota:' + getQuotaDateKey() + ':' + subject, '3');
+  const authedMe = await invoke(me, { method: 'GET', headers: { cookie } });
   assert.equal(authedMe.body.authenticated, true);
-  assert.equal(authedMe.body.status, 'authenticated');
-  assert.equal(authedMe.body.quota.limit, 10);
+  assert.equal(authedMe.body.user.displayName, '阿刘');
+  assert.equal(authedMe.body.quota.remaining, 7);
+
+  const logoutResponse = await invoke(logout, { headers: { cookie } });
+  assert.equal(logoutResponse.headers['Set-Cookie'].length, 2);
+  assert.ok(logoutResponse.headers['Set-Cookie'].every((value) => value.includes('Max-Age=0')));
+
+  // 模拟重发冷却结束，保留原有会员资料和额度。
+  const cooldownKey = Array.from(kvStore.keys()).find((key) => key.startsWith('liutongxue:auth:email:cooldown:'));
+  kvStore.delete(cooldownKey);
+  assert.equal((await invoke(sendCode, { body: { email: 'user@example.com' } })).status, 200);
+  const freshCode = /\b(\d{6})\b/.exec(lastSentEmail.text)[1];
+  const returning = await invoke(verifyCode, { body: { email: 'user@example.com', code: freshCode } });
+  assert.equal(returning.body.registrationRequired, undefined);
+  assert.equal(returning.body.authenticated, true);
+  assert.equal(returning.body.user.displayName, '阿刘');
+  assert.equal(returning.body.user.subject, subject);
+  assert.equal(returning.body.quota.remaining, 7);
+
+  const blankEmail = 'blank@example.com';
+  assert.equal((await invoke(sendCode, { body: { email: blankEmail } })).status, 200);
+  const blankCode = /\b(\d{6})\b/.exec(lastSentEmail.text)[1];
+  const blankProof = await invoke(verifyCode, { body: { email: blankEmail, code: blankCode } });
+  const blank = await complete(' ', blankEmail, blankProof.headers['Set-Cookie'].split(';')[0]);
+  assert.equal(blank.body.user.memberTier, 'free');
+  assert.equal(blank.body.user.displayName, 'bl***@example.com');
 
   // 7. 连续输错 5 次触发防爆破并自动销毁验证码
   kvStore.clear();
