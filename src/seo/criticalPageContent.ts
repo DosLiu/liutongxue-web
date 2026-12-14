@@ -3,6 +3,7 @@ import digitalResidentSceneLogCollection from '../data/scene/digital-resident';
 import siteOpsSceneLogCollection from '../data/scene/site-ops';
 import { getSceneCollectionPath, getSceneDetailPath } from '../data/scene';
 import { SCENE_LOGS_UNDER_MAINTENANCE } from '../data/scene/routes';
+import { LOCAL_AI_GROUP_COPY } from '../constants/projectCopy';
 import type { SceneLogCollection, SceneLogKey, SceneLogPreview } from '../data/scene';
 
 type SnapshotFaq = {
@@ -456,7 +457,7 @@ const buildSceneIndexPage = (): SnapshotDefinition => ({
           title: '本地AI群组',
           href: '/scene/local-ai-group/',
           meta: '本地私有部署 · 1:1 只读演示',
-          description: '部署在个人主机上的多 Bot 群聊工作台：本地目录即知识库，多个角色 Bot 共享调用并按需直连云端大模型 API 协作交付。'
+          description: LOCAL_AI_GROUP_COPY.description
         }
       ]
     },
@@ -699,8 +700,7 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
   },
   '/scene/local-ai-group/': {
     title: '本地AI群组：本地私有部署与多 Bot 群聊协同演示 · 刘同学（Liutongxue）',
-    description:
-      '体验刘同学（Liutongxue）的「本地AI群组」1:1 只读交互演示：本地目录即知识库，在个人主机上协同调度主管、文案与剪辑 Bot，推理按需直连云端大模型 API。',
+    description: `体验刘同学的「本地AI群组」只读交互演示。${LOCAL_AI_GROUP_COPY.description}`,
     heading: '本地AI群组',
     keywords: [
       '刘同学',
@@ -710,9 +710,12 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
       '本地私有部署',
       '本地知识库',
       '多 Bot 群聊协同',
+      '多智能体协作',
+      '私有知识库',
+      '工作流自动化',
       '云端大模型 API'
     ],
-    lead: '部署在个人主机上的多 Bot 群聊工作台，网页端提供 1:1 只读交互演示，展示「新媒体运营部」主管、文案与剪辑 Bot 共享本地知识库的完整协同流程。',
+    lead: `${LOCAL_AI_GROUP_COPY.description} 网页端提供只读交互演示。`,
     sections: [
       {
         title: '核心架构与优势',

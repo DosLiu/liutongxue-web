@@ -1,5 +1,6 @@
 import miniProgramQr from '../assets/mini-program-qr.webp';
 import { sitePaths } from '../site';
+import { LOCAL_AI_GROUP_COPY } from './projectCopy';
 
 export type ToolShowcaseItem = {
   id: string;
@@ -35,9 +36,9 @@ export const TOOL_SHOWCASE_ITEMS: ToolShowcaseItem[] = [
   {
     id: 'local-ai-group',
     label: '本地AI群组',
-    tag: '本地部署 · 多 Bot 协同',
     status: '已投入使用',
-    description: '部署在个人主机的多 Bot 群聊工作台：共享本地知识库，直连云端大模型 API 协作交付。',
+    tag: '人人都能拥有自己的 AI 团队',
+    description: LOCAL_AI_GROUP_COPY.homeDescription,
     actionLabel: '进入交互演示',
     href: sitePaths.sceneLocalAiGroup
   },

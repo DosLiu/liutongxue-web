@@ -299,11 +299,15 @@ export default function HomeHeroVinylSection() {
 
       <div className="home-hero__inner home-hero__inner--vinyl">
         <h1 id="home-hero-title" className="home-hero__title home-hero__title--vinyl">
-          一个持续进化中的{' '}
-          <span ref={heroSlotRef} className="home-hero__ai home-ai-slot">
-            AI
+          一个持续进化中的
+          <span className="home-hero__signature">
+            <span ref={heroSlotRef} className="home-hero__ai home-ai-slot">
+              AI
+            </span>
+            -刘同学
           </span>
         </h1>
+        <p className="home-hero__subtitle">用 AI 做设计、造产品，解决真实的落地问题</p>
 
         <div className={`home-vinyl-wrap${vinylPlayback === 'playing' ? ' is-playing' : ''}`}>
           {/* 后方错角暖黄唱片内衬纸 */}

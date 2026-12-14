@@ -19,17 +19,36 @@
   background-size: 100% 100%, 24px 24px;
 }
 
-.home-hero__inner--vinyl {
+.home-hero__inner.home-hero__inner--vinyl {
   position: relative;
   z-index: 2;
-  max-width: 58rem;
+  max-width: 62rem;
+  container-type: inline-size;
 }
 
-.home-hero__title--vinyl {
-  font-size: clamp(3.375rem, 7vw, 5.5rem);
+.home-hero__title.home-hero__title--vinyl {
+  font-size: min(5rem, 7.1vw);
+  font-size: min(5rem, 8cqi);
   font-weight: 700;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.032em;
+  white-space: nowrap;
+}
+
+.home-hero__signature {
+  display: inline-block;
+  margin-inline-start: 0.1em;
+  white-space: nowrap;
+}
+
+.home-hero__subtitle {
+  margin: clamp(0.875rem, 1.65vw, 1.375rem) 0 0;
+  color: var(--text-secondary);
+  font-size: min(1.5rem, 4.3vw, calc(0.75rem + 1.2vw));
+  font-size: min(1.5rem, 4.9cqi, calc(0.75rem + 1.2vw));
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -115,7 +134,7 @@
 /* --- Vinyl Sleeve Card Container --- */
 .home-vinyl-wrap {
   position: relative;
-  margin-top: 3.5rem;
+  margin-top: clamp(2rem, 4vw, 3rem);
   width: 100%;
   max-width: 496px;
   padding-right: 64px;
@@ -415,13 +434,8 @@
       3.5rem;
   }
 
-  .home-hero__title--vinyl {
-    font-size: clamp(2.125rem, 9.2vw, 2.5rem);
-    white-space: normal;
-  }
-
   .home-vinyl-wrap {
-    margin-top: 2.5rem;
+    margin-top: clamp(1.75rem, 7vw, 2.25rem);
     max-width: 334px;
     padding-right: 44px;
     transform: rotate(-1.1deg) translateZ(0);
