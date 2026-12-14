@@ -160,6 +160,7 @@ export default function MeditationsPage() {
   const dragResetTimerRef = useRef<number | null>(null);
   const cinemaRef = useRef<HTMLDivElement | null>(null);
   const cinemaStreamRef = useRef<HTMLDivElement | null>(null);
+  const previousCinemaStreamRef = useRef<HTMLDivElement | null>(null);
   const cinemaSwipeRef = useRef<{ x: number; y: number; startTime: number; active: boolean }>({
     x: 0,
     y: 0,
@@ -734,8 +735,9 @@ export default function MeditationsPage() {
         el.style.top = `${Math.round(vv.offsetTop)}px`;
         el.style.bottom = 'auto';
         // 仅在软键盘刚弹起（视口骤降）时滚到底部，避免用户上翻阅读 AI 回复时被强拉回底
-        if (vv.height < prevHeight - 60 && cinemaStreamRef.current) {
-          cinemaStreamRef.current.scrollTop = cinemaStreamRef.current.scrollHeight;
+        const stream = cinemaStreamRef.current;
+        if (vv.height < prevHeight - 60 && stream && document.activeElement === bookInputRef.current) {
+          stream.scrollTop = stream.scrollHeight;
         }
       } else {
         el.style.height = '';
@@ -766,8 +768,17 @@ export default function MeditationsPage() {
   }, [isCinemaOpen]);
 
   useEffect(() => {
-    if (cinemaStreamRef.current) {
-      cinemaStreamRef.current.scrollTop = cinemaStreamRef.current.scrollHeight;
+    const stream = cinemaStreamRef.current;
+    const isNewPanel = stream !== previousCinemaStreamRef.current;
+    previousCinemaStreamRef.current = stream;
+
+    // 手机切换面板时复位内外滚动，当前对话有新消息时继续跟随最新回复。
+    const startsAtTop = isNewPanel && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+    if (startsAtTop && cinemaRef.current) {
+      cinemaRef.current.scrollTop = 0;
+    }
+    if (stream) {
+      stream.scrollTop = startsAtTop ? 0 : stream.scrollHeight;
     }
   }, [activeBook?.id, cinemaTab, activeBookMessages.length, activeBookSending]);
 
@@ -1644,7 +1655,13 @@ export default function MeditationsPage() {
               </div>
 
               {cinemaTab === 'chat' ? (
-                <div id="med-panel-chat" role="tabpanel" aria-labelledby="med-tab-chat" className="med-cinema__panel med-cinema__panel--chat">
+                <div
+                  key={`chat-${activeBook.id}`}
+                  id="med-panel-chat"
+                  role="tabpanel"
+                  aria-labelledby="med-tab-chat"
+                  className="med-cinema__panel med-cinema__panel--chat"
+                >
                   <div
                     ref={cinemaStreamRef}
                     className={`med-cinema__stream${activeBookMessages.length === 0 ? ' is-empty' : ''}`}
@@ -1787,7 +1804,13 @@ export default function MeditationsPage() {
                   </div>
                 </div>
               ) : (
-                <div id="med-panel-digest" role="tabpanel" aria-labelledby="med-tab-digest" className="med-cinema__panel med-cinema__panel--digest">
+                <div
+                  key={`digest-${activeBook.id}`}
+                  id="med-panel-digest"
+                  role="tabpanel"
+                  aria-labelledby="med-tab-digest"
+                  className="med-cinema__panel med-cinema__panel--digest"
+                >
                   <div className="med-cinema__skills-scroll">
                     {activeBook.coreIdea ? (
                       <div className="med-cinema__core-idea">
