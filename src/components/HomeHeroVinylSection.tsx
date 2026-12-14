@@ -313,7 +313,6 @@ export default function HomeHeroVinylSection() {
               onClick={playVinyl}
               aria-disabled={!canPlayVinyl}
               aria-label={VINYL_PLAYBACK_LABELS[vinylPlayback]}
-              title={VINYL_PLAYBACK_LABELS[vinylPlayback]}
             >
               <svg className="home-vinyl-disc-svg" viewBox="0 0 180 180" fill="none" aria-hidden="true">
                 <defs>
@@ -361,7 +360,6 @@ export default function HomeHeroVinylSection() {
                   <circle cx="90" cy="90" r="3" fill="#ffffff" />
                 </g>
               </svg>
-              <span className="home-vinyl-play-icon" aria-hidden="true" />
             </button>
 
             <svg className="home-vinyl-tonearm" viewBox="0 0 72 86" fill="none" aria-hidden="true">

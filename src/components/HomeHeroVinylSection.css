@@ -166,7 +166,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   display: block;
   -webkit-tap-highlight-color: transparent;
 }
@@ -175,36 +175,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
   border-radius: 50%;
-}
-
-.home-vinyl-disc-btn[aria-disabled="true"] {
-  cursor: default;
-}
-
-.home-vinyl-play-icon {
-  position: absolute;
-  top: 58%;
-  right: 13%;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  color: var(--vinyl-ink);
-  background: var(--bg-canvas);
-  border: 1px solid var(--vinyl-ink);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.home-vinyl-play-icon::before {
-  content: '';
-  margin-left: 2px;
-  border-block: 4px solid transparent;
-  border-left: 6px solid currentColor;
-}
-
-.home-vinyl-disc-btn[aria-disabled="true"] .home-vinyl-play-icon {
-  display: none;
 }
 
 .home-vinyl-disc-svg {
