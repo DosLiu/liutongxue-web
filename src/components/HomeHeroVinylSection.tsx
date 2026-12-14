@@ -10,9 +10,10 @@ const FLIGHT_MS = 1360;
 const TRAIL_COUNT = 5;
 const VINYL_PLAYBACK_LABELS = {
   idle: '播放《AI 到底属于哪个年代》',
-  loading: '正在载入《AI 到底属于哪个年代》',
-  playing: '正在播放《AI 到底属于哪个年代》',
-  finished: '《AI 到底属于哪个年代》已播放完毕',
+  loading: '取消播放《AI 到底属于哪个年代》',
+  playing: '暂停播放《AI 到底属于哪个年代》',
+  paused: '继续播放《AI 到底属于哪个年代》',
+  finished: '重新播放《AI 到底属于哪个年代》',
   error: '重试播放《AI 到底属于哪个年代》'
 };
 
@@ -25,7 +26,6 @@ export default function HomeHeroVinylSection() {
   const [vinylPlayback, setVinylPlayback] = useState<keyof typeof VINYL_PLAYBACK_LABELS>('idle');
   const vinylAudioRef = useRef<HTMLAudioElement | null>(null);
   const vinylGradId = useId();
-  const canPlayVinyl = vinylPlayback === 'idle' || vinylPlayback === 'error';
 
   const stageRef = useRef<HTMLElement | null>(null);
   const heroSlotRef = useRef<HTMLSpanElement | null>(null);
@@ -34,14 +34,18 @@ export default function HomeHeroVinylSection() {
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const sleeveRef = useRef<HTMLDivElement | null>(null);
 
-  const playVinyl = () => {
+  const toggleVinylPlayback = () => {
     const audio = vinylAudioRef.current;
-    if (!canPlayVinyl || !audio || !audio.paused || audio.ended) return;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
 
     if (audio.error) audio.load();
     setVinylPlayback('loading');
     void audio.play().catch((error: DOMException) => {
-      if (error.name !== 'AbortError') setVinylPlayback('error');
+      if (error.name !== 'AbortError' && audio.paused) setVinylPlayback('error');
     });
   };
 
@@ -310,8 +314,7 @@ export default function HomeHeroVinylSection() {
             <button
               type="button"
               className="home-vinyl-disc-btn"
-              onClick={playVinyl}
-              aria-disabled={!canPlayVinyl}
+              onClick={toggleVinylPlayback}
               aria-label={VINYL_PLAYBACK_LABELS[vinylPlayback]}
             >
               <svg className="home-vinyl-disc-svg" viewBox="0 0 180 180" fill="none" aria-hidden="true">
@@ -389,7 +392,6 @@ export default function HomeHeroVinylSection() {
           {/* 唱片封套歌词主体 */}
           <div ref={sleeveRef} className="home-vinyl-sleeve">
             <div className="home-vinyl-spine" aria-hidden="true" />
-            <div className="home-vinyl-thumb-notch" aria-hidden="true" />
 
             {/* 2× 超采样 GPU 平滑斜线层：sizer 零 CLS 撑开原生高度，hd 层以 2 倍字号水平光栅化后缩回 0.5 倍消除像素台阶 */}
             <div className="home-lyric-setup-stage">
@@ -483,14 +485,20 @@ export default function HomeHeroVinylSection() {
           ref={vinylAudioRef}
           src={vinylAudioUrl}
           preload="none"
-          onPlaying={() => setVinylPlayback('playing')}
+          onPlaying={({ currentTarget }) => {
+            if (!currentTarget.paused) setVinylPlayback('playing');
+          }}
           onWaiting={({ currentTarget }) => {
             if (!currentTarget.paused) setVinylPlayback('loading');
           }}
           onPause={({ currentTarget }) => {
-            if (!currentTarget.ended) setVinylPlayback(currentTarget.error ? 'error' : 'idle');
+            if (!currentTarget.paused || currentTarget.ended) return;
+            const nextPlayback = currentTarget.currentTime > 0 ? 'paused' : 'idle';
+            setVinylPlayback(currentTarget.error ? 'error' : nextPlayback);
           }}
-          onEnded={() => setVinylPlayback('finished')}
+          onEnded={({ currentTarget }) => {
+            if (currentTarget.ended) setVinylPlayback('finished');
+          }}
           onError={() => setVinylPlayback('error')}
         />
         <p className={vinylPlayback === 'error' ? 'home-vinyl-playback-error' : 'sr-only'} role="status">
