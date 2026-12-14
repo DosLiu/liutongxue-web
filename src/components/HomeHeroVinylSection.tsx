@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import vinylAudioUrl from '../assets/home/ai-daodi-shuyu-nage-niandai.mp3';
 import { isSiteReducedMotion } from '../motion';
 import { sitePaths } from '../site';
 import './HomeHeroVinylSection.css';
@@ -7,6 +8,13 @@ const HERO_HOLD_MS = 2300;
 const LYRIC_HOLD_MS = 4000;
 const FLIGHT_MS = 1360;
 const TRAIL_COUNT = 5;
+const VINYL_PLAYBACK_LABELS = {
+  idle: '播放《AI 到底属于哪个年代》',
+  loading: '正在载入《AI 到底属于哪个年代》',
+  playing: '正在播放《AI 到底属于哪个年代》',
+  finished: '《AI 到底属于哪个年代》已播放完毕',
+  error: '重试播放《AI 到底属于哪个年代》'
+};
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -14,8 +22,10 @@ const easeInOutCubic = (t: number) =>
 const randomRange = (min: number, max: number) => min + Math.random() * (max - min);
 
 export default function HomeHeroVinylSection() {
-  const [isVinylPaused, setIsVinylPaused] = useState(false);
+  const [vinylPlayback, setVinylPlayback] = useState<keyof typeof VINYL_PLAYBACK_LABELS>('idle');
+  const vinylAudioRef = useRef<HTMLAudioElement | null>(null);
   const vinylGradId = useId();
+  const canPlayVinyl = vinylPlayback === 'idle' || vinylPlayback === 'error';
 
   const stageRef = useRef<HTMLElement | null>(null);
   const heroSlotRef = useRef<HTMLSpanElement | null>(null);
@@ -23,6 +33,17 @@ export default function HomeHeroVinylSection() {
   const flyerRef = useRef<HTMLSpanElement | null>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const sleeveRef = useRef<HTMLDivElement | null>(null);
+
+  const playVinyl = () => {
+    const audio = vinylAudioRef.current;
+    if (!canPlayVinyl || !audio || !audio.paused || audio.ended) return;
+
+    if (audio.error) audio.load();
+    setVinylPlayback('loading');
+    void audio.play().catch((error: DOMException) => {
+      if (error.name !== 'AbortError') setVinylPlayback('error');
+    });
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -280,7 +301,7 @@ export default function HomeHeroVinylSection() {
           </span>
         </h1>
 
-        <div className={`home-vinyl-wrap${isVinylPaused ? ' is-paused' : ''}`}>
+        <div className={`home-vinyl-wrap${vinylPlayback === 'playing' ? ' is-playing' : ''}`}>
           {/* 后方错角暖黄唱片内衬纸 */}
           <div className="home-vinyl-backsheet" aria-hidden="true" />
 
@@ -289,10 +310,10 @@ export default function HomeHeroVinylSection() {
             <button
               type="button"
               className="home-vinyl-disc-btn"
-              onClick={() => setIsVinylPaused((prev) => !prev)}
-              aria-pressed={isVinylPaused}
-              aria-label={isVinylPaused ? '继续黑胶旋转' : '暂停黑胶旋转'}
-              title={isVinylPaused ? '点击落下唱针继续旋转' : '点击轻抬唱针暂停旋转'}
+              onClick={playVinyl}
+              aria-disabled={!canPlayVinyl}
+              aria-label={VINYL_PLAYBACK_LABELS[vinylPlayback]}
+              title={VINYL_PLAYBACK_LABELS[vinylPlayback]}
             >
               <svg className="home-vinyl-disc-svg" viewBox="0 0 180 180" fill="none" aria-hidden="true">
                 <defs>
@@ -340,6 +361,7 @@ export default function HomeHeroVinylSection() {
                   <circle cx="90" cy="90" r="3" fill="#ffffff" />
                 </g>
               </svg>
+              <span className="home-vinyl-play-icon" aria-hidden="true" />
             </button>
 
             <svg className="home-vinyl-tonearm" viewBox="0 0 72 86" fill="none" aria-hidden="true">
@@ -458,6 +480,24 @@ export default function HomeHeroVinylSection() {
             </div>
           </div>
         </div>
+
+        <audio
+          ref={vinylAudioRef}
+          src={vinylAudioUrl}
+          preload="none"
+          onPlaying={() => setVinylPlayback('playing')}
+          onWaiting={({ currentTarget }) => {
+            if (!currentTarget.paused) setVinylPlayback('loading');
+          }}
+          onPause={({ currentTarget }) => {
+            if (!currentTarget.ended) setVinylPlayback(currentTarget.error ? 'error' : 'idle');
+          }}
+          onEnded={() => setVinylPlayback('finished')}
+          onError={() => setVinylPlayback('error')}
+        />
+        <p className={vinylPlayback === 'error' ? 'home-vinyl-playback-error' : 'sr-only'} role="status">
+          {vinylPlayback === 'error' ? '音频暂时无法播放，请点击唱片重试。' : ''}
+        </p>
 
         <div className="home-hero__actions home-hero__actions--vinyl">
           <a href={sitePaths.scene} className="apple-btn-primary">
