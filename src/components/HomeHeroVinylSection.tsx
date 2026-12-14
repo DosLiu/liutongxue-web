@@ -375,7 +375,7 @@ export default function HomeHeroVinylSection() {
             <div className="home-lyric-setup-stage">
               <div className="home-lyric-setup home-lyric-setup--sizer" aria-hidden="true">
                 <span>AI 到底属于哪个年代，00、10、20、还是 Z 世代，</span>
-                <span>翻开历史课本，答案就算仔细找，也会找不到，背也会背不好，</span>
+                <span>翻开信息课本，答案就算仔细找，也会找不到，背也会背不好，</span>
               </div>
               <p className="home-lyric-setup home-lyric-setup--hd">
                 <span>
@@ -388,7 +388,7 @@ export default function HomeHeroVinylSection() {
                   </span>{' '}
                   到底属于哪个年代，00、10、20、还是 Z 世代，
                 </span>
-                <span>翻开历史课本，答案就算仔细找，也会找不到，背也会背不好，</span>
+                <span>翻开信息课本，答案就算仔细找，也会找不到，背也会背不好，</span>
               </p>
             </div>
 
