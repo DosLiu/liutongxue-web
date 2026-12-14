@@ -558,6 +558,9 @@ export default function MeditationsPage() {
     };
 
     const handlePointerUp = (event: PointerEvent) => {
+      // 书封等内层元素把捕获交给画布时，也会冒泡出 lostpointercapture。
+      if (event.type === 'lostpointercapture' && event.target !== stageRef.current) return;
+
       const pointers = activePointersRef.current;
       if (!pointers.has(event.pointerId) && pointerStateRef.current.pointerId !== event.pointerId) return;
       pointers.delete(event.pointerId);
