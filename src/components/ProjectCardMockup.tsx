@@ -706,7 +706,7 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
     <div className="tool-mockup tool-mockup--applet" aria-hidden={isEditorial || undefined}>
       {isEditorial ? (
         <span className="mockup-applet-copy">
-          模拟点单<span className="mockup-applet-continuation">给奶茶记个账</span>
+          快乐是真的<span className="mockup-applet-continuation">热量是假的</span>
         </span>
       ) : (
         <div className="mockup-applet-metrics">
