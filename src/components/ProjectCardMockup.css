@@ -578,6 +578,7 @@
 
 /* --- Editorial /scene/ 03 Variant: Unified 224px Flat macOS Window --- */
 .tool-mockup--lag-editorial {
+  container: local-ai-group-preview / inline-size;
   background: #ffffff;
   display: flex;
   flex-direction: column;
@@ -616,7 +617,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 146px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
 
@@ -624,7 +625,7 @@
   background: #f6f6f8;
   border-right: 1px solid rgba(0, 0, 0, 0.06);
   padding: 10px 9px 9px;
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 4px;
 }
@@ -651,10 +652,8 @@
   font-size: 11.5px;
   line-height: 1.35;
   font-weight: 400;
-  max-width: 96%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .mockup-lag-msg--user {
@@ -688,13 +687,13 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 560px) {
+@container local-ai-group-preview (min-width: 390px) {
   .mockup-lag-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: 146px minmax(0, 1fr);
   }
 
   .mockup-lag-side {
-    display: none;
+    display: flex;
   }
 }
 
