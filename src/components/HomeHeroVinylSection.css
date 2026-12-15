@@ -448,6 +448,10 @@
       3.5rem;
   }
 
+  .home-hero__title.home-hero__title--vinyl {
+    font-size: min(5rem, 7.7cqi);
+  }
+
   .home-vinyl-wrap {
     margin-top: clamp(1.75rem, 7vw, 2.25rem);
     max-width: 334px;
