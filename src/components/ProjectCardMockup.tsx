@@ -8,6 +8,7 @@ type ProjectCardMockupProps = {
   id: string;
   underMaintenance?: boolean;
   variant?: 'compact' | 'editorial';
+  priority?: boolean;
 };
 
 function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'editorial' }) {
@@ -597,7 +598,7 @@ function YoloKartMockup() {
   );
 }
 
-export function ProjectCardMockup({ id, underMaintenance = false, variant = 'compact' }: ProjectCardMockupProps) {
+export function ProjectCardMockup({ id, underMaintenance = false, variant = 'compact', priority = false }: ProjectCardMockupProps) {
   if (id === 'local-ai-group') {
     return <LocalAiGroupMockup variant={variant} />;
   }
@@ -674,13 +675,24 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
           <span className="mockup-pill-badge">Zero Code</span>
         </div>
         <div className="mockup-browser-viewport">
+          {/* 首页只在首屏能露出预览图的长屏布局提前请求，浏览器按媒体条件选择。 */}
+          {variant === 'compact' && !priority && (
+            <link
+              rel="preload"
+              as="image"
+              href={resumeSiteHero}
+              media="(max-width: 640px) and (min-height: 840px), (min-height: 1080px)"
+              fetchPriority="high"
+            />
+          )}
           <img
             className="mockup-browser-preview"
             src={resumeSiteHero}
             alt=""
             width={1280}
             height={576}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
           />
         </div>

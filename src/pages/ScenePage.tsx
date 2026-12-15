@@ -42,7 +42,7 @@ function EditorialProjectCard({ card, index, onOpenQr }: ProjectCardProps) {
         <div
           className={`tool-card-mockup-wrapper scene-editorial-card__mockup${isPlaceholder ? ' scene-editorial-card__mockup--blueprint' : ''}`}
         >
-          <ProjectCardMockup id={card.id} underMaintenance={isMaintenance} variant="editorial" />
+          <ProjectCardMockup id={card.id} underMaintenance={isMaintenance} variant="editorial" priority={index === 0} />
         </div>
       </div>
 

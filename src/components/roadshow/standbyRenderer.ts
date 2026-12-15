@@ -581,7 +581,7 @@ export type StandbyFrameInput = {
   h: number;
   time: number;
   sceneElapsed: number;
-  advance: boolean;
+  stride: number;
   userYawOffset: number;
   smoothPointerX: number;
   smoothPointerY: number;
@@ -686,7 +686,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
   // 单点投影复用对象（零每粒子数组分配）
   const pt = { x: 0, y: 0, z: 0, p: 1 };
 
-  const drawEmeraldTree = ({ ctx, w, h, time, userYawOffset, smoothPointerX, smoothPointerY }: StandbyFrameInput) => {
+  const drawEmeraldTree = ({ ctx, w, h, time, stride: lodStep, userYawOffset, smoothPointerX, smoothPointerY }: StandbyFrameInput) => {
     const data = getTreeData();
     if (!treeSprites && typeof document !== 'undefined') {
       treeSprites = createTreeSprites();
@@ -743,10 +743,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     ctx.fillStyle = cachedTreeGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // 移动端小画布 LOD：抽稀 50% 粒子并微调粒子尺寸，保持同等光雕质感同时减半绘制开销
-    const isCompact = w < 480;
-    const lodStep = isCompact ? 2 : 1;
-    const lodSizeBoost = isCompact ? 1.18 : 1;
+    const lodSizeBoost = 1 + (lodStep - 1) * 0.18;
 
     ctx.fillStyle = 'rgba(116, 232, 190, 0.26)';
     const groundY = -1.13 * treeScaleH;
@@ -819,9 +816,10 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     ctx.lineWidth = 1.9;
     ctx.stroke();
 
-    // 1,500 颗螺旋金粉按透明度量化分桶，每帧仅切 16 次 fillStyle（移动端自动减半）
+    // 两条螺旋交替存放。按对抽样，偶数步长也保留两条光带。
     spBucketCount.fill(0);
-    for (let i = 0; i < SPIRAL_COUNT; i += lodStep) {
+    for (let k = 0; k < SPIRAL_COUNT / lodStep; k += 1) {
+      const i = (k >> 1) * 2 * lodStep + (k & 1);
       const u = data.spU[i];
       const band = data.spBand[i];
       const ang = u * Math.PI * 2 * turns - flowPhase * 0.35 + band * Math.PI;
@@ -893,7 +891,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     }
 
     // 雪花 & 金色散景：散景用预渲染贴图，雪花按 6 档透明度合批绘制
-    for (let i = 0; i < SNOW_COUNT; i += 8) {
+    for (let i = 0; i < SNOW_COUNT; i += 8 * lodStep) {
       const yNorm = (data.snY[i] + time * data.snSpd[i] * 24) % 1;
       const xNorm = (data.snX[i] + Math.sin(time * 0.65 + data.snPhase[i]) * 0.015 + 1) % 1;
       const sx = xNorm * w;
@@ -908,7 +906,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     ctx.globalAlpha = 1;
     for (let bucket = 0; bucket < SNOW_BUCKETS; bucket += 1) {
       ctx.fillStyle = SNOW_PALETTE[bucket];
-      for (let i = 0; i < SNOW_COUNT; i += 1) {
+      for (let i = 0; i < SNOW_COUNT; i += lodStep) {
         if (i % 8 === 0) continue;
         const tw = 0.4 + 0.6 * Math.sin(time * 2.4 + data.snPhase[i]);
         const alpha = 0.54 * tw * data.snZ[i];
@@ -928,6 +926,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     h,
     time,
     sceneElapsed,
+    stride,
     userYawOffset,
     smoothPointerY
   }: StandbyFrameInput) => {
@@ -1032,22 +1031,23 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     let backLen = 0;
     let frontLen = 0;
     let asiaLen = 0;
-    for (let i = 0; i < data.count; i += 1) {
+    const pointScale = 1 + (stride - 1) * 0.18;
+    for (let i = 0; i < data.count; i += stride) {
       projectSphere(data.eX[i], data.eY[i], data.eZ[i]);
       if (pt.z < 0) {
         earthBackX[backLen] = pt.x;
         earthBackY[backLen] = pt.y;
-        earthBackS[backLen] = 1.15 * pt.p * 0.76;
+        earthBackS[backLen] = 1.15 * pt.p * 0.76 * pointScale;
         backLen += 1;
       } else if (data.eEastAsia[i] === 1) {
         earthAsiaX[asiaLen] = pt.x;
         earthAsiaY[asiaLen] = pt.y;
-        earthAsiaS[asiaLen] = 2.05 * pt.p * (0.76 + 0.34 * pt.z);
+        earthAsiaS[asiaLen] = 2.05 * pt.p * (0.76 + 0.34 * pt.z) * pointScale;
         asiaLen += 1;
       } else {
         earthFrontX[frontLen] = pt.x;
         earthFrontY[frontLen] = pt.y;
-        earthFrontS[frontLen] = 1.85 * pt.p * (0.76 + 0.34 * pt.z);
+        earthFrontS[frontLen] = 1.85 * pt.p * (0.76 + 0.34 * pt.z) * pointScale;
         frontLen += 1;
       }
     }
@@ -1200,7 +1200,7 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     }
   };
 
-  const drawClassicTorus = ({ ctx, w, h, time, advance, userYawOffset }: StandbyFrameInput) => {
+  const drawClassicTorus = ({ ctx, w, h, time, stride, userYawOffset }: StandbyFrameInput) => {
     if (!torusData) torusData = createTorusData();
     const { pU, pV, pSpd, pRad, pLen } = torusData;
     const t = time * 0.53;
@@ -1237,9 +1237,9 @@ export function createStandbyRenderer(): StandbyRendererInstance {
     for (let tone = 0; tone < 4; tone += 1) {
       ctx.beginPath();
       ctx.strokeStyle = TORUS_PALETTE[tone];
-      ctx.lineWidth = tone === 3 ? 1.05 : tone === 2 ? 1.15 : 1.3;
+      ctx.lineWidth = (tone === 3 ? 1.05 : tone === 2 ? 1.15 : 1.3) * (1 + (stride - 1) * 0.18);
 
-      for (let i = tone; i < TORUS_COUNT; i += 4) {
+      for (let i = tone; i < TORUS_COUNT; i += 4 * stride) {
         const u = pU[i] + pSpd[i] * t * 60 + rotZ;
         const v = pV[i] + twist + Math.sin(u * 3.0) * 0.25;
         const rl = rTube * pRad[i];

@@ -73,16 +73,10 @@
   margin-bottom: 0;
 }
 
-.testimonial-track-viewport {
-  overflow: hidden;
-}
-
 .testimonial-track {
   display: flex;
   width: max-content;
   gap: var(--testimonial-marquee-gap);
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
   contain: layout style;
 }
 
@@ -96,10 +90,6 @@
 
 .testimonials-marquee-container.is-visible .testimonial-track.is-ready {
   animation-play-state: running;
-}
-
-.testimonial-row.is-mouse-over .testimonial-track.is-ready {
-  animation-play-state: paused;
 }
 
 .testimonial-track--right {
@@ -158,6 +148,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .testimonial-row:hover .testimonial-track.is-ready {
+    animation-play-state: paused;
+  }
+
   .testimonial-card:hover {
     background: var(--bg-hover);
   }

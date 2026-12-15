@@ -127,7 +127,7 @@ npm run check     # 构建 + 全部检查（提交前必跑）
 | 命令 | 覆盖内容 |
 | :--- | :--- |
 | `check:smoke` | 构建产物的入口、canonical、robots、SEO 标签，以及 sitemap 与真实路由是否一致 |
-| `check:loading` | 构建后的站内预取清单、慢速网络保护、书桌缩略图与书籍详情分包 |
+| `check:loading` | 导航预取、慢速网络保护、书籍与登录弹窗分包、灵言卡片、首图优先级和路演动画自适应 |
 | `check:digital-human` | 数字分身资料仓库的拉取、缓存与降级 |
 | `check:remote-skill` | 人物远程 Skill（Fork 仓库）的加载、清洗与回退 |
 | `check:bookshelf-skill` | 集思录书架 Skill 的目录、选书路由与单书作用域 |

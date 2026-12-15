@@ -8,7 +8,7 @@ import alanTuringAvatar from '../../assets/figures/alan-turing.webp';
 import liuDongshengAvatar from '../../assets/figures/liu-dongsheng.webp';
 import { isSiteReducedMotion } from '../../motion';
 import { sitePaths } from '../../site';
-import EmailLoginModal from '../email-auth/EmailLoginModal';
+import DeferredEmailLogin from '../email-auth/DeferredEmailLogin';
 import { useEmailAuth } from '../email-auth/useEmailAuth';
 import {
   createFigureChatLocalFallback,
@@ -856,7 +856,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
         </div>
       </footer>
 
-      <EmailLoginModal
+      <DeferredEmailLogin
         open={isLoginModalOpen}
         theme="light"
         dailyLimit={auth.dailyLimit}

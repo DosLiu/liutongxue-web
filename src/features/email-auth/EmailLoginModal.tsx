@@ -4,7 +4,7 @@ import { acquireBodyScrollLock } from '../../utils/bodyScrollLock';
 import type { SendEmailCodeResponse, VerifyEmailCodeResponse } from './useEmailAuth';
 import './EmailLoginModal.css';
 
-type EmailLoginModalProps = {
+export type EmailLoginModalProps = {
   open: boolean;
   theme?: 'dark' | 'light';
   dailyLimit?: number;

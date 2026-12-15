@@ -19,7 +19,7 @@ import {
 import { isNearChatBottom, normalizeAssistantReply } from '../features/figure-chat/client';
 import { isStaticChatResponse, requestFigureChat, requestFigureChatHealth } from '../features/figure-chat/request';
 import { canUseFigureChatStaticFallback, getFigureChatApiUrl } from '../features/figure-chat/runtime';
-import EmailLoginModal from '../features/email-auth/EmailLoginModal';
+import DeferredEmailLogin from '../features/email-auth/DeferredEmailLogin';
 import { useEmailAuth } from '../features/email-auth/useEmailAuth';
 import { isSiteReducedMotion } from '../motion';
 import { sitePaths } from '../site';
@@ -1845,7 +1845,7 @@ export default function MeditationsPage() {
           </div>
         </div>
       ) : null}
-      <EmailLoginModal
+      <DeferredEmailLogin
         open={isLoginModalOpen}
         theme="dark"
         dailyLimit={auth.dailyLimit}

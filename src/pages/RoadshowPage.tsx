@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import auditoriumKeynoteImg from '../assets/roadshow/auditorium-keynote.webp';
 import SiteHeader from '../components/SiteHeader';
 import { createStandbyRenderer, getStandbySceneMeta } from '../components/roadshow/standbyRenderer';
+import { createStandbyQuality, standbyCeiling } from '../components/roadshow/standbyQuality';
 import {
   ROADSHOW_DECKS,
   ROADSHOW_STANDBY_MODE,
@@ -378,7 +379,7 @@ export default function RoadshowPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeDeck, ejectDeck, exitFullscreen, isFocused, isOverview, sendDeckCommand, toggleFocus]);
 
-  // 巨幕待机 3D 粒子光雕引擎（仅待机时运行；支持 120Hz/144Hz/240Hz dt 恒速与切标签自动暂停）
+  // 仅在待机巨幕可见时绘制。实测负载调整采样密度、像素缓冲和帧率，旋转仍按真实时间推进。
   useEffect(() => {
     if (activeDeckId !== null) return undefined;
 
@@ -392,19 +393,21 @@ export default function RoadshowPage() {
 
     const renderer = createStandbyRenderer();
     const reducedMotion = isSiteReducedMotion();
-    const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     let cssW = 0;
     let cssH = 0;
     let rafId = 0;
     let time = 0;
-    let lastTs = 0;
-    let isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    let inView = !window.IntersectionObserver;
+    let ceiling: 1 | 2 = standbyCeiling(standbyCanvas.clientWidth, isCoarsePointer, navigator.hardwareConcurrency, memory);
+    let quality = createStandbyQuality(ceiling);
+    let resizePending = true;
+    let updateMirror = true;
 
-    const drawFrame = (advance: boolean, dt: number) => {
-      if (!cssW || !cssH) return;
-
+    const drawFrame = (dt: number) => {
       const inter = interactionRef.current;
-      if (advance) time += dt;
+      time += dt;
 
       const dtFactor = dt * 60;
       if (!inter.isDragging) {
@@ -421,13 +424,16 @@ export default function RoadshowPage() {
         h: cssH,
         time,
         sceneElapsed: time,
-        advance,
+        stride: quality.profile.stride,
         userYawOffset: inter.userYawOffset,
         smoothPointerX: inter.smoothPointerX,
         smoothPointerY: inter.smoothPointerY
       });
 
-      // 将巨幕待机光雕下半部 1:1 上下翻转映射至黑镜舞台地台
+      // 地面只显示模糊倒影，隔帧复制即可。激活和调整尺寸后的首帧总是刷新。
+      const refresh = updateMirror;
+      updateMirror = !updateMirror;
+      if (!refresh) return;
       const rw = mirrorCanvas.width;
       const rh = mirrorCanvas.height;
       rCtx.clearRect(0, 0, rw, rh);
@@ -448,87 +454,78 @@ export default function RoadshowPage() {
       rCtx.restore();
     };
 
-    const syncSizes = (redrawIfStatic = true) => {
+    const resizeBuffers = () => {
+      const { maxDpr, maxWidth, name } = quality.profile;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr, maxWidth / cssW);
+      const width = Math.max(1, Math.round(cssW * dpr));
+      const height = Math.max(1, Math.round(cssH * dpr));
+      if (standbyCanvas.width !== width) standbyCanvas.width = width;
+      if (standbyCanvas.height !== height) standbyCanvas.height = height;
+      sCtx.setTransform(width / cssW, 0, 0, height / cssH, 0, 0);
+      standbyCanvas.dataset.quality = name;
+      if (mirrorCanvas.width !== 480) mirrorCanvas.width = 480;
+      if (mirrorCanvas.height !== 48) mirrorCanvas.height = 48;
+      updateMirror = true;
+      resizePending = false;
+    };
+
+    const canDraw = () => inView && !document.hidden && cssW > 0 && cssH > 0;
+    const loop = (now: number) => {
+      rafId = 0;
+      if (!canDraw()) return;
+      const dt = quality.begin(now);
+      if (dt > 0) {
+        if (resizePending) resizeBuffers();
+        const started = performance.now();
+        drawFrame(dt);
+        if (quality.finish(performance.now() - started)) resizePending = true;
+      }
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    const syncPlayback = () => {
+      if (!canDraw()) {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        quality.reset();
+      } else if (reducedMotion) {
+        if (resizePending) resizeBuffers();
+        drawFrame(0);
+      } else if (!rafId) {
+        updateMirror = true;
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    const handleResize = () => {
       const rect = standbyCanvas.getBoundingClientRect();
       screenRectRef.current = screenRef.current?.getBoundingClientRect() ?? rect;
-      const nextCssW = Math.max(1, Math.round(rect.width));
-      const nextCssH = Math.max(1, Math.round(rect.height));
-      cssW = nextCssW;
-      cssH = nextCssH;
-
-      const baseDpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const maxWidthDpr = cssW > 0 ? Math.min(baseDpr, 1920 / cssW) : baseDpr;
-      const dpr = Math.max(1, maxWidthDpr);
-      const nextBufW = Math.max(320, Math.floor(cssW * dpr));
-      const nextBufH = Math.max(180, Math.floor(cssH * dpr));
-      let bufferReset = false;
-      if (standbyCanvas.width !== nextBufW || standbyCanvas.height !== nextBufH) {
-        standbyCanvas.width = nextBufW;
-        standbyCanvas.height = nextBufH;
-        bufferReset = true;
+      cssW = Math.round(rect.width);
+      cssH = Math.round(rect.height);
+      const limit = standbyCeiling(cssW, isCoarsePointer, navigator.hardwareConcurrency, memory);
+      if (limit !== ceiling) {
+        ceiling = limit;
+        quality = createStandbyQuality(ceiling);
       }
-      // 按实际像素缓冲与 CSS 尺寸映射，彻底避免 360px 竖屏 clamp(320/180) 导致的画面左上偏移
-      sCtx.setTransform(standbyCanvas.width / cssW, 0, 0, standbyCanvas.height / cssH, 0, 0);
-
-      if (mirrorCanvas.width !== 480 || mirrorCanvas.height !== 48) {
-        mirrorCanvas.width = 480;
-        mirrorCanvas.height = 48;
-      }
-      // 减少动态效果模式无 rAF 循环：resize 清空位图后必须立即补画一帧静帧
-      if (redrawIfStatic && reducedMotion && bufferReset) {
-        drawFrame(false, 0);
-      }
+      resizePending = true;
+      syncPlayback();
     };
 
-    const handleResize = () => syncSizes(true);
-    syncSizes(false);
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    const resizeObserver = window.ResizeObserver && new ResizeObserver(handleResize);
+    const visibilityObserver = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    });
+    handleResize();
     resizeObserver?.observe(standbyCanvas);
+    visibilityObserver?.observe(standbyCanvas);
     window.addEventListener('resize', handleResize);
-
-    const loop = (nowTs: number) => {
-      if (isHidden) {
-        rafId = 0;
-        return;
-      }
-      // 触屏 / 小屏设备限帧约 45fps，显著降低 120Hz 手机的 GPU 耗电与发热，同时保持恒速动画
-      const minFrameMs = isCoarsePointer || cssW < 520 ? 22 : 0;
-      if (minFrameMs > 0 && lastTs > 0 && nowTs - lastTs < minFrameMs) {
-        rafId = window.requestAnimationFrame(loop);
-        return;
-      }
-      const dt = lastTs > 0 ? Math.min(0.05, Math.max(0.001, (nowTs - lastTs) / 1000)) : 1 / 60;
-      lastTs = nowTs;
-      drawFrame(true, dt);
-      rafId = window.requestAnimationFrame(loop);
-    };
-
-    const handleVisibilityChange = () => {
-      isHidden = document.visibilityState === 'hidden';
-      if (isHidden) {
-        if (rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        lastTs = 0;
-      } else if (!reducedMotion && !rafId) {
-        lastTs = 0;
-        rafId = window.requestAnimationFrame(loop);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    if (reducedMotion) {
-      drawFrame(false, 1 / 60);
-    } else if (!isHidden) {
-      rafId = window.requestAnimationFrame(loop);
-    }
-
+    document.addEventListener('visibilitychange', syncPlayback);
     return () => {
       resizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', syncPlayback);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [activeDeckId]);

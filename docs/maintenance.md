@@ -17,12 +17,12 @@
 | 要改的内容 | 文件 |
 | --- | --- |
 | 导航、「关于我的」菜单、联系锚点、站内路径 | [site.ts](../src/site.ts)、[SiteHeader.tsx](../src/components/SiteHeader.tsx)、[SiteFooter.tsx](../src/components/SiteFooter.tsx)、[BrandWordmark.tsx](../src/components/BrandWordmark.tsx) |
-| 首页首屏（黑胶唱片） | [HomeHeroVinylSection.tsx](../src/components/HomeHeroVinylSection.tsx) |
+| 首页首屏（黑胶唱片） | [HomeHeroVinylSection.tsx](../src/components/HomeHeroVinylSection.tsx) 逐段计算 AI 螺旋路线，文字和拖尾共用路径，由 Web Animations API 播放 |
 | 首页项目卡片 | [toolsShowcase.ts](../src/constants/toolsShowcase.ts)，展示组件为 [ToolsSection.tsx](../src/components/ToolsSection.tsx) |
-| 首页「数智灵言」语录 | [testimonials.ts](../src/constants/testimonials.ts) |
+| 首页「数智灵言」语录 | [testimonials.ts](../src/constants/testimonials.ts) 保存原文，[TestimonialsSection.tsx](../src/components/TestimonialsSection.tsx) 控制分行和速度。三行卡片等宽，进入视口后按实际宽度补齐滚动副本 |
 | 首页「数智履痕」 | [FeatureCardsSection.tsx](../src/components/FeatureCardsSection.tsx) |
 | 首页联系区与二维码 | [StartBuildingSection.tsx](../src/components/StartBuildingSection.tsx)、[src/assets/contact/](../src/assets/contact/) |
-| 案发现场作品卡片 | [sceneProjects.ts](../src/constants/sceneProjects.ts)，卡片插图在 [ProjectCardMockup.tsx](../src/components/ProjectCardMockup.tsx) 中按 `id` 匹配 |
+| 案发现场作品卡片 | [sceneProjects.ts](../src/constants/sceneProjects.ts)，插图在 [ProjectCardMockup.tsx](../src/components/ProjectCardMockup.tsx) 中按 `id` 匹配。案发现场首卡传入 `priority`，首页按屏幕高度选择预加载或懒加载。修改首页首屏高度时同步核对 `media` 条件 |
 | 本地 AI 群组演示 | [LocalAiGroupPage.tsx](../src/features/local-ai-group/LocalAiGroupPage.tsx)、[demoData.ts](../src/features/local-ai-group/demoData.ts) |
 | 思维现场列表 | [FiguresPage.tsx](../src/pages/FiguresPage.tsx) |
 | 人物对话页 | [FigureChatPage.tsx](../src/features/figure-chat/FigureChatPage.tsx)、[shared.ts](../src/features/figure-chat/shared.ts) |
@@ -144,6 +144,7 @@ flowchart LR
 | PPT → 宿主 | `ROADSHOW_DECK_CMD` | `cmd: 'toggleFocus' \| 'escape'` |
 
 - **待机动画**：修改 `ROADSHOW_STANDBY_MODE`，可选 `tree`（粒子圣诞树，默认）、`earth`（粒子地球）、`torus`（蓝色光环）。只能在代码里切换，页面上不提供按钮。
+- [standbyQuality.ts](../src/components/roadshow/standbyQuality.ts) 按 60、30、20 帧三个上限调整粒子采样和画布分辨率。小屏、触屏或硬件资源较少的设备最高使用 30 帧档。每 1.2 秒检查绘制耗时和实际帧间隔，连续四次有余量才升一档。调试时可查看待机画布的 `data-quality`。巨幕离屏、标签页隐藏或放映时停止粒子绘制。
 
 ## 7. AI 工作日志
 
@@ -196,6 +197,8 @@ flowchart LR
 - 两种额度都依赖 `AUTH_SESSION_SECRET`、`AUTH_KV_ENABLED=true`、`KV_REST_API_URL` 和 `KV_REST_API_TOKEN`，缺一项都不会调用真实模型。
 
 ### 邮箱验证码登录（默认关闭）
+
+列表、人物对话和集思录通过 [DeferredEmailLogin.tsx](../src/features/email-auth/DeferredEmailLogin.tsx) 在首次打开时加载表单及其 CSS。保留挂载的表单实例可延续验证码倒计时。新增登录入口时沿用这个组件，直接静态导入 `EmailLoginModal` 会让表单重新进入首屏。
 
 1. 在 Resend 中验证 `mail.liutongxue.com.cn`。
 2. 配置 `RESEND_API_KEY`、`RESEND_FROM_EMAIL`、`AUTH_SESSION_SECRET` 和 KV 变量。

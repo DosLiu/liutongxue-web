@@ -1,0 +1,26 @@
+.login-loading {
+  margin: auto;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-modal);
+  padding: 12px 18px;
+  font-size: 14px;
+  animation: login-loading-in 120ms 150ms backwards;
+}
+
+.login-loading::backdrop {
+  background: var(--bg-scrim);
+  animation: login-loading-in 120ms 150ms backwards;
+}
+
+.login-loading button {
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--accent);
+}
+
+@keyframes login-loading-in {
+  from { opacity: 0; }
+}

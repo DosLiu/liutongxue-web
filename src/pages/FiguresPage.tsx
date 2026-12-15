@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
-import EmailLoginModal from '../features/email-auth/EmailLoginModal';
+import DeferredEmailLogin from '../features/email-auth/DeferredEmailLogin';
 import { useEmailAuth } from '../features/email-auth/useEmailAuth';
 import steveJobsAvatar from '../assets/figures/steve-jobs.webp';
 import elonMuskAvatar from '../assets/figures/elon-musk.webp';
@@ -209,7 +209,7 @@ export default function FiguresPage() {
 
       <SiteFooter surface="dark" />
 
-      <EmailLoginModal
+      <DeferredEmailLogin
         open={isLoginOpen}
         theme="dark"
         dailyLimit={auth.dailyLimit}

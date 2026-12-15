@@ -70,24 +70,17 @@ export default function HomeHeroVinylSection() {
     if (!stage || !heroSlot || !relaySlot || !lyricSlot || !flyer) return;
 
     let timerId = 0;
-    let rafId = 0;
+    const flightAnimations: Animation[] = [];
     let disposed = false;
     let inViewport = true;
-    const reducedMotion = isSiteReducedMotion();
+    const reducedMotion = isSiteReducedMotion() || !flyer.animate;
 
     const clearScheduled = () => {
-      if (timerId) {
-        window.clearTimeout(timerId);
-        timerId = 0;
-      }
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
+      window.clearTimeout(timerId);
+      timerId = 0;
     };
 
-    const measureSlot = (el: HTMLElement, rotation = 0): FlightPoint => {
-      const stageRect = stage.getBoundingClientRect();
+    const measureSlot = (el: HTMLElement, stageRect: DOMRect, rotation = 0): FlightPoint => {
       const rect = el.getBoundingClientRect();
       const visualScale = Number(el.dataset.visualScale || '1');
       const fontSize = (parseFloat(window.getComputedStyle(el).fontSize) || 16) * visualScale;
@@ -101,9 +94,11 @@ export default function HomeHeroVinylSection() {
 
     const hideFlyer = () => {
       flyer.classList.remove('is-flying');
-      trailRefs.current.forEach((dot) => {
-        if (dot) dot.style.opacity = '0';
-      });
+      for (const animation of flightAnimations) {
+        animation.onfinish = null;
+        animation.cancel();
+      }
+      flightAnimations.length = 0;
     };
 
     const setRestState = (target: 'hero' | 'lyric') => {
@@ -113,18 +108,12 @@ export default function HomeHeroVinylSection() {
       if (target === 'hero') {
         heroSlot.classList.remove('is-empty');
         lyricSlot.classList.add('is-empty');
-        heroSlot.classList.remove('is-landed');
-        void heroSlot.offsetWidth;
         heroSlot.classList.add('is-landed');
         timerId = window.setTimeout(() => startFlight('lyric'), HERO_HOLD_MS);
       } else {
         heroSlot.classList.add('is-empty');
         lyricSlot.classList.remove('is-empty');
-        if (sleeve) {
-          sleeve.classList.remove('is-catching');
-          void sleeve.offsetWidth;
-          sleeve.classList.add('is-catching');
-        }
+        sleeve?.classList.add('is-catching');
         timerId = window.setTimeout(() => startFlight('hero'), LYRIC_HOLD_MS);
       }
     };
@@ -132,9 +121,6 @@ export default function HomeHeroVinylSection() {
     const flyBetween = (from: FlightPoint, to: FlightPoint, durationMs: number, onArrival: () => void) => {
       const baseFontSize = Math.max(from.fontSize, to.fontSize);
       flyer.style.fontSize = `${baseFontSize}px`;
-      const halfW = flyer.offsetWidth / 2;
-      const halfH = flyer.offsetHeight / 2;
-
       const fromScale = from.fontSize / baseFontSize;
       const toScale = to.fontSize / baseFontSize;
       const isCompact = window.innerWidth <= 640;
@@ -165,53 +151,38 @@ export default function HomeHeroVinylSection() {
         };
       };
 
-      const placeFlyer = (x: number, y: number, rotation: number, scale: number) => {
-        flyer.style.transform = `translate3d(${(x - halfW).toFixed(2)}px, ${(y - halfH).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-      };
+      // 每段只采样一次。文字和拖尾复用同一路径，以播放延迟错开星尘，不在每帧读写 DOM。
+      const steps = Math.ceil(durationMs / 20);
+      const samples = Array.from({ length: steps + 1 }, (_, index) => {
+        const progress = index / steps;
+        const p = sampleSpiralPos(progress);
+        const scale = fromScale + (toScale - fromScale) * p.t + p.envelope * 0.1;
+        const bank = -Math.sin(p.angle) * spiralDir * 18 * p.envelope;
+        const angle = from.rotation + (to.rotation - from.rotation) * p.t + bank;
+        const position = `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0) translate(-50%, -50%)`;
+        return {
+          transform: `${position} rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(4)})`,
+          position,
+          fade: Math.sin(progress * Math.PI) * 0.45
+        };
+      });
 
-      placeFlyer(from.cx, from.cy, from.rotation, fromScale);
       flyer.classList.add('is-flying');
-
-      const startTime = performance.now();
-
-      const step = (now: number) => {
-        if (disposed) return;
-        const rawT = Math.min(1, (now - startTime) / durationMs);
-        const p = sampleSpiralPos(rawT);
-
-        const midLift = p.envelope * 0.1;
-        const scale = fromScale + (toScale - fromScale) * p.t + midLift;
-        // 螺旋飞行时随横向切线微微压弯倾斜，丝滑灵动且保持 AI 清晰可读
-        const bankAngle = -Math.sin(p.angle) * spiralDir * 18 * p.envelope;
-        const rotation = from.rotation + (to.rotation - from.rotation) * p.t + bankAngle;
-
-        placeFlyer(p.x, p.y, rotation, scale);
-
-        // 5 颗极轻柔蓝色星尘拖尾，凸显随机螺旋轨迹（不含任何重复文字）
-        for (let i = 0; i < TRAIL_COUNT; i += 1) {
-          const dot = trailRefs.current[i];
-          if (!dot) continue;
-          const lagT = rawT - (i + 1) * 0.028;
-          if (lagT <= 0.01 || lagT >= 0.99) {
-            dot.style.opacity = '0';
-            continue;
-          }
-          const tp = sampleSpiralPos(lagT);
-          const fade = Math.sin(Math.PI * lagT) * (1 - i / (TRAIL_COUNT + 0.5)) * 0.45;
-          const dotScale = 1 - i * 0.14;
-          dot.style.opacity = fade.toFixed(3);
-          dot.style.transform = `translate3d(${tp.x.toFixed(2)}px, ${tp.y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(2)})`;
-        }
-
-        if (rawT < 1) {
-          rafId = window.requestAnimationFrame(step);
-        } else {
-          rafId = 0;
-          onArrival();
-        }
-      };
-
-      rafId = window.requestAnimationFrame(step);
+      const flight = flyer.animate(samples.map(({ transform }) => ({ transform })), {
+        duration: durationMs, fill: 'both'
+      });
+      flight.onfinish = onArrival;
+      flightAnimations.push(flight);
+      trailRefs.current.forEach((dot, i) => {
+        if (!dot) return;
+        const frames = samples.map(({ position, fade }) => ({
+          transform: `${position} scale(${1 - i * 0.14})`,
+          opacity: fade * (1 - i / (TRAIL_COUNT + 0.5))
+        }));
+        flightAnimations.push(dot.animate(frames, {
+          duration: durationMs, delay: (i + 1) * 0.028 * durationMs
+        }));
+      });
     };
 
     const startFlight = (dest: 'hero' | 'lyric') => {
@@ -220,24 +191,31 @@ export default function HomeHeroVinylSection() {
       if (document.hidden) return;
 
       const cardAngle = window.innerWidth <= 640 ? -1.1 : -1.5;
-      const hero = measureSlot(heroSlot);
+      const stageRect = stage.getBoundingClientRect();
+      const hero = measureSlot(heroSlot, stageRect);
+      const other = dest === 'hero'
+        ? measureSlot(lyricSlot, stageRect, cardAngle)
+        : measureSlot(relaySlot, stageRect);
+
+      heroSlot.classList.remove('is-landed');
+      sleeve?.classList.remove('is-catching');
       heroSlot.classList.add('is-empty');
       lyricSlot.classList.add('is-empty');
-
       if (dest === 'hero') {
-        flyBetween(measureSlot(lyricSlot, cardAngle), hero, FLIGHT_MS, () => setRestState('hero'));
+        flyBetween(other, hero, FLIGHT_MS, () => setRestState('hero'));
         return;
       }
 
-      const relay = measureSlot(relaySlot);
+      const relay = other;
       flyBetween(hero, relay, RELAY_APPROACH_MS, () => {
         hideFlyer();
         relaySlot.classList.add('is-relaying');
 
         timerId = window.setTimeout(() => {
           timerId = 0;
+          const lyric = measureSlot(lyricSlot, stage.getBoundingClientRect(), cardAngle);
           relaySlot.classList.remove('is-relaying');
-          flyBetween(relay, measureSlot(lyricSlot, cardAngle), FLIGHT_MS - RELAY_APPROACH_MS, () => setRestState('lyric'));
+          flyBetween(relay, lyric, FLIGHT_MS - RELAY_APPROACH_MS, () => setRestState('lyric'));
         }, RELAY_HOLD_MS);
       });
     };
@@ -246,7 +224,8 @@ export default function HomeHeroVinylSection() {
       clearScheduled();
       hideFlyer();
       relaySlot.classList.remove('is-relaying');
-      heroSlot.classList.remove('is-empty');
+      heroSlot.classList.remove('is-empty', 'is-landed');
+      sleeve?.classList.remove('is-catching');
       lyricSlot.classList.add('is-empty');
     };
 
@@ -265,11 +244,9 @@ export default function HomeHeroVinylSection() {
       resetToHero(1200);
     };
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        parkAtHero();
-      } else {
-        resetToHero(1400);
-      }
+      stage.classList.toggle('is-offscreen', document.hidden || !inViewport);
+      if (document.hidden) parkAtHero();
+      else resetToHero(1400);
     };
 
     const observer =
@@ -279,7 +256,7 @@ export default function HomeHeroVinylSection() {
               const visible = entries.some((entry) => entry.isIntersecting);
               if (visible === inViewport) return;
               inViewport = visible;
-              stage.classList.toggle('is-offscreen', !visible);
+              stage.classList.toggle('is-offscreen', document.hidden || !visible);
               if (!visible) {
                 parkAtHero();
               } else {
