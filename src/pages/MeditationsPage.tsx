@@ -2,6 +2,7 @@ import { FormEvent, KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect,
 import { FIGURE_CHAT_HISTORY_LIMIT } from '../../api/_lib/figure-chat-limits.js';
 import type { FigureChatQuota, IncomingMessage } from '../../api/_lib/figure-chat.js';
 import SiteHeader from '../components/SiteHeader';
+import MeditationCover from '../components/MeditationCover';
 import {
   LIT_MEDITATION_BOOKS,
   MEDITATION_BOOKS,
@@ -1199,18 +1200,7 @@ export default function MeditationsPage() {
                     openBookCinema(litIndex);
                   }}
                 >
-                  <div className="med-book__shell">
-                    <img
-                      className="med-book__cover-img"
-                      src={book.thumbnailSrc}
-                      alt={`《${book.title}》真实封面`}
-                      width={196}
-                      height={272}
-                      loading={litIndex === 0 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      draggable={false}
-                    />
-                  </div>
+                  <MeditationCover book={book} priority={litIndex === 0} />
                   <span className="med-book__hover-cta">点击向这本书提问 ›</span>
                 </button>
               );
@@ -1586,15 +1576,7 @@ export default function MeditationsPage() {
           <div className="med-cinema__stage">
             <div className="med-cinema__book-col">
               <div className="med-cinema__big-book">
-                <picture className="med-cinema__big-book-frame">
-                  <source media="(max-width: 767px)" srcSet={activeBook.thumbnailSrc} />
-                  <img
-                    className="med-book__cover-img"
-                    src={activeBook.coverSrc}
-                    alt={`《${activeBook.title}》真实封面`}
-                    decoding="async"
-                  />
-                </picture>
+                <MeditationCover key={activeBook.id} book={activeBook} detail />
               </div>
               <a href={sitePaths.figuresLiuDongsheng} className="med-cinema__sync-pill">
                 <i aria-hidden="true" />

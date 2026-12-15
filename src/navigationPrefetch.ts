@@ -4,6 +4,77 @@ export function canPrefetch(connection?: Connection) {
   return !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
 }
 
+const getConnection = () => (navigator as Navigator & { connection?: Connection & EventTarget }).connection;
+export const COVER_RETRY_DELAYS = [500, 1500];
+
+// 等当前页面加载完再利用浏览器空闲时间。请求地址与书桌一致，跨页面复用 HTTP 缓存。
+export function installCoverPrefetch(sources: readonly string[]) {
+  const connection = getConnection();
+  const queue = sources.map(src => ({ src, attempt: 0 }));
+  const retries = new Set<number>();
+  let active = 0;
+  let disposed = false;
+  let cancelIdle: (() => void) | undefined;
+
+  function ready() {
+    return !disposed && document.readyState === 'complete' && !document.hidden && navigator.onLine &&
+      canPrefetch(connection) && queue.length > 0 && active < 3;
+  }
+
+  function fill() {
+    cancelIdle = undefined;
+    while (ready()) {
+      const { src, attempt } = queue.shift()!;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.decoding = 'async';
+      const finish = (failed: boolean) => {
+        active--;
+        // 失败的缩略图退避后排到队尾。仅在书桌上才会请求备用原图。
+        if (!disposed && failed && attempt < COVER_RETRY_DELAYS.length) {
+          const id = window.setTimeout(() => {
+            retries.delete(id);
+            queue.push({ src, attempt: attempt + 1 });
+            schedule();
+          }, COVER_RETRY_DELAYS[attempt]);
+          retries.add(id);
+        }
+        schedule();
+      };
+      image.onload = () => finish(false);
+      image.onerror = () => finish(true);
+      active++;
+      image.src = src;
+    }
+  }
+
+  function schedule() {
+    if (!ready() || cancelIdle) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(fill);
+      cancelIdle = () => window.cancelIdleCallback(id);
+    } else {
+      const id = window.setTimeout(fill, 300);
+      cancelIdle = () => window.clearTimeout(id);
+    }
+  }
+
+  window.addEventListener('load', schedule, { once: true });
+  window.addEventListener('online', schedule);
+  document.addEventListener('visibilitychange', schedule);
+  connection?.addEventListener?.('change', schedule);
+  schedule();
+  return () => {
+    disposed = true;
+    cancelIdle?.();
+    retries.forEach(id => window.clearTimeout(id));
+    window.removeEventListener('load', schedule);
+    window.removeEventListener('online', schedule);
+    document.removeEventListener('visibilitychange', schedule);
+    connection?.removeEventListener?.('change', schedule);
+  };
+}
+
 // 构建时生成的清单只包含其他 SSG 页面及其尚未加载的入口 JS / CSS。
 // 保留浏览器的原生跳转，不执行目标页面脚本，也不为每个链接安装监听器。
 export function installNavigationPrefetch() {
@@ -27,7 +98,7 @@ export function installNavigationPrefetch() {
 
   function prefetch(anchor: HTMLAnchorElement) {
     if (pages.size >= 3 || document.hidden || !navigator.onLine || !anchor.isConnected) return;
-    if (!canPrefetch((navigator as Navigator & { connection?: Connection }).connection)) return;
+    if (!canPrefetch(getConnection())) return;
     if (anchor.target && anchor.target !== '_self') return;
     if (anchor.origin !== location.origin || anchor.search || anchor.hasAttribute('download') || anchor.relList.contains('external')) return;
     const path = anchor.pathname;

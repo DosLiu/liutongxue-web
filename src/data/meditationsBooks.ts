@@ -1,31 +1,18 @@
+import { meditationThumbnails } from './meditationThumbnails';
 import xuehuitiwenCover from '../assets/meditations/xuehuitiwen-cover.webp';
-import xuehuitiwenThumb from '../assets/meditations/thumbs/xuehuitiwen-thumb.webp';
 import dingweiCover from '../assets/meditations/dingwei-cover.webp';
-import dingweiThumb from '../assets/meditations/thumbs/dingwei-thumb.webp';
 import guanggaorendezibaiCover from '../assets/meditations/guanggaorendezibai-cover.webp';
-import guanggaorendezibaiThumb from '../assets/meditations/thumbs/guanggaorendezibai-thumb.webp';
 import jingtoudeyufaCover from '../assets/meditations/jingtoudeyufa-cover.webp';
-import jingtoudeyufaThumb from '../assets/meditations/thumbs/jingtoudeyufa-thumb.webp';
 import jieshiCover from '../assets/meditations/jieshi-cover.webp';
-import jieshiThumb from '../assets/meditations/thumbs/jieshi-thumb.webp';
 import zhujueCover from '../assets/meditations/zhujue-cover.webp';
-import zhujueThumb from '../assets/meditations/thumbs/zhujue-thumb.webp';
 import qianyishiCover from '../assets/meditations/qianyishi-cover.webp';
-import qianyishiThumb from '../assets/meditations/thumbs/qianyishi-thumb.webp';
 import qianyishizhimenCover from '../assets/meditations/qianyishizhimen-cover.webp';
-import qianyishizhimenThumb from '../assets/meditations/thumbs/qianyishizhimen-thumb.webp';
 import yinbaodianCover from '../assets/meditations/yinbaodian-cover.webp';
-import yinbaodianThumb from '../assets/meditations/thumbs/yinbaodian-thumb.webp';
 import yingxiangliCover from '../assets/meditations/yingxiangli-cover.webp';
-import yingxiangliThumb from '../assets/meditations/thumbs/yingxiangli-thumb.webp';
 import yiqiecongguanggaokaishiCover from '../assets/meditations/yiqiecongguanggaokaishi-cover.webp';
-import yiqiecongguanggaokaishiThumb from '../assets/meditations/thumbs/yiqiecongguanggaokaishi-thumb.webp';
 import boyilunCover from '../assets/meditations/boyilun-cover.webp';
-import boyilunThumb from '../assets/meditations/thumbs/boyilun-thumb.webp';
 import wodefendouCover from '../assets/meditations/wodefendou-cover.webp';
-import wodefendouThumb from '../assets/meditations/thumbs/wodefendou-thumb.webp';
 import diyixingyuanliCover from '../assets/meditations/diyixingyuanli-cover.webp';
-import diyixingyuanliThumb from '../assets/meditations/thumbs/diyixingyuanli-thumb.webp';
 
 export type MeditationBookCategory = 'thinking' | 'product' | 'ai' | 'mind';
 
@@ -105,7 +92,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '我的奋斗',
     englishTitle: 'MEIN KAMPF · CRITICAL READING',
     author: '历史批判研读 · Ralph Manheim 英译本底本',
-    thumbnailSrc: wodefendouThumb,
+    thumbnailSrc: meditationThumbnails.wodefendou,
     coverSrc: wodefendouCover,
     thesis:
       '以历史研读、史料校勘与媒体识读为方法，拆开作者陈述、版本异文与独立证据，逐项核查单一归因、宣传闭环、制度权利链与扩张正当化叙述。',
@@ -123,7 +110,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '学会提问',
     englishTitle: 'ASKING THE RIGHT QUESTIONS',
     author: '[美] 尼尔·布朗 / 斯图尔特·基利 · 原书第 11 版',
-    thumbnailSrc: xuehuitiwenThumb,
+    thumbnailSrc: meditationThumbnails.xuehuitiwen,
     coverSrc: xuehuitiwenCover,
     thesis:
       '用一连串关键问题检查他人和自己的论证，按理由、证据和具体情境形成可修正的判断，并用好奇的方式把判断带回对话和行动。',
@@ -141,7 +128,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '第一性原理',
     englishTitle: 'FIRST PRINCIPLES',
     author: '李善友 · 人民邮电出版社',
-    thumbnailSrc: diyixingyuanliThumb,
+    thumbnailSrc: meditationThumbnails.diyixingyuanli,
     coverSrc: diyixingyuanliCover,
     thesis:
       '经验总有适用边界：先显性化支撑旧系统的基石假设，按公理化演绎重构新前提实现破界创新与第二曲线，再用思想实验、逻辑三洽与反证条件持续校准判断。',
@@ -159,7 +146,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '博弈论与经济行为',
     englishTitle: 'THEORY OF GAMES AND ECONOMIC BEHAVIOR',
     author: '[美] 约翰·冯·诺伊曼 / 奥斯卡·摩根斯顿 · 三联书店',
-    thumbnailSrc: boyilunThumb,
+    thumbnailSrc: meditationThumbnails.boyilun,
     coverSrc: boyilunCover,
     thesis:
       '从行动规则、信息集与效用标定出发，先算二人零和的极小极大保障，再用联盟特征函数、占优与稳定集检验多人合作、表决与市场议价的稳健分配。',
@@ -188,7 +175,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '定位',
     englishTitle: 'POSITIONING',
     author: '[美] 阿尔·里斯 / 杰克·特劳特 · 机械工业出版社中文版',
-    thumbnailSrc: dingweiThumb,
+    thumbnailSrc: meditationThumbnails.dingwei,
     coverSrc: dingweiCover,
     thesis:
       '从受众真实的选择情境与已有心智阶梯出发，找到有需求、可区分且能持续兑现的心智位置，并用命名、信任状、传播表达与真实运营不断强化同一认知。',
@@ -213,7 +200,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '影响力',
     englishTitle: 'INFLUENCE, NEW AND EXPANDED',
     author: '[美] 罗伯特·西奥迪尼 · 闾佳译 · 全新升级版',
-    thumbnailSrc: yingxiangliThumb,
+    thumbnailSrc: meditationThumbnails.yingxiangli,
     coverSrc: yingxiangliCover,
     thesis:
       '人在时间与精力有限时会借助互惠、喜好、社会认同、权威、稀缺、承诺与一致、联盟七类线索快速决策；看清线索是否真实切题，既能诚实提出请求，也能守住独立判断。',
@@ -235,7 +222,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '一个广告人的自白',
     englishTitle: 'CONFESSIONS OF AN ADVERTISING MAN',
     author: '[美] 大卫·奥格威 · 林桦译',
-    thumbnailSrc: guanggaorendezibaiThumb,
+    thumbnailSrc: meditationThumbnails.guanggaorendezibai,
     coverSrc: guanggaorendezibaiCover,
     thesis:
       '以产品事实和买方真实需求发现可兑现的消费者承诺，让标题、主图、分镜与事实证明指向同一品牌形象，并通过可比小测与专业交付持续兑现转化与长期复购。',
@@ -253,7 +240,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '镜头的语法',
     englishTitle: 'GRAMMAR OF THE SHOT',
     author: '[美] 罗伊·汤普森 / 克里斯托弗·J·鲍恩 · 李蕊译',
-    thumbnailSrc: jingtoudeyufaThumb,
+    thumbnailSrc: meditationThumbnails.jingtoudeyufa,
     coverSrc: jingtoudeyufaCover,
     thesis:
       '把剧本和叙事意图转化为清晰可剪的镜头语言：先定观众必须看懂的信息，再统筹景别、构图、焦距、光影、轴线与运镜，为剪辑台交付连贯可靠的画面。',
@@ -271,7 +258,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '借势',
     englishTitle: 'LEVERAGING MOMENTUM',
     author: '金枪大叔 · 北京联合出版公司',
-    thumbnailSrc: jieshiThumb,
+    thumbnailSrc: meditationThumbnails.jieshi,
     coverSrc: jieshiCover,
     thesis:
       '小品牌不必为每条认知和每次接触从头付钱：从顾客已有认知与真实场景出发，借可核查的外部势能，把有限资源集中打透一个看得清的局部并持续验证。',
@@ -289,7 +276,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '主角',
     englishTitle: 'PROTAGONIST',
     author: '金枪大叔 · 湖南文艺出版社',
-    thumbnailSrc: zhujueThumb,
+    thumbnailSrc: meditationThumbnails.zhujue,
     coverSrc: zhujueCover,
     thesis:
       '普通人可以借流媒体把真实的经历、个性和作品变成可识别的个人品牌，再以持续的价值供给和可靠交付，把注意力积累成信任、指名选择与商业溢价。',
@@ -307,7 +294,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '潜意识',
     englishTitle: 'THE POWER OF YOUR SUBCONSCIOUS MIND',
     author: '[美] 约瑟夫·墨菲 · 吴忌寒译',
-    thumbnailSrc: qianyishiThumb,
+    thumbnailSrc: meditationThumbnails.qianyishi,
     coverSrc: qianyishiCover,
     thesis:
       '察觉自己早已习惯相信的大前提与自动反应，把模糊愿望落成可接纳的短句、可排练的头脑电影和可验证的下一步行动，同时把练习意图与现实证据清清楚楚分开。',
@@ -325,7 +312,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '潜意识之门',
     englishTitle: 'GENERATIVE TRANCE',
     author: '[美] 斯蒂芬·吉利根 · 洪伟凯译',
-    thumbnailSrc: qianyishizhimenThumb,
+    thumbnailSrc: meditationThumbnails.qianyishizhimen,
     coverSrc: qianyishizhimenCover,
     thesis:
       '当旧的身份地图和神经肌肉锁结让人反复卡住时，先建立中正、开放、有资源的状态，让有意识的正向意图与创造性潜意识合作，并把新选择带回日常检验。',
@@ -343,7 +330,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '引爆点',
     englishTitle: 'THE TIPPING POINT',
     author: '[加] 马尔科姆·格拉德威尔 · 钱清 / 覃爱冬译',
-    thumbnailSrc: yinbaodianThumb,
+    thumbnailSrc: meditationThumbnails.yinbaodian,
     coverSrc: yinbaodianCover,
     thesis:
       '流行与行为扩散不会凭空爆发，而是取决于传播者的网络位置、信息或体验的附着力以及当下情境；先把变化量化，再用小规模对照试验检验最能撬动结果的局部干预。',
@@ -361,7 +348,7 @@ export const MEDITATION_BOOKS: readonly MeditationBook[] = [
     title: '一切从广告开始',
     englishTitle: 'SCIENTIFIC ADVERTISING & MY LIFE IN ADVERTISING',
     author: '[美] 克劳德·霍普金斯 · 阮斯晗译',
-    thumbnailSrc: yiqiecongguanggaokaishiThumb,
+    thumbnailSrc: meditationThumbnails.yiqiecongguanggaokaishi,
     coverSrc: yiqiecongguanggaokaishiCover,
     thesis:
       '把广告当作一场可以追踪的推销：从具体买家的使用任务与真实购买障碍出发，用可核验的事实、试用和完整文案促成下单，再凭回应、获客成本、复购与回款决定保留或放量。',

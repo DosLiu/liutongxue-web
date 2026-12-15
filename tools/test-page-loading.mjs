@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
-import { canPrefetch } from '../src/navigationPrefetch.ts';
+import { canPrefetch, installCoverPrefetch } from '../src/navigationPrefetch.ts';
 import { TESTIMONIALS } from '../src/constants/testimonials.ts';
 import { createStandbyQuality, standbyCeiling } from '../src/components/roadshow/standbyQuality.ts';
 
@@ -35,6 +35,80 @@ test('省流量和慢速网络跳过预取', () => {
   }
   assert.equal(canPrefetch({ effectiveType: '4g' }), true);
   assert.equal(canPrefetch(), true);
+});
+
+test('书封在页面加载后的空闲期最多并发三张，切后台或弱网暂停，恢复后继续', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const requests = [];
+  const idle = new Set();
+  const connection = Object.assign(new EventTarget(), { effectiveType: '4g', saveData: false });
+  const document = Object.assign(new EventTarget(), { readyState: 'loading', hidden: false });
+  const window = Object.assign(new EventTarget(), {
+    setTimeout, clearTimeout,
+    requestIdleCallback(fn) { idle.add(fn); return fn; },
+    cancelIdleCallback(fn) { idle.delete(fn); }
+  });
+  const globals = {
+    document, window, navigator: { connection, onLine: true },
+    Image: class { constructor() { requests.push(this); } }
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+  }
+  const flush = () => {
+    for (const fn of [...idle]) { idle.delete(fn); fn(); }
+  };
+  const urls = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const dispose = installCoverPrefetch(urls);
+  flush();
+  assert.equal(requests.length, 0);
+  document.readyState = 'complete';
+  window.dispatchEvent(new Event('load'));
+  assert.equal(requests.length, 0);
+  flush();
+  assert.deepEqual(requests.map(image => image.src), urls.slice(0, 3));
+  assert.ok(requests.every(image => image.fetchPriority === 'low'));
+  requests[0].onerror();
+  document.hidden = true;
+  flush();
+  assert.equal(requests.length, 3);
+  document.hidden = false;
+  connection.saveData = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  flush();
+  assert.equal(requests.length, 3);
+  connection.saveData = false;
+  connection.dispatchEvent(new Event('change'));
+  flush();
+  assert.deepEqual(requests.map(image => image.src), urls.slice(0, 4));
+  requests[1].onload();
+  dispose();
+  requests[2].onload();
+  t.mock.timers.tick(2000);
+  flush();
+  assert.equal(requests.length, 4);
+
+  requests.length = 0;
+  const stop = installCoverPrefetch(['retry']);
+  flush();
+  for (const [attempt, delay] of [500, 1500].entries()) {
+    requests[attempt].onerror();
+    t.mock.timers.tick(delay - 1);
+    flush();
+    assert.equal(requests.length, attempt + 1);
+    t.mock.timers.tick(1);
+    flush();
+  }
+  requests[2].onerror();
+  t.mock.timers.tick(10000);
+  flush();
+  assert.deepEqual(requests.map(r => r.src), ['retry', 'retry', 'retry']);
+  stop();
 });
 
 test('登录表单和样式独立打包，不进入初始页面和导航预取清单', () => {
@@ -110,6 +184,14 @@ test('集思录书桌使用缩略图，每本书的资料独立打包', () => {
   const source = new URL('../src/data/meditations/', import.meta.url);
   const details = readdirSync(source).filter(name => name.endsWith('.ts'));
   assert.ok(details.length > 0);
+  const images = [...html.matchAll(/<img [^>]*-thumb-[^>]+>/g)].map(m => m[0]);
+  assert.equal(images.length, details.length);
+  assert.ok(images.every(tag => tag.includes('loading="eager"')));
+  assert.equal(images.filter(tag => /fetchpriority="high"/i.test(tag)).length, 1);
+  const home = page('/');
+  assert.doesNotMatch(home, /(?:src|href)="[^"]+-(?:thumb|cover)-[^"]+\.webp"/);
+  const homeScripts = entries(home).filter(path => path.endsWith('.js')).map(path => readFileSync(dist(path), 'utf8')).join('\n');
+  assert.doesNotMatch(homeScripts, /\/assets\/[\w.-]+-cover-[\w-]+\.webp/);
   assert.doesNotMatch(html, /(?:src|href)="[^"]+-cover-[^"]+\.webp"/);
   for (const file of details) {
     const id = file.slice(0, -3);
@@ -118,6 +200,7 @@ test('集思录书桌使用缩略图，每本书的资料独立打包', () => {
     const chunk = assets.find(name => name.startsWith(id + '-') && name.endsWith('.js'));
     assert.ok(thumb && cover && chunk, id);
     assert.ok(html.includes(`src="/assets/${thumb}"`), id);
+    assert.ok(homeScripts.includes('/assets/' + thumb), id);
     assert.ok(statSync(dist('/assets/' + thumb)).size < statSync(dist('/assets/' + cover)).size, id);
     assert.ok(!starters.includes('/assets/' + chunk), id);
   }

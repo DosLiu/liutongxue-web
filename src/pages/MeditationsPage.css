@@ -242,7 +242,21 @@
   border-radius: 10px;
 }
 
+.med-book__cover-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12%;
+  text-align: center;
+  color: #413b32;
+  background: linear-gradient(115deg, #fffdf6, #f3eddf);
+  font: 600 18px/1.55 'Songti SC', 'SimSun', serif;
+  pointer-events: none;
+}
+
 .med-book__cover-img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -1676,7 +1690,13 @@
   }
 
   .med-cinema__big-book-frame .med-book__cover-img {
+    background: #fcfaf0;
     object-fit: contain;
+  }
+
+  .med-cinema__big-book-frame .med-book__cover-label {
+    font-size: 10px;
+    line-height: 1.2;
   }
 
   .med-cinema__meta {
