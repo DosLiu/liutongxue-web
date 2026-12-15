@@ -1,13 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import MotionProvider from './components/MotionProvider';
+import SiteRuntime from './components/SiteRuntime';
 import SceneAiLogsPage from './pages/SceneAiLogsPage';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MotionProvider>
+    <SiteRuntime>
       <SceneAiLogsPage />
-    </MotionProvider>
+    </SiteRuntime>
   </React.StrictMode>
 );

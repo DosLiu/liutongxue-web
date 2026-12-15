@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { m } from 'motion/react';
-import { APPLE_SPRING_DEFAULT } from '../motion';
 import './FeatureCardsSection.css';
 
 const DEFAULT_EXTRA_GROUPS = 2; // 默认桌面端：10,000,000,000+
@@ -87,28 +85,25 @@ export default function FeatureCardsSection() {
       aria-labelledby="features-title"
     >
       <div className="features-container">
-        <m.header
+        <header
           className="features-header"
-          initial={{ y: 12 }}
-          whileInView={{ y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={APPLE_SPRING_DEFAULT}
+          data-reveal="12"
+          data-threshold="0.3"
         >
           <h2 id="features-title" className="features-title">
             数智履痕
           </h2>
-        </m.header>
+        </header>
 
         <div className="bento-grid">
           {METRIC_ITEMS.map((item, index) => (
-            <m.article
+            <article
               key={item.id}
               ref={item.expandGroups ? wideCardRef : undefined}
               className={item.className}
-              initial={{ y: 16 }}
-              whileInView={{ y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ ...APPLE_SPRING_DEFAULT, delay: Math.min(index * 0.05, 0.15) }}
+              data-reveal="16"
+              data-threshold="0.2"
+              data-delay={Math.min(index * 50, 150)}
             >
               {item.expandGroups ? (
                 <p
@@ -130,7 +125,7 @@ export default function FeatureCardsSection() {
               )}
 
               <h3 className="bento-card__label">{item.label}</h3>
-            </m.article>
+            </article>
           ))}
         </div>
       </div>

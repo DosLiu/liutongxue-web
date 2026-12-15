@@ -8,6 +8,7 @@
 
 - **多页入口**：每个页面对应一个 `index.html` 入口和一个 `src/<入口>.tsx` 挂载脚本。Vite 会自动收集根目录下 `index.html` 以及 `figures/`、`scene/`、`meditations/`、`roadshow/` 中所有 `index.html`，新增页面不需要修改 `vite.config.ts`。
 - **SSG 与水合**：`src/ssg/renderPage.tsx` 中的 `SSG_ROUTES` 会在构建时预渲染进 `dist/`，挂载脚本检测到 `#root` 已有内容时用 `hydrateRoot` 水合。因此组件首屏渲染不能依赖 `window`、`localStorage` 等浏览器 API，这类逻辑要放进 `useEffect`。
+- **站内预取** 由 [prerender-ssg.mjs](../tools/prerender-ssg.mjs) 根据构建产物生成目标页清单。[navigationPrefetch.ts](../src/navigationPrefetch.ts) 在鼠标停留 100ms、键盘聚焦或触摸按下后，低优先级预取目标 HTML 和未加载的入口 JS、CSS。每页最多预取 3 个不同目标，浏览器报告省流量、离线或 3G 及以下时跳过。
 - **前后端共享代码**：`api/_lib/*.js` 是纯 JS 加同名 `.d.ts`，服务端和前端都会引用。例如 `src/features/figure-chat/core.ts` 直接 re-export `api/_lib/figure-chat.js`。修改函数签名时，要同步更新 `.d.ts`。只能在服务端运行的模块（`bookshelf-skill.js`、`remote-skill.js`、`digital-human-skill.js`、`auth.js`）不能被前端引用。
 - **视觉规范**：样式改动遵循 [DESIGN.md](../DESIGN.md)。整体为 Apple 风格，颜色只用 CSS 变量，不使用 `transition: all`，移动端用 `100dvh`，输入框字号不小于 16px。
 
@@ -41,7 +42,7 @@
 ## 3. 新增页面 / 路由的同步清单
 
 1. 新建 HTML 入口 `<路径>/index.html`，按页面主题填写 `<title>` 和 `description` 作为兜底，并引用对应的 `src/<入口>.tsx`。
-2. 新建挂载脚本，写法参照 [meditations.tsx](../src/meditations.tsx)：`hydrateRoot` / `createRoot` 二选一，外层包 `MotionProvider`。
+2. 新建挂载脚本，写法参照 [meditations.tsx](../src/meditations.tsx)：`hydrateRoot` / `createRoot` 二选一，外层包 `SiteRuntime`。
 3. 在 [site.ts](../src/site.ts) 的 `sitePaths` 中加入路径，站内链接一律引用这里。需要出现在导航中时，更新 `siteNavItems` 或 `siteAboutMenu`。
 4. 需要预渲染时，在 [renderPage.tsx](../src/ssg/renderPage.tsx) 的 `SSG_ROUTES` 和 `renderPage` 中登记该路由。
 5. 在 [criticalPageContent.ts](../src/seo/criticalPageContent.ts) 中补充页面元数据、FAQ 和结构化数据。
@@ -117,17 +118,17 @@ flowchart LR
   F -->|"失败"| G["单书兜底提示词 / BOOKSHELF_FALLBACK_SYSTEM_PROMPT"]
 ```
 
-- 前端书目（封面、坐标、原则、推荐问题）放在 [meditationsBooks.ts](../src/data/meditationsBooks.ts)。服务端书目注册表（路由关键词、Skill 文件路径）是 [bookshelf-skill.js](../api/_lib/bookshelf-skill.js) 中的 `BOOKSHELF_SKILL_BOOKS`。
+- [meditationsBooks.ts](../src/data/meditationsBooks.ts) 保存书目、封面、书桌坐标和详情加载函数。打开书籍后再加载 [对应详情](../src/data/meditations/)。服务端书目注册表（路由关键词、Skill 文件路径）是 [bookshelf-skill.js](../api/_lib/bookshelf-skill.js) 中的 `BOOKSHELF_SKILL_BOOKS`。
 - 远端目录取自 `DosLiu/shujia-skill` 的 `index.json`。内置注册表中已有、但远端 `index.json` 尚未登记的书会被自动并入目录。
 - 开关：`BOOKSHELF_SKILLS_ENABLED=false` 关闭远程书架，`BOOKSHELF_LLM_ROUTER_ENABLED=false` 只用关键词路由，`BOOKSHELF_ROUTER_MODEL` 指定路由使用的模型（默认与对话模型相同，超时 2.5 秒）。
 
 ### 上架一本书
 
-1. 封面：`src/assets/meditations/<id>-cover.webp`。
-2. [meditationsBooks.ts](../src/data/meditationsBooks.ts)：import 封面，在 `MEDITATION_BOOKS` 中添加条目（`no`、`id`、`category`、`x` / `y` 书桌坐标、`tilt`、`tone`、`thesis`、`principles`、`starterPrompts`）。只有 `isLit: true` 的书可以对话；书桌尺寸为 `MEDITATION_WORLD_WIDTH × HEIGHT`（2480 × 1620）。
+1. 把原图放在 `src/assets/meditations/<id>-cover.webp`。在装有 FFmpeg 的本机执行 `node tools/book-thumbnails.mjs <id>`，一并提交生成的 `thumbs/<id>-thumb.webp`。部署无需安装 FFmpeg。
+2. 在 [meditationsBooks.ts](../src/data/meditationsBooks.ts) 中添加书目和坐标。书桌尺寸为 2480 × 1620。点亮时设置 `isLit: true`，导入 `thumbnailSrc` 和 `coverSrc`，填写 `thesis` 和 `loadDetails: () => import('./meditations/<id>')`。在 `src/data/meditations/<id>.ts` 中按 `MeditationBookDetails` 类型默认导出 `coreIdea`、`principles`、`scenarios`、`starterPrompts`。
 3. [bookshelf-skill.js](../api/_lib/bookshelf-skill.js)：在 `BOOKSHELF_SKILL_BOOKS` 中加入同 `id` 的条目（`files`、`brief`、`aliases`、`strongTerms`、`sceneTerms`、`nonTriggers`）。
 4. `DosLiu/shujia-skill` 仓库：提交 `<id>/SKILL.md`（以及可选的 `references/`），并更新 `index.json`。
-5. （可选）[MeditationsPage.tsx](../src/pages/MeditationsPage.tsx) 的 `buildLocalPreviewFallback` 中加入本地预览用的兜底回复。
+5. （可选）[meditationsPreview.ts](../src/data/meditationsPreview.ts) 的 `buildLocalPreviewFallback` 中加入本地预览用的兜底回复。
 6. 在 [test-bookshelf-skill.mjs](../tools/test-bookshelf-skill.mjs) 中补充路由用例，运行 `npm run check`。
 
 ## 6. 路演大厅

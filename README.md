@@ -57,7 +57,7 @@
 ```mermaid
 flowchart LR
   subgraph Browser["浏览器"]
-    P["多页静态站<br/>React 19 + Motion"]
+    P["多页静态站<br/>React 19 + Vite"]
   end
 
   subgraph Vercel["Vercel"]
@@ -80,7 +80,7 @@ flowchart LR
   style S fill:#1d1d1f,stroke:#1d1d1f,color:#ffffff
 ```
 
-- **前端** — Vite 5 多入口 + React 19 + TypeScript + [Motion](https://motion.dev/)。不使用 CSS 框架，每个组件配独立 CSS 文件，颜色统一走 CSS 变量，整体遵循 Apple 风格（见 [DESIGN.md](DESIGN.md)）。
+- **前端** — Vite 5 多入口 + React 19 + TypeScript，动效采用 CSS 和 Web Animations API。不使用 CSS 框架，每个组件配独立 CSS 文件，颜色统一走 CSS 变量，整体遵循 Apple 风格（见 [DESIGN.md](DESIGN.md)）。
 - **构建** — `tsc` → `vite build` → [prerender-ssg.mjs](tools/prerender-ssg.mjs) 预渲染 **12 个核心路由**，客户端随后水合。
 - **SEO / GEO** — 构建期自动注入 canonical、OG / Twitter 卡片、JSON-LD（主体 / 面包屑 / FAQ）与 robots，同时提供 `sitemap.xml`、`llms.txt`、`llms-full.txt`。
 - **后端** — Vercel Serverless。人物与书架提示词从 GitHub Skill 仓库热加载（约每 5 分钟刷新），拉取失败时依次降级为缓存 → 内置提示词 → 演示回复，访客端不报错。
@@ -127,6 +127,7 @@ npm run check     # 构建 + 全部检查（提交前必跑）
 | 命令 | 覆盖内容 |
 | :--- | :--- |
 | `check:smoke` | 构建产物的入口、canonical、robots、SEO 标签，以及 sitemap 与真实路由是否一致 |
+| `check:loading` | 构建后的站内预取清单、慢速网络保护、书桌缩略图与书籍详情分包 |
 | `check:digital-human` | 数字分身资料仓库的拉取、缓存与降级 |
 | `check:remote-skill` | 人物远程 Skill（Fork 仓库）的加载、清洗与回退 |
 | `check:bookshelf-skill` | 集思录书架 Skill 的目录、选书路由与单书作用域 |
@@ -214,5 +215,5 @@ npm run check  ──▶  npm run preview 验收  ──▶  test 分支留档  
 ---
 
 <div align="center">
-  <sub>Built with React, Vite & Motion · <a href="https://ai.liutongxue.com.cn/">ai.liutongxue.com.cn</a></sub>
+  <sub>Built with React, Vite & TypeScript · <a href="https://ai.liutongxue.com.cn/">ai.liutongxue.com.cn</a></sub>
 </div>

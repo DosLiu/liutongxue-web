@@ -7,17 +7,17 @@
     "dev": "vite",
     "build": "tsc && vite build && node tools/prerender-ssg.mjs",
     "check:smoke": "node tools/smoke-check.mjs",
+    "check:loading": "node --test tools/test-page-loading.mjs",
     "check:digital-human": "node --test tools/test-digital-human.mjs",
     "check:remote-skill": "node --test tools/test-remote-figure-skill.mjs",
     "check:bookshelf-skill": "node --test tools/test-bookshelf-skill.mjs",
     "check:chat-review": "node --test tools/test-chat-review.mjs tools/test-chat-stream.mjs",
     "check:guest-quota": "node --test tools/test-guest-quota.mjs",
     "check:account-quota": "node --test tools/test-account-quota.mjs",
-    "check": "npm run build && npm run check:smoke && npm run check:digital-human && npm run check:remote-skill && npm run check:bookshelf-skill && npm run check:chat-review && npm run check:guest-quota && npm run check:account-quota",
+    "check": "npm run build && npm run check:smoke && npm run check:loading && npm run check:digital-human && npm run check:remote-skill && npm run check:bookshelf-skill && npm run check:chat-review && npm run check:guest-quota && npm run check:account-quota",
     "preview": "vite preview"
   },
   "dependencies": {
-    "motion": "^14.14.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

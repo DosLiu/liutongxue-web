@@ -1,17 +1,15 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import LocalAiGroupPage from './features/local-ai-group/LocalAiGroupPage';
-import { SITE_MOTION_POLICY } from './motion';
+import SiteRuntime from './components/SiteRuntime';
 import './index.css';
-
-if (typeof document !== 'undefined') {
-  document.documentElement.dataset.motion = SITE_MOTION_POLICY;
-}
 
 const rootEl = document.getElementById('root')!;
 const tree = (
   <React.StrictMode>
-    <LocalAiGroupPage />
+    <SiteRuntime>
+      <LocalAiGroupPage />
+    </SiteRuntime>
   </React.StrictMode>
 );
 

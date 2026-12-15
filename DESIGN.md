@@ -134,24 +134,16 @@
 
 ---
 
-## 4. 交互、材质与 `motion` 动效规范
+## 4. 交互、材质与动效规范
 
-项目允许引入轻量级 **`motion`**（`motion/react`），统一由公共动效配置模块管理弹簧参数，严格对齐 `apple-design`：
+全站开关位于 `src/motion.ts`。`always` 保留完整动效，`system` 跟随系统减少动态效果设置。各页面只加载所需的 CSS 与浏览器原生动画逻辑。
 
-### 弹簧预设（Spring Presets）
-```ts
-// 默认 UI 过渡：临界阻尼，干净落定，无多余弹跳
-export const APPLE_SPRING_DEFAULT = { type: 'spring', bounce: 0, duration: 0.38 } as const;
-
-// 抽屉 / 弹窗 / 浮层：利落克制
-export const APPLE_SPRING_SHEET = { type: 'spring', bounce: 0, duration: 0.32 } as const;
-
-// 物理手势松手 / 轻微触感回弹：仅在有惯性交互时使用
-export const APPLE_SPRING_MOMENTUM = { type: 'spring', bounce: 0.18, duration: 0.4 } as const;
-```
+- 首页在内容进入视口时执行一次位移动画，时长 `380ms`。静态内容始终可读。
+- 移动菜单下落与二维码弹窗缩放时长为 `320ms`，聊天气泡入场时长为 `380ms`。缓动采用 `cubic-bezier(0.22, 1, 0.36, 1)`。
+- 浮层关闭时立即标记为 `inert`，退场结束后卸载。修改退场时长时同步调整 `useExitPresence`。
 
 ### 交互细节清单
-- **零延迟按压反馈**：所有主按钮、卡片链接、发送按钮必须有即时按压态（`:active` 或 `whileTap={{ scale: 0.97 }}`，`100ms var(--ease-out)`）。
+- **零延迟按压反馈**：所有主按钮、卡片链接、发送按钮必须有即时按压态（`:active`，`100ms var(--ease-out)`）。
 - **进出路径对称**：移动端导航抽屉、二维码弹窗从哪来就回哪去；弹窗用 `opacity: 0, scale: 0.96 -> opacity: 1, scale: 1` 配合遮罩渐显。
 - **材质规范**：顶部导航栏与聊天页底部输入区使用 `backdrop-filter: saturate(180%) blur(20px)` + `var(--bg-glass)`，下方内容自然滚过其底面；仅在滚动离开顶部后显现 `1px solid var(--border-hairline)`，初始态无生硬横线。
 - **无障碍兜底（必填）**：
@@ -167,7 +159,7 @@ export const APPLE_SPRING_MOMENTUM = { type: 'spring', bounce: 0.18, duration: 0
   - 高度从 `148px` 收紧为 **`56px`**，告别悬浮黑胶囊；改为 Apple 官网式通栏半透明毛玻璃顶栏，内嵌 `max-width: var(--page-content-max)` 容器。
   - 左：简洁文字品牌标（`Liutongxue`，`-0.015em`，`600`）；中/右：轻量文字导航项（当前页深黑加粗，未选中 `#6E6E73`）；最右：「与我链接」紧凑苹果蓝实心胶囊按钮（`min-height: 32px`、`padding: 0 14px`、`font-size: 0.875rem`）。
   - 深色页面（如 `FiguresPage`）给 `<SiteHeader surface="dark" />` 自动切换深色毛玻璃顶栏。
-  - 移动端：精简双线菜单按钮，展开为从顶部平滑下落的毛玻璃面板（`APPLE_SPRING_SHEET`），支持 `Escape` 与点击外部关闭。
+  - 移动端：精简双线菜单按钮，展开为从顶部平滑下落的毛玻璃面板，支持 `Escape` 与点击外部关闭。
 - **页脚（`SiteFooter`）**：
   - 浅色雾灰 `#F5F5F7`（深色页用 `#161617`）+ 顶部 `1px` 细线 + 极简单行/双栏信息与版权，克制留白。
 
@@ -184,7 +176,7 @@ export const APPLE_SPRING_MOMENTUM = { type: 'spring', bounce: 0.18, duration: 0
 
 ### 5.3 案发现场页与弹窗（`ScenePage.tsx` / `SceneQrModal.tsx`）
 - **页面结构**：纯白首屏标题区（去掉光晕与背景网格）+ 雾灰卡片展示区（或白底配雾灰大卡，与首页卡片语言保持一致），右侧箭头用轻快水平位移 `translateX(3px)` 反馈。
-- **二维码弹窗（`SceneQrModal`）**：居中白底大圆角卡片（`--radius-xl`、`--shadow-modal`）+ 柔和暗色背景蒙版（`--bg-scrim` + `blur(8px)`）+ `motion` 缩放淡入 + 右上角 `32px` 雾灰圆形关闭按钮；保留现有的焦点陷阱与滚动锁定逻辑。
+- **二维码弹窗（`SceneQrModal`）**：居中白底大圆角卡片（`--radius-xl`、`--shadow-modal`）+ 柔和暗色背景蒙版（`--bg-scrim` + `blur(8px)`）+ CSS 缩放淡入 + 右上角 `32px` 雾灰圆形关闭按钮；保留现有的焦点陷阱与滚动锁定逻辑。
 
 ### 5.4 思维现场列表页（`FiguresPage.tsx`）
 - **整页采用深黑剧场反差（`data-surface="dark"`，纯黑 `#000000`）**：
@@ -218,7 +210,7 @@ export const APPLE_SPRING_MOMENTUM = { type: 'spring', bounce: 0.18, duration: 0
 3. **保留业务与接口层，只重做表现层**：
    - `api/` 与 `src/features/figure-chat/` 下的请求、配额、健康检查、AbortController、降级逻辑保持原样；仅改造 `FigureChatPage.tsx` 的 JSX 结构与 `FigureChatPage.css`。
 4. **依赖清理与新增**：
-   - 安装 `motion`；在确认全站不再引用 `AntigravityStarfield`、`MobileStarfield`、`CosmicCardCanvas` 后，清理这些无用文件并移除 `package.json` 中的 `three` 与 `@types/three`（显著缩减打包体积）。
+   - 优先使用 CSS 与浏览器原生动效。公共导航保持轻量，页面专用的动画逻辑放在对应入口。
 5. **每次阶段改动后必跑验证**：
    - 运行 `npm run check`（确保 TypeScript、Vite 构建、`smoke-check`、数字分身、对话审查、访客与账号额度测试全部通过）。
    - 运行 `npm run preview`，在桌面浏览器及真实手机浏览器核对首屏、滚动、弹窗、键盘弹出与暗黑/浅色交界过渡。

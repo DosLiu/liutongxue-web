@@ -1,6 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'motion/react';
-import { APPLE_REDUCED_TRANSITION, APPLE_SPRING_SHEET, useSiteReducedMotion } from '../motion';
+import { useExitPresence } from './useExitPresence';
 import BrandWordmark from './BrandWordmark';
 import { siteAboutMenu, siteContactCta, siteNavItems, sitePaths, type SiteNavKey } from '../site';
 
@@ -24,10 +23,10 @@ const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function SiteHeader(
   const aboutMenuId = useId();
   const mobileAboutId = useId();
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
-  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
   const aboutWrapRef = useRef<HTMLDivElement | null>(null);
   const aboutButtonRef = useRef<HTMLButtonElement | null>(null);
-  const shouldReduceMotion = useSiteReducedMotion();
+  const showDrawer = useExitPresence(isMobileNavOpen ? true : null);
 
   useEffect(() => {
     setCurrentPathname(window.location.pathname);
@@ -136,8 +135,6 @@ const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function SiteHeader(
       window.removeEventListener('resize', closeOnDesktop);
     };
   }, [isMobileNavOpen]);
-
-  const drawerTransition = shouldReduceMotion ? APPLE_REDUCED_TRANSITION : APPLE_SPRING_SHEET;
 
   return (
     <>
@@ -260,32 +257,22 @@ const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function SiteHeader(
         </div>
       </header>
 
-      <AnimatePresence>
-        {isMobileNavOpen ? (
-          <m.div
-            key="mobile-nav-backdrop"
+      {showDrawer ? (
+        <>
+          <div
+            inert={!isMobileNavOpen}
             className="mobile-nav-backdrop"
             data-surface={surface === 'dark' ? 'dark' : undefined}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={() => setIsMobileNavOpen(false)}
             aria-hidden="true"
           />
-        ) : null}
-        {isMobileNavOpen ? (
-          <m.nav
-            key="mobile-nav-drawer"
+          <nav
+            inert={!isMobileNavOpen}
             ref={drawerRef}
             id={mobileNavId}
             data-surface={surface === 'dark' ? 'dark' : undefined}
             className="mobile-nav-drawer"
             aria-label="移动端主导航"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-            transition={drawerTransition}
           >
             <div className="mobile-nav-drawer__inner">
               {siteNavItems.map((item) => {
@@ -376,9 +363,9 @@ const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function SiteHeader(
                 {siteContactCta.label}
               </a>
             </div>
-          </m.nav>
-        ) : null}
-      </AnimatePresence>
+          </nav>
+        </>
+      ) : null}
     </>
   );
 });

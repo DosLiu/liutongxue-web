@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import App from '../App';
-import MotionProvider from '../components/MotionProvider';
+import SiteRuntime from '../components/SiteRuntime';
 import ScenePage from '../pages/ScenePage';
 import LocalAiGroupPage from '../features/local-ai-group/LocalAiGroupPage';
 import FiguresPage from '../pages/FiguresPage';
@@ -55,13 +55,9 @@ export function renderPage(pathname: string): string | null {
     return null;
   }
 
-  if (pathname === '/scene/local-ai-group/') {
-    return renderToString(<React.StrictMode>{element}</React.StrictMode>);
-  }
-
   return renderToString(
     <React.StrictMode>
-      <MotionProvider>{element}</MotionProvider>
+      <SiteRuntime>{element}</SiteRuntime>
     </React.StrictMode>
   );
 }

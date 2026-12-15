@@ -1,32 +1,26 @@
-import { m } from 'motion/react';
 import wechatQr from '../assets/contact/wechat-qr.webp';
 import feishuQr from '../assets/contact/feishu-qr.webp';
-import { APPLE_SPRING_DEFAULT } from '../motion';
 import './StartBuildingSection.css';
 
 export default function StartBuildingSection() {
   return (
     <section id="contact" className="contact-section" aria-labelledby="contact-title">
       <div className="contact-container">
-        <m.header
+        <header
           className="contact-header"
-          initial={{ y: 12 }}
-          whileInView={{ y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={APPLE_SPRING_DEFAULT}
+          data-reveal="12"
+          data-threshold="0.3"
         >
           <h2 id="contact-title" className="contact-title">
             与我链接
           </h2>
-        </m.header>
+        </header>
 
         <div className="contact-qr-grid" aria-label="联系二维码">
-          <m.figure
+          <figure
             className="contact-qr-card"
-            initial={{ y: 14 }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={APPLE_SPRING_DEFAULT}
+            data-reveal="14"
+            data-threshold="0.2"
           >
             <img
               className="contact-qr-image"
@@ -37,14 +31,13 @@ export default function StartBuildingSection() {
               fetchPriority="low"
             />
             <figcaption className="contact-qr-caption">微信</figcaption>
-          </m.figure>
+          </figure>
 
-          <m.figure
+          <figure
             className="contact-qr-card"
-            initial={{ y: 14 }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ ...APPLE_SPRING_DEFAULT, delay: 0.06 }}
+            data-reveal="14"
+            data-threshold="0.2"
+            data-delay={60}
           >
             <img
               className="contact-qr-image"
@@ -55,7 +48,7 @@ export default function StartBuildingSection() {
               fetchPriority="low"
             />
             <figcaption className="contact-qr-caption">飞书</figcaption>
-          </m.figure>
+          </figure>
         </div>
       </div>
     </section>

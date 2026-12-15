@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import MotionProvider from '../../components/MotionProvider';
+import SiteRuntime from '../../components/SiteRuntime';
 import '../../index.css';
 import FigureChatPage from './FigureChatPage';
 import { type FigureChatConfig } from './shared';
@@ -9,9 +9,9 @@ export const mountFigureChatPage = (config: FigureChatConfig) => {
   const rootEl = document.getElementById('root')!;
   const tree = (
     <React.StrictMode>
-      <MotionProvider>
+      <SiteRuntime>
         <FigureChatPage config={config} />
-      </MotionProvider>
+      </SiteRuntime>
     </React.StrictMode>
   );
 

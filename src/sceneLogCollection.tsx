@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import MotionProvider from './components/MotionProvider';
+import SiteRuntime from './components/SiteRuntime';
 import SceneTeamLogPage from './pages/SceneTeamLogPage';
 import { resolveSceneLogCollectionRoute } from './data/scene';
 import { loadSceneLogCollection } from './data/scene/runtime';
@@ -17,9 +17,9 @@ async function mount() {
 
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <MotionProvider>
+      <SiteRuntime>
         <SceneTeamLogPage collection={collection} />
-      </MotionProvider>
+      </SiteRuntime>
     </React.StrictMode>
   );
 }

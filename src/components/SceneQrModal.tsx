@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, m } from 'motion/react';
-import { APPLE_REDUCED_TRANSITION, APPLE_SPRING_SHEET, useSiteReducedMotion } from '../motion';
+import { useExitPresence } from './useExitPresence';
 import './SceneQrModal.css';
 
 type QrModalTarget = {
@@ -16,10 +15,10 @@ type SceneQrModalProps = {
   onClose: () => void;
 };
 
-export default function SceneQrModal({ block, onClose }: SceneQrModalProps) {
+export default function SceneQrModal({ block: activeBlock, onClose }: SceneQrModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const shouldReduceMotion = useSiteReducedMotion();
-  const isOpen = Boolean(block?.qr);
+  const isOpen = Boolean(activeBlock?.qr);
+  const block = useExitPresence(activeBlock);
 
   useEffect(() => {
     if (!isOpen) {
@@ -126,67 +125,54 @@ export default function SceneQrModal({ block, onClose }: SceneQrModalProps) {
     };
   }, [isOpen]);
 
-  const panelTransition = shouldReduceMotion ? APPLE_REDUCED_TRANSITION : APPLE_SPRING_SHEET;
+  if (!block?.qr) return null;
 
   return (
-    <AnimatePresence>
-      {block?.qr ? (
-        <m.div
-          key="scene-qr-modal-backdrop"
-          className="scene-qr-modal"
-          role="presentation"
+    <div
+      inert={!isOpen}
+      className="scene-qr-modal"
+      role="presentation"
+      onClick={onClose}
+    >
+      <div
+        className="scene-qr-modal__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${block.title}小程序码`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="scene-qr-modal__close"
+          aria-label="关闭"
           onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
         >
-          <m.div
-            key="scene-qr-modal-panel"
-            className="scene-qr-modal__panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${block.title}小程序码`}
-            onClick={(event) => event.stopPropagation()}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-            transition={panelTransition}
-          >
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="scene-qr-modal__close"
-              aria-label="关闭"
-              onClick={onClose}
-            >
-              <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </button>
+          <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
 
-            <h2 className="scene-qr-modal__title">{block.title}</h2>
+        <h2 className="scene-qr-modal__title">{block.title}</h2>
 
-            {block.qr.imageSrc ? (
-              <div className="scene-qr-modal__frame">
-                <img
-                  className="scene-qr-modal__image"
-                  src={block.qr.imageSrc}
-                  alt={`${block.title}小程序码`}
-                  decoding="async"
-                  fetchPriority="high"
-                />
-              </div>
-            ) : (
-              <div className="scene-qr-modal__image scene-qr-modal__image--placeholder" aria-hidden="true">
-                小程序码待替换
-              </div>
-            )}
+        {block.qr.imageSrc ? (
+          <div className="scene-qr-modal__frame">
+            <img
+              className="scene-qr-modal__image"
+              src={block.qr.imageSrc}
+              alt={`${block.title}小程序码`}
+              decoding="async"
+              fetchPriority="high"
+            />
+          </div>
+        ) : (
+          <div className="scene-qr-modal__image scene-qr-modal__image--placeholder" aria-hidden="true">
+            小程序码待替换
+          </div>
+        )}
 
-            <p className="scene-qr-modal__caption">{block.qr.caption}</p>
-          </m.div>
-        </m.div>
-      ) : null}
-    </AnimatePresence>
+        <p className="scene-qr-modal__caption">{block.qr.caption}</p>
+      </div>
+    </div>
   );
 }

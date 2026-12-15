@@ -989,6 +989,7 @@
 }
 
 .med-cinema__big-book-frame {
+  display: block;
   position: relative;
   width: 100%;
   height: 100%;

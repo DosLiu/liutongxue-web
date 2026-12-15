@@ -1,5 +1,4 @@
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { m } from 'motion/react';
 import { FIGURE_CHAT_HISTORY_LIMIT } from '../../../api/_lib/figure-chat-limits.js';
 import steveJobsAvatar from '../../assets/figures/steve-jobs.webp';
 import elonMuskAvatar from '../../assets/figures/elon-musk.webp';
@@ -7,7 +6,7 @@ import zhangYimingAvatar from '../../assets/figures/zhang-yiming.webp';
 import johnVonNeumannAvatar from '../../assets/figures/john-von-neumann.webp';
 import alanTuringAvatar from '../../assets/figures/alan-turing.webp';
 import liuDongshengAvatar from '../../assets/figures/liu-dongsheng.webp';
-import { APPLE_REDUCED_TRANSITION, APPLE_SPRING_DEFAULT, useSiteReducedMotion } from '../../motion';
+import { isSiteReducedMotion } from '../../motion';
 import { sitePaths } from '../../site';
 import EmailLoginModal from '../email-auth/EmailLoginModal';
 import { useEmailAuth } from '../email-auth/useEmailAuth';
@@ -158,7 +157,6 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
   const requestCountRef = useRef(0);
   const sendingRef = useRef(false);
   const hasServerQuotaRef = useRef(false);
-  const shouldReduceMotion = useSiteReducedMotion();
   const activeServerQuota =
     serverQuota ?? (auth.authenticated && auth.quota ? auth.quota : undefined);
   hasServerQuotaRef.current = Boolean(activeServerQuota);
@@ -287,8 +285,8 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
       }
       return;
     }
-    if (followReplyRef.current) scrollStreamToBottom(isSending || shouldReduceMotion ? 'auto' : 'smooth');
-  }, [messages, isSending, shouldReduceMotion]);
+    if (followReplyRef.current) scrollStreamToBottom(isSending || isSiteReducedMotion() ? 'auto' : 'smooth');
+  }, [messages, isSending]);
 
   // 自动调整胶囊内输入框高度（单行起步，最多约 6 行，随文字增减与窗口缩放实时变化）
   useEffect(() => {
@@ -749,12 +747,9 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
           ) : (
             <div className="chat-messages" aria-live="polite" aria-busy={isSending}>
               {messages.map((message) => (
-                <m.article
+                <article
                   key={message.id}
                   className={`chat-bubble-row chat-bubble-row--${message.role}`}
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                  transition={shouldReduceMotion ? APPLE_REDUCED_TRANSITION : APPLE_SPRING_DEFAULT}
                 >
                   {message.role === 'assistant' ? (
                     <span className="chat-bubble-sender">{config.assistantLabel}</span>
@@ -762,16 +757,13 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
                   <div className={`chat-bubble chat-bubble--${message.role}`}>
                     <p className="chat-bubble__text">{message.content}</p>
                   </div>
-                </m.article>
+                </article>
               ))}
 
               {isSending && messages[messages.length - 1]?.role !== 'assistant' ? (
-                <m.div
-                  className="chat-bubble-row chat-bubble-row--assistant"
+                <div
+                  className="chat-bubble-row chat-bubble-row--assistant chat-bubble-row--typing"
                   aria-label={`${config.assistantLabel}正在输入`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.16 }}
                 >
                   <span className="chat-bubble-sender">{config.assistantLabel}</span>
                   <div className="chat-bubble chat-bubble--assistant chat-bubble--typing">
@@ -781,7 +773,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
                       <span />
                     </span>
                   </div>
-                </m.div>
+                </div>
               ) : null}
 
               <div ref={messagesEndRef} aria-hidden="true" />

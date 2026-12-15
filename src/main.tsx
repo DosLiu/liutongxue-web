@@ -1,15 +1,15 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import MotionProvider from './components/MotionProvider';
+import SiteRuntime from './components/SiteRuntime';
 import './index.css';
 
 const rootEl = document.getElementById('root')!;
 const tree = (
   <React.StrictMode>
-    <MotionProvider>
+    <SiteRuntime>
       <App />
-    </MotionProvider>
+    </SiteRuntime>
   </React.StrictMode>
 );
 

@@ -1,7 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { m } from 'motion/react';
 import { TOOL_SHOWCASE_ITEMS, type ToolShowcaseItem } from '../constants/toolsShowcase';
-import { APPLE_SPRING_DEFAULT } from '../motion';
 import { MaintenanceTapeOverlay, ProjectCardMockup } from './ProjectCardMockup';
 import './ToolsSection.css';
 
@@ -20,23 +18,21 @@ type ToolCardProps = {
 function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
   const isMaintenance = Boolean(tool.underMaintenance);
   const isPlaceholder = Boolean(tool.isPlaceholder);
-
-  const revealInitial = { y: 16 };
-  const revealInView = { y: 0 };
-  const revealTransition = { ...APPLE_SPRING_DEFAULT, delay: Math.min(index * 0.06, 0.16) };
+  const reveal = {
+    'data-reveal': 16,
+    'data-threshold': 0.15,
+    'data-delay': Math.min(index * 60, 160)
+  };
 
   if (isPlaceholder) {
     return (
-      <m.div
+      <div
         className="tool-showcase-card tool-showcase-card--placeholder"
         aria-label="新项目占位框"
-        initial={revealInitial}
-        whileInView={revealInView}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={revealTransition}
+        {...reveal}
       >
         <span className="tool-placeholder-label">新作品酝酿中</span>
-      </m.div>
+      </div>
     );
   }
 
@@ -83,12 +79,9 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
 
   if (!isMaintenance && tool.qr) {
     return (
-      <m.article
+      <article
         className={`${cardClassName} tool-showcase-card--interactive`}
-        initial={revealInitial}
-        whileInView={revealInView}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={revealTransition}
+        {...reveal}
       >
         {innerContent}
         <button
@@ -98,37 +91,28 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
           aria-haspopup="dialog"
           onClick={() => onOpenQr(tool)}
         />
-      </m.article>
+      </article>
     );
   }
 
   if (isMaintenance || !tool.href) {
     return (
-      <m.div
-        className={cardClassName}
-        initial={revealInitial}
-        whileInView={revealInView}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={revealTransition}
-      >
+      <div className={cardClassName} {...reveal}>
         {isMaintenance ? <div className="card-body-dimmed">{innerContent}</div> : innerContent}
         {isMaintenance ? <MaintenanceTapeOverlay /> : null}
-      </m.div>
+      </div>
     );
   }
 
   return (
-    <m.a
+    <a
       href={tool.href}
       className={cardClassName}
       {...(tool.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      initial={revealInitial}
-      whileInView={revealInView}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={revealTransition}
+      {...reveal}
     >
       {innerContent}
-    </m.a>
+    </a>
   );
 }
 
@@ -145,17 +129,15 @@ export default function ToolsSection({ id }: ToolsSectionProps) {
     <>
       <section id={id} className="tools-showcase-section" aria-labelledby="tools-showcase-title">
         <div className="tools-showcase-container">
-          <m.header
+          <header
             className="tools-showcase-header"
-            initial={{ y: 12 }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={APPLE_SPRING_DEFAULT}
+            data-reveal="12"
+            data-threshold="0.3"
           >
             <h2 id="tools-showcase-title" className="tools-showcase-title">
               案发现场
             </h2>
-          </m.header>
+          </header>
 
           <div className="tools-showcase-grid">
             {TOOL_SHOWCASE_ITEMS.map((tool, index) => (

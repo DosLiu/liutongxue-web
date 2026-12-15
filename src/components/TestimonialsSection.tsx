@@ -1,7 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { m } from 'motion/react';
 import { TESTIMONIALS, type TestimonialItem } from '../constants/testimonials';
-import { APPLE_SPRING_DEFAULT } from '../motion';
 import './TestimonialsSection.css';
 
 type MarqueeDirection = 'left' | 'right';
@@ -122,17 +120,15 @@ export default function TestimonialsSection() {
   return (
     <section id="testimonials" className="testimonials-section" aria-labelledby="testimonials-title">
       <div className="testimonials-container">
-        <m.header
+        <header
           className="testimonials-header"
-          initial={{ y: 12 }}
-          whileInView={{ y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={APPLE_SPRING_DEFAULT}
+          data-reveal="12"
+          data-threshold="0.3"
         >
           <h2 id="testimonials-title" className="testimonials-title">
             数智灵言
           </h2>
-        </m.header>
+        </header>
 
         <div
           ref={marqueeRef}
