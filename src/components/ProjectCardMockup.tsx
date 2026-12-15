@@ -1,12 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
+import resumeSiteHero from '../assets/resume-site-hero.webp';
 import { isSiteReducedMotion } from '../motion';
-import {
-  BrandBotIcon,
-  EditorBotIcon,
-  GroupBotIcon,
-  LeadBotIcon,
-  WriterBotIcon
-} from '../features/local-ai-group/botIcons';
+import { BrandBotIcon, GroupBotIcon, LeadBotIcon } from '../features/local-ai-group/botIcons';
 import './ProjectCardMockup.css';
 
 type ProjectCardMockupProps = {
@@ -14,23 +9,6 @@ type ProjectCardMockupProps = {
   underMaintenance?: boolean;
   variant?: 'compact' | 'editorial';
 };
-
-function BotAvatarStack({ compact = false }: { compact?: boolean }) {
-  const iconSize = compact ? 10 : 11;
-  return (
-    <span className={`mockup-lag-ava-stack${compact ? ' is-compact' : ''}`} aria-hidden="true">
-      <span className="mockup-lag-ava-dot mockup-lag-ava-dot--lead">
-        <LeadBotIcon size={iconSize} />
-      </span>
-      <span className="mockup-lag-ava-dot mockup-lag-ava-dot--writer">
-        <WriterBotIcon size={iconSize} />
-      </span>
-      <span className="mockup-lag-ava-dot mockup-lag-ava-dot--editor">
-        <EditorBotIcon size={iconSize} />
-      </span>
-    </span>
-  );
-}
 
 function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'editorial' }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -201,24 +179,12 @@ function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'ed
   return (
     <div ref={stageRef} className="tool-mockup tool-mockup--lag-compact" aria-hidden="true">
       <div className="mockup-lag-chat-layer">
-        <div className="mockup-lag-head">
-          <span className="mockup-lag-head__left">
-            <BotAvatarStack compact />
-            <span>新媒体运营部</span>
-          </span>
-          <span className="mockup-lag-host-pill">本地主机</span>
-        </div>
-
+        <div className="mockup-lag-head">任务对话</div>
         <div className="mockup-lag-bubbles">
-          <div className="mockup-lag-bubble mockup-lag-bubble--user">出一条 60 秒短视频脚本与分镜</div>
-          <div className="mockup-lag-bubble mockup-lag-bubble--bot">
-            <span className="mockup-lag-role mockup-lag-role--lead">主管</span>
-            <span>已派单，文案与剪辑接力交付</span>
-          </div>
+          <div className="mockup-lag-bubble mockup-lag-bubble--user">写视频脚本</div>
+          <div className="mockup-lag-bubble mockup-lag-bubble--bot">文案剪辑接力</div>
         </div>
       </div>
-
-      <div className="mockup-lag-scrim" />
 
       <div className="mockup-lag-drawer">
         <div className="mockup-lag-brand">
@@ -228,7 +194,6 @@ function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'ed
           <span>本地AI群组</span>
         </div>
 
-        <div className="mockup-lag-sec">群聊 · 1</div>
         <div className="mockup-lag-item is-active">
           <span className="mockup-lag-item__ico mockup-lag-item__ico--group">
             <GroupBotIcon size={13} />
@@ -236,12 +201,11 @@ function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'ed
           <span className="mockup-lag-item__txt">新媒体运营部</span>
         </div>
 
-        <div className="mockup-lag-sec">Bot · 1</div>
         <div className="mockup-lag-item">
           <span className="mockup-lag-item__ico mockup-lag-item__ico--lead">
             <LeadBotIcon size={12} />
           </span>
-          <span className="mockup-lag-item__txt">新媒体运营主管</span>
+          <span className="mockup-lag-item__txt">运营主管</span>
         </div>
 
         <div className="mockup-lag-host-foot">本地主机已连接</div>
@@ -250,11 +214,18 @@ function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'ed
   );
 }
 
-function AppletBobaArtwork() {
+function AppletBobaArtwork({ editorial }: { editorial: boolean }) {
   const uid = useId().replace(/:/g, '');
   const clipId = `boba-cup-clip-${uid}`;
   const liquidClipId = `boba-liquid-clip-${uid}`;
   const liquidId = `boba-liquid-${uid}`;
+  const glassId = `boba-glass-${uid}`;
+  const iceId = `boba-ice-${uid}`;
+  const pearlId = `boba-pearl-${uid}`;
+  const lidId = `boba-lid-${uid}`;
+  const cupPath = 'M22 44H94L87 136C86.2 145.6 78.2 153 68.5 153H47.5C37.8 153 29.8 145.6 29 136L22 44Z';
+  const glassEdge = editorial ? 'rgba(51,34,24,0.24)' : 'rgba(29,29,31,0.16)';
+  const iceEdge = editorial ? 'rgba(255,255,255,0.44)' : undefined;
 
   // 液面路径：杯身整体逆时针旋转 -14°，因此在未旋转 SVG 坐标内沿 +14° (tan 14° ≈ 0.249) 走向，
   // 旋转后在屏幕上呈现遵循重力的真实水平液面，并带轻微摇杯波浪
@@ -286,7 +257,7 @@ function AppletBobaArtwork() {
     >
       <defs>
         <clipPath id={clipId}>
-          <path d="M22 44H94L87 136C86.2 145.6 78.2 153 68.5 153H47.5C37.8 153 29.8 145.6 29 136L22 44Z" />
+          <path d={cupPath} />
         </clipPath>
         <clipPath id={liquidClipId}>
           <path d={liquidPath} />
@@ -296,6 +267,31 @@ function AppletBobaArtwork() {
           <stop offset="55%" stopColor="#d8a369" />
           <stop offset="100%" stopColor="#c48549" />
         </linearGradient>
+        {editorial && (
+          <>
+            <linearGradient id={glassId}>
+              <stop offset="0%" stopColor="#fff" stopOpacity="0.53" />
+              <stop offset="20%" stopColor="#fff" stopOpacity="0.02" />
+              <stop offset="68%" stopColor="#fff" stopOpacity="0" />
+              <stop offset="100%" stopColor="#713a20" stopOpacity="0.24" />
+            </linearGradient>
+            <linearGradient id={iceId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fffaf1" stopOpacity="0.86" />
+              <stop offset="55%" stopColor="#fff4e5" stopOpacity="0.51" />
+              <stop offset="100%" stopColor="#c78351" stopOpacity="0.33" />
+            </linearGradient>
+            <radialGradient id={pearlId} cx="31%" cy="24%" r="84%">
+              <stop offset="0%" stopColor="#68402a" />
+              <stop offset="63%" stopColor="#3f2417" />
+              <stop offset="100%" stopColor="#23140e" />
+            </radialGradient>
+            <linearGradient id={lidId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#fff" />
+              <stop offset="66%" stopColor="#faf9f7" />
+              <stop offset="100%" stopColor="#dedad4" />
+            </linearGradient>
+          </>
+        )}
       </defs>
 
       {/* 吸管杯外上半截（与杯内整根吸管严格共线：(72,8) -> (41,144)） */}
@@ -303,10 +299,7 @@ function AppletBobaArtwork() {
       <path d="M70.4 10L63.8 39" stroke="rgba(255,255,255,0.34)" strokeWidth="1.8" strokeLinecap="round" />
 
       {/* 透明杯身底色 */}
-      <path
-        d="M22 44H94L87 136C86.2 145.6 78.2 153 68.5 153H47.5C37.8 153 29.8 145.6 29 136L22 44Z"
-        fill="#ffffff"
-      />
+      <path d={cupPath} fill="#ffffff" />
 
       <g clipPath={`url(#${clipId})`}>
         {/* 顶部空气区（透明杯壁） */}
@@ -332,7 +325,9 @@ function AppletBobaArtwork() {
             width="15"
             height="15"
             rx="4"
-            fill="rgba(255,255,255,0.42)"
+            fill={editorial ? `url(#${iceId})` : 'rgba(255,255,255,0.42)'}
+            stroke={iceEdge}
+            strokeWidth="0.65"
             transform="rotate(10 40.5 78.5)"
           />
           <rect
@@ -341,7 +336,9 @@ function AppletBobaArtwork() {
             width="14"
             height="14"
             rx="3.8"
-            fill="rgba(255,255,255,0.35)"
+            fill={editorial ? `url(#${iceId})` : 'rgba(255,255,255,0.35)'}
+            stroke={iceEdge}
+            strokeWidth="0.65"
             transform="rotate(20 73 88)"
           />
         </g>
@@ -352,12 +349,18 @@ function AppletBobaArtwork() {
         {/* 11 颗错落 Q 弹黑糖珍珠 + 细腻高光点 */}
         {pearls.map((p) => (
           <g key={`${p.cx}-${p.cy}`}>
-            <circle cx={p.cx} cy={p.cy} r={p.r} fill="#3a2315" />
+            <circle cx={p.cx} cy={p.cy} r={p.r} fill={editorial ? `url(#${pearlId})` : '#3a2315'} />
             <circle cx={p.cx - p.r * 0.3} cy={p.cy - p.r * 0.32} r={p.r * 0.28} fill="rgba(255,255,255,0.28)" />
           </g>
         ))}
 
         {/* 玻璃杯壁高光 */}
+        {editorial && (
+          <>
+            <path d={cupPath} fill={`url(#${glassId})`} />
+            <path d="M87 54L83 114" stroke="rgba(255,255,255,0.55)" strokeWidth="1.4" strokeLinecap="round" />
+          </>
+        )}
         <path d="M32 51L37 134" stroke="rgba(255,255,255,0.58)" strokeWidth="4.2" strokeLinecap="round" />
       </g>
 
@@ -368,17 +371,13 @@ function AppletBobaArtwork() {
         width="82"
         height="10.5"
         rx="5.25"
-        fill="#ffffff"
-        stroke="rgba(29,29,31,0.16)"
+        fill={editorial ? `url(#${lidId})` : '#ffffff'}
+        stroke={glassEdge}
         strokeWidth="2"
       />
 
       {/* 杯身外轮廓 */}
-      <path
-        d="M22 44H94L87 136C86.2 145.6 78.2 153 68.5 153H47.5C37.8 153 29.8 145.6 29 136L22 44Z"
-        stroke="rgba(29,29,31,0.16)"
-        strokeWidth="2"
-      />
+      <path d={cupPath} stroke={glassEdge} strokeWidth="2" />
     </svg>
   );
 }
@@ -656,60 +655,6 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
   }
 
   if (id === 'resume-site') {
-    if (variant === 'editorial') {
-      return (
-        <div className="tool-mockup tool-mockup--resume-poster" aria-hidden="true">
-          <div className="mockup-applet-copy mockup-resume-copy">
-            <span className="mockup-applet-headline">
-              0 行手写代码
-              <br />
-              AI 独立交付
-            </span>
-            <span className="mockup-applet-sub">
-              <strong className="mockup-resume-lead">AI</strong>设计 · 开发 · 上线
-            </span>
-          </div>
-
-          <div className="mockup-resume-sheet">
-            <div className="mockup-resume-head">
-              <span className="mockup-resume-ava">刘</span>
-              <div>
-                <div className="mockup-resume-title">刘同学</div>
-                <div className="mockup-resume-url">jianli.liutongxue</div>
-              </div>
-              <span className="mockup-resume-live" />
-            </div>
-
-            <div className="mockup-resume-section">
-              <span className="mockup-resume-sec-bar" />
-              <div className="mockup-resume-block">
-                <div className="mockup-resume-line mockup-resume-line--dark" />
-                <div className="mockup-resume-line" />
-                <div className="mockup-resume-line mockup-resume-line--mid" />
-              </div>
-            </div>
-
-            <div className="mockup-resume-section">
-              <span className="mockup-resume-sec-bar mockup-resume-sec-bar--sub" />
-              <div className="mockup-resume-item-row">
-                <span className="mockup-resume-item-dot" />
-                <div className="mockup-resume-line" />
-              </div>
-              <div className="mockup-resume-item-row">
-                <span className="mockup-resume-item-dot" />
-                <div className="mockup-resume-line mockup-resume-line--short" />
-              </div>
-            </div>
-
-            <div className="mockup-resume-meta-row">
-              <span className="mockup-resume-chip">100% AI 交付</span>
-              <span className="mockup-resume-year">LIVE</span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="tool-mockup tool-mockup--browser" aria-hidden="true">
         <div className="mockup-window-bar">
@@ -728,16 +673,16 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
           </div>
           <span className="mockup-pill-badge">Zero Code</span>
         </div>
-        <div className="mockup-browser-body">
-          <div className="mockup-browser-layout">
-            <div className="mockup-skeleton-avatar" />
-            <div className="mockup-skeleton-rows">
-              <div className="mockup-skeleton-row mockup-skeleton-row--bold" />
-              <div className="mockup-skeleton-row" />
-              <div className="mockup-skeleton-row mockup-skeleton-row--short" />
-            </div>
-          </div>
-          <div className="mockup-banner-chip">100% 由 AI 全流程自主交付</div>
+        <div className="mockup-browser-viewport">
+          <img
+            className="mockup-browser-preview"
+            src={resumeSiteHero}
+            alt=""
+            width={1280}
+            height={576}
+            loading="lazy"
+            decoding="async"
+          />
         </div>
       </div>
     );
@@ -756,18 +701,21 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
     );
   }
 
+  const isEditorial = variant === 'editorial';
   return (
-    <div className="tool-mockup tool-mockup--applet" aria-hidden="true">
-      <div className="mockup-applet-copy">
-        <span className="mockup-applet-headline">
-          0糖 · 0卡
-          <br />
-          轻交互解压
+    <div className="tool-mockup tool-mockup--applet" aria-hidden={isEditorial || undefined}>
+      {isEditorial ? (
+        <span className="mockup-applet-copy">
+          模拟点单<span className="mockup-applet-continuation">给奶茶记个账</span>
         </span>
-        <span className="mockup-applet-sub">点单 · 摇杯 · 吸到底</span>
-      </div>
+      ) : (
+        <div className="mockup-applet-metrics">
+          <span className="mockup-applet-metric"><strong>0</strong>糖</span>
+          <span className="mockup-applet-metric"><strong>0</strong>卡</span>
+        </div>
+      )}
       <div className="mockup-boba-stage">
-        <AppletBobaArtwork />
+        <AppletBobaArtwork editorial={isEditorial} />
       </div>
     </div>
   );

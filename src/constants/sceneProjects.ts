@@ -51,7 +51,7 @@ export const SCENE_PROJECT_CARDS: SceneProjectCard[] = [
     id: 'mini-program',
     title: '就喝1杯',
     status: '微信体验',
-    description: '以轻量化交互还原完整喝奶茶仪式——0糖、0卡的趣味解压微信小程序。',
+    description: '想喝奶茶又怕胖？来这里假装喝一杯：点单、摇杯、插吸管，仪式感拉满，糖分热量都是 0。',
     specs: [
       { value: '0 kcal', label: '热量' },
       { value: '0g', label: '糖分' },

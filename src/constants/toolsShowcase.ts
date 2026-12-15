@@ -26,9 +26,8 @@ export const TOOL_SHOWCASE_ITEMS: ToolShowcaseItem[] = [
   {
     id: 'resume-site',
     label: '简历网站',
-    tag: 'Zero Manual Code · 现场证据',
     status: '已交付上线',
-    description: '一份我没写过一行代码的简历网站。需求我提，成品 AI 出——从 0 到上线，全程 AI 交付。',
+    description: '我提需求，AI 完成设计、开发和上线，全程 0 行手写代码。',
     actionLabel: '查看简历网站',
     href: sitePaths.resumeSite,
     isExternal: true
@@ -45,9 +44,8 @@ export const TOOL_SHOWCASE_ITEMS: ToolShowcaseItem[] = [
   {
     id: 'mini-program',
     label: '就喝1杯',
-    tag: '趣味小程序 · 0糖0卡',
     status: '微信体验',
-    description: '想喝奶茶又怕胖？来这里假装喝一杯：点单、摇杯、插吸管，仪式感拉满，糖分热量都是 0。',
+    description: '以轻量化交互还原完整喝奶茶仪式——0糖、0卡的趣味解压微信小程序。',
     actionLabel: '扫码假装喝一杯',
     qr: {
       caption: '微信扫码或长按识别，马上假装喝一杯',
