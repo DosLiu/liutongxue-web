@@ -6,7 +6,7 @@ import { getNextResetAt, getQuotaDateKey, getQuotaRuntime, getSecondsUntilReset,
 const COOKIE_NAME = 'liutongxue_guest';
 const IDENTITY_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
 export const GUEST_LIMIT = 5;
-// Covers bookshelf/remote-skill fetches, model timeout, and quota writes around it.
+// A lease, not a deadline for the reply. Crashed requests still release their holds.
 const RESERVATION_LIFETIME_MS = 55000;
 const env = globalThis.process?.env ?? {};
 
@@ -34,6 +34,14 @@ if used + pending >= limit then return {2, used} end
 redis.call('HSET', key, 'pending:' .. ticket, deadline)
 redis.call('EXPIRE', key, ttl)
 return {1, used}`;
+
+const RENEW_SCRIPT = `-- guest-renew-v1
+local key, field = KEYS[1], 'pending:' .. ARGV[1]
+local deadline = tonumber(redis.call('HGET', key, field) or '0')
+if deadline <= tonumber(ARGV[2]) then return 0 end
+redis.call('HSET', key, field, ARGV[3])
+if redis.call('TTL', key) < 60 then redis.call('EXPIRE', key, 60) end
+return 1`;
 
 const SETTLE_SCRIPT = `-- guest-settle-v2
 local key = KEYS[1]
@@ -143,6 +151,19 @@ export async function reserveGuestQuotaSlot(identity) {
     await settleGuestQuotaSlot(reservation, 'rollback');
     return unavailable();
   }
+}
+
+export function keepGuestQuotaAlive({ ticket, key }) {
+  const runtime = getQuotaRuntime();
+  const timer = setInterval(async () => {
+    const now = Date.now();
+    try {
+      await runKvPipeline(runtime, [['EVAL', RENEW_SCRIPT, 1, key, ticket, now, now + RESERVATION_LIFETIME_MS]]);
+    } catch {
+      // One missed renewal is tolerable. Commit still checks the ticket atomically.
+    }
+  }, 20_000);
+  return () => clearInterval(timer);
 }
 
 async function settleGuestQuotaSlot(reservation, action) {

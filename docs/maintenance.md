@@ -171,9 +171,13 @@ flowchart LR
 | 方法 | 作用 |
 | --- | --- |
 | `GET ?figureId=` | 健康检查，返回服务状态和当前额度，不扣次数 |
-| `POST` | `{ figureId, bookId?, messages }`，保留最近 `FIGURE_CHAT_HISTORY_LIMIT`（12）条消息 |
+| `POST` | `{ figureId, bookId?, messages, stream? }`，保留最近 `FIGURE_CHAT_HISTORY_LIMIT`（12）条消息 |
 
-POST 处理顺序：校验 Origin 和 JSON → 判断是否走直出回复 → **预留额度** → 组装提示词（数字分身 / 书架 / 远程 Skill / 内置）→ 调用模型（20 秒超时）→ 成功则提交额度，失败则回滚额度并返回演示回复。
+人物与书架页面发送 `stream: true`。后端校验请求、预留额度、组装提示词后，以 `text/event-stream` 发送 `{ delta }` 正文片段，过滤上游 `reasoning_content`。最后一条 `{ result }` 包含校正后的完整回复、服务状态和结算后的额度。中途出错会尝试回滚并在结果里返回 `error`。缺少最终结果时，前端移除未完成的回复并恢复问题。未请求流式输出、直出、健康检查和流开始前的错误仍使用 JSON。
+
+服务端变量 `OPENAI_REASONING_EFFORT` 只用于 DeepSeek V4 系列主回复。未配置时默认 `high`，可选 `low`、`high`、`max` 或 `none`（关闭思考）。设为 `auto`、留空或填写其他值时省略该字段，由服务商决定。变更 Vercel 变量后需要重新部署。选书路由保持独立。
+
+客户端和服务端均不设置主回复的等待时限。流每 15 秒发送一次心跳。平台仍有[函数运行时长上限](https://vercel.com/docs/functions/configuring-functions/duration)，上游服务也可能中断。健康检查、资料同步、选书和 Redis 的独立超时继续生效。
 
 | 状态码 | 含义 |
 | --- | --- |
@@ -186,7 +190,7 @@ POST 处理顺序：校验 Origin 和 JSON → 判断是否走直出回复 → *
 
 ### 额度
 
-- **游客**：Cookie `liutongxue_guest`（签名、HttpOnly、有效期 1 年），每日 5 次，所有人物和集思录共享，北京时间 0 点重置。额度存储在 Redis Hash 中，用 Lua 脚本原子执行「预留 → 提交 / 回滚」，单次预留 55 秒后过期。实现见 [guest-quota.js](../api/_lib/guest-quota.js)。
+- **游客**使用签名的 HttpOnly Cookie `liutongxue_guest`，有效期 1 年。所有人物和集思录共享每日 5 次额度，北京时间 0 点重置。Redis Hash 中的预留记录用 Lua 脚本原子提交或回滚。请求模型期间每 20 秒续期一次，异常退出后未续期的预留最多 55 秒失效。实现见 [guest-quota.js](../api/_lib/guest-quota.js)。
 - **登录账号**：按 `subject` 计数，每日 `AUTH_DAILY_LIMIT` 次（默认 10），实现见 [quota.js](../api/_lib/quota.js)。
 - 两种额度都依赖 `AUTH_SESSION_SECRET`、`AUTH_KV_ENABLED=true`、`KV_REST_API_URL` 和 `KV_REST_API_TOKEN`，缺一项都不会调用真实模型。
 

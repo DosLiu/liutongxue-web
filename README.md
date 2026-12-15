@@ -130,7 +130,7 @@ npm run check     # 构建 + 全部检查（提交前必跑）
 | `check:digital-human` | 数字分身资料仓库的拉取、缓存与降级 |
 | `check:remote-skill` | 人物远程 Skill（Fork 仓库）的加载、清洗与回退 |
 | `check:bookshelf-skill` | 集思录书架 Skill 的目录、选书路由与单书作用域 |
-| `check:chat-review` | 接口安全回归：JSON 容错、CORS 白名单、错误信息不外泄、登录防刷 |
+| `check:chat-review` | 接口安全、思考等级、流式分片、断流处理和旧版 JSON 兼容性 |
 | `check:guest-quota` / `check:account-quota` | 每日额度的预留、提交与回滚 |
 
 </details>
@@ -148,7 +148,7 @@ npm run check     # 构建 + 全部检查（提交前必跑）
 
 | 分类 | 变量 |
 | :--- | :--- |
-| **模型服务** | `OPENAI_API_KEY` · `OPENAI_MODEL` · `OPENAI_BASE_URL` |
+| **模型服务** | `OPENAI_API_KEY` · `OPENAI_MODEL` · `OPENAI_BASE_URL` · `OPENAI_REASONING_EFFORT` |
 | **身份与额度** | `AUTH_SESSION_SECRET`（≥ 32 字符）· `AUTH_KV_ENABLED` · `KV_REST_API_URL` · `KV_REST_API_TOKEN` |
 | **Skill 仓库** | `DIGITAL_HUMAN_GITHUB_TOKEN`，可选 `FIGURE_SKILL_GITHUB_TOKEN` · `FIGURE_SKILLS_REMOTE_ENABLED` · `BOOKSHELF_*` |
 | **登录（可选）** | `AUTH_LOGIN_ENABLED` · `RESEND_API_KEY` · `RESEND_FROM_EMAIL` · `AUTH_EMAIL_*` · `AUTH_DAILY_LIMIT` |

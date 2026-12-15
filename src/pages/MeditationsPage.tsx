@@ -15,7 +15,7 @@ import {
   type MeditationBook,
   type MeditationFilterKey
 } from '../data/meditationsBooks';
-import { normalizeAssistantReply } from '../features/figure-chat/client';
+import { isNearChatBottom, normalizeAssistantReply } from '../features/figure-chat/client';
 import { isStaticChatResponse, requestFigureChat, requestFigureChatHealth } from '../features/figure-chat/request';
 import { canUseFigureChatStaticFallback, getFigureChatApiUrl } from '../features/figure-chat/runtime';
 import EmailLoginModal from '../features/email-auth/EmailLoginModal';
@@ -32,7 +32,6 @@ type ChatBubble = {
   routes?: readonly string[];
 };
 
-const REQUEST_TIMEOUT_MS = 28000;
 const INTRO_SESSION_STORAGE_KEY = 'jisilu_intro_played_v1';
 
 type IntroPhase = 'idle' | 'showing' | 'dispersing';
@@ -171,6 +170,8 @@ export default function MeditationsPage() {
   const pulseTimerRef = useRef<number | null>(null);
   const bookInputRef = useRef<HTMLTextAreaElement | null>(null);
   const globalStreamRef = useRef<HTMLDivElement | null>(null);
+  const followBookRef = useRef(true);
+  const followGlobalRef = useRef(true);
   const bookSendingRef = useRef<Record<string, boolean>>({});
   const globalSendingRef = useRef(false);
   const activeBookIdRef = useRef<string | null>(null);
@@ -718,6 +719,8 @@ export default function MeditationsPage() {
 
   const activeBookMessages = activeBook ? bookChats[activeBook.id] ?? [] : [];
   const activeBookSending = activeBook ? Boolean(bookSendingById[activeBook.id]) : false;
+  const bookReply = activeBookMessages[activeBookMessages.length - 1];
+  const globalReply = globalMessages[globalMessages.length - 1];
   const activeBookError = activeBook ? bookErrorById[activeBook.id] ?? null : null;
   const isCinemaOpen = activeLitIdx !== null;
 
@@ -780,16 +783,17 @@ export default function MeditationsPage() {
     if (startsAtTop && cinemaRef.current) {
       cinemaRef.current.scrollTop = 0;
     }
-    if (stream) {
+    if (stream && (isNewPanel || followBookRef.current)) {
       stream.scrollTop = startsAtTop ? 0 : stream.scrollHeight;
+      followBookRef.current = isNearChatBottom(stream);
     }
-  }, [activeBook?.id, cinemaTab, activeBookMessages.length, activeBookSending]);
+  }, [activeBook?.id, cinemaTab, bookReply, activeBookSending]);
 
   useEffect(() => {
-    if (globalStreamRef.current) {
+    if (globalStreamRef.current && followGlobalRef.current) {
       globalStreamRef.current.scrollTop = globalStreamRef.current.scrollHeight;
     }
-  }, [isGlobalOpen, globalMessages.length, globalSending]);
+  }, [isGlobalOpen, globalReply, globalSending]);
 
   const matchedBookIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -874,6 +878,7 @@ export default function MeditationsPage() {
     async (
       bookId: string,
       history: ChatBubble[],
+      onProgress: (text: string) => void,
       fallbackText?: string
     ): Promise<{ reply: string; error?: string; isQuotaError?: boolean }> => {
       const payloadMessages: IncomingMessage[] = history.slice(-FIGURE_CHAT_HISTORY_LIMIT).map((item) => ({
@@ -888,13 +893,13 @@ export default function MeditationsPage() {
 
       const controller = new AbortController();
       activeControllersRef.current.add(controller);
-      const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       try {
         const { response, payload } = await requestFigureChat(
           apiUrl,
           { figureId: 'bookshelf', bookId, messages: payloadMessages },
-          controller.signal
+          controller.signal,
+          text => onProgress(normalizeAssistantReply(text))
         );
 
         if (payload?.quota) {
@@ -914,7 +919,7 @@ export default function MeditationsPage() {
           };
         }
 
-        if (!response.ok || !payload?.reply) {
+        if (!response.ok || payload?.error || !payload?.reply) {
           return {
             reply: '',
             error: payload?.reason || '书架对话服务暂时繁忙，请稍后再试。',
@@ -923,15 +928,13 @@ export default function MeditationsPage() {
         }
 
         return { reply: normalizeAssistantReply(payload.reply) };
-      } catch (err) {
-        const isAbort = err instanceof Error && err.name === 'AbortError';
+      } catch {
         return {
           reply: '',
-          error: isAbort ? '回复等待超时，请再试一次。' : '网络连接异常，请稍后再试。',
+          error: '回复中断，请重新发送。',
           isQuotaError: false
         };
       } finally {
-        window.clearTimeout(timeoutId);
         activeControllersRef.current.delete(controller);
       }
     },
@@ -947,8 +950,17 @@ export default function MeditationsPage() {
 
     bookSendingRef.current[targetId] = true;
     const userMsg: ChatBubble = { id: createBubbleId(), role: 'user', content: trimmed };
-    const nextHistory = [...(bookChats[targetId] ?? []), userMsg];
+    const previous = bookChats[targetId] ?? [];
+    const nextHistory = [...previous, userMsg];
+    const assistantId = createBubbleId();
+    const showReply = (text: string) => {
+      setBookChats(prev => ({
+        ...prev,
+        [targetId]: [...nextHistory, { id: assistantId, role: 'assistant', content: text, routes: presetRoutes }]
+      }));
+    };
 
+    followBookRef.current = true;
     setBookChats((prev) => ({ ...prev, [targetId]: nextHistory }));
     setBookInput('');
     setBookErrorById((prev) => {
@@ -960,12 +972,12 @@ export default function MeditationsPage() {
     setBookSendingById((prev) => ({ ...prev, [targetId]: true }));
 
     try {
-      const { reply, error, isQuotaError } = await sendBookshelfRequest(targetId, nextHistory, presetFallback);
+      const { reply, error, isQuotaError } = await sendBookshelfRequest(targetId, nextHistory, showReply, presetFallback);
 
       if (error) {
         setBookChats((prev) => ({
           ...prev,
-          [targetId]: (prev[targetId] ?? []).filter((item) => item.id !== userMsg.id)
+          [targetId]: previous
         }));
         if (activeBookIdRef.current === targetId) {
           setBookInput((prev) => (prev.trim() ? prev : trimmed));
@@ -974,16 +986,7 @@ export default function MeditationsPage() {
         return;
       }
 
-      const aiMsg: ChatBubble = {
-        id: createBubbleId(),
-        role: 'assistant',
-        content: reply,
-        routes: presetRoutes
-      };
-      setBookChats((prev) => ({
-        ...prev,
-        [targetId]: [...(prev[targetId] ?? nextHistory), aiMsg]
-      }));
+      showReply(reply);
     } finally {
       bookSendingRef.current[targetId] = false;
       setBookSendingById((prev) => ({ ...prev, [targetId]: false }));
@@ -1069,23 +1072,28 @@ export default function MeditationsPage() {
     globalSendingRef.current = true;
     const userMsg: ChatBubble = { id: createBubbleId(), role: 'user', content: trimmed };
     const nextHistory = [...globalMessages, userMsg];
+    const assistantId = createBubbleId();
+    const showReply = (text: string) => {
+      setGlobalMessages([...nextHistory, { id: assistantId, role: 'assistant', content: text }]);
+    };
 
+    followGlobalRef.current = true;
     setGlobalMessages(nextHistory);
     setGlobalInput('');
     setGlobalError(null);
     setGlobalSending(true);
 
     try {
-      const { reply, error, isQuotaError } = await sendBookshelfRequest('all', nextHistory);
+      const { reply, error, isQuotaError } = await sendBookshelfRequest('all', nextHistory, showReply);
 
       if (error) {
-        setGlobalMessages((prev) => prev.filter((item) => item.id !== userMsg.id));
+        setGlobalMessages(globalMessages);
         setGlobalInput((prev) => (prev.trim() ? prev : trimmed));
         setGlobalError({ message: error, isQuotaError: Boolean(isQuotaError) });
         return;
       }
 
-      setGlobalMessages((prev) => [...prev, { id: createBubbleId(), role: 'assistant', content: reply }]);
+      showReply(reply);
     } finally {
       globalSendingRef.current = false;
       setGlobalSending(false);
@@ -1404,13 +1412,16 @@ export default function MeditationsPage() {
             aria-label="问整座书架 AI"
           >
             {globalMessages.length > 0 ? (
-              <div ref={globalStreamRef} className="med-gap__stream" aria-live="polite">
+              <div
+                ref={globalStreamRef} className="med-gap__stream" aria-live="polite" aria-busy={globalSending}
+                onScroll={event => { followGlobalRef.current = isNearChatBottom(event.currentTarget); }}
+              >
                 {globalMessages.map((msg) => (
                   <div key={msg.id} className={`med-gap__msg med-gap__msg--${msg.role}`}>
                     {msg.content}
                   </div>
                 ))}
-                {globalSending ? <div className="med-gap__msg med-gap__msg--assistant">正在调用书架方法论拆解…</div> : null}
+                {globalSending && globalReply?.role !== 'assistant' ? <div className="med-gap__msg med-gap__msg--assistant">正在调用书架方法论拆解…</div> : null}
               </div>
             ) : null}
 
@@ -1447,7 +1458,7 @@ export default function MeditationsPage() {
                 className="med-gap__submit"
                 disabled={globalSending || !globalInput.trim()}
               >
-                {globalSending ? '思考中' : '提问'}
+                {globalSending ? (globalReply?.role === 'assistant' ? '回复中' : '思考中') : '提问'}
               </button>
               <button
                 type="button"
@@ -1667,6 +1678,8 @@ export default function MeditationsPage() {
                 >
                   <div
                     ref={cinemaStreamRef}
+                    onScroll={event => { followBookRef.current = isNearChatBottom(event.currentTarget); }}
+                    aria-busy={activeBookSending}
                     className={`med-cinema__stream${activeBookMessages.length === 0 ? ' is-empty' : ''}`}
                     aria-live="polite"
                   >
@@ -1712,7 +1725,7 @@ export default function MeditationsPage() {
                       </div>
                     ))}
 
-                    {activeBookSending ? (
+                    {activeBookSending && bookReply?.role !== 'assistant' ? (
                       <div className="med-cinema__msg med-cinema__msg--assistant">
                         正在按《{activeBook.title}》方法论拆解…
                       </div>
@@ -1752,7 +1765,7 @@ export default function MeditationsPage() {
                       className="med-cinema__send-btn"
                       disabled={activeBookSending || !bookInput.trim()}
                     >
-                      {activeBookSending ? '思考中' : '发送'}
+                      {activeBookSending ? (bookReply?.role === 'assistant' ? '回复中' : '思考中') : '发送'}
                     </button>
                   </form>
                   <div className="med-cinema__quota-hint">

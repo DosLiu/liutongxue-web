@@ -1,4 +1,6 @@
+import { once } from 'node:events';
 import { readSessionFromRequest } from './_lib/auth.js';
+import { getReasoningEffort, readModelReply } from './_lib/chat-stream.js';
 import { assertAllowedPostRequest, readJsonBody } from './_lib/http.js';
 import {
   applyFigureChatCors,
@@ -14,7 +16,8 @@ import {
   resolveFigureChatDirectReply,
   sanitizeFigureChatMessages,
   trimTrailingSlash,
-  type FigureChatQuota
+  type FigureChatQuota,
+  type FigureChatApiResponse
 } from './_lib/figure-chat.js';
 import { getAccountQuotaSnapshot, reserveAccountQuotaSlot, rollbackAccountQuotaSlot } from './_lib/quota.js';
 import { buildDigitalHumanSystemPrompt, loadDigitalHumanKnowledge } from './_lib/digital-human-skill.js';
@@ -31,7 +34,7 @@ import {
 import { buildRemoteFigureSkillSystemPrompt, hasRemoteFigureSkill, loadRemoteFigureSkill } from './_lib/remote-skill.js';
 import {
   commitGuestQuotaSlot, getFreshGuestQuotaSnapshot, getGuestQuotaSnapshot, getUnavailableGuestQuota,
-  readOrCreateGuestIdentity, reserveGuestQuotaSlot, rollbackGuestQuotaSlot,
+  keepGuestQuotaAlive, readOrCreateGuestIdentity, reserveGuestQuotaSlot, rollbackGuestQuotaSlot,
   type GuestReservation
 } from './_lib/guest-quota.js';
 
@@ -308,10 +311,39 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  const stream = body.stream === true;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const onClose = () => controller.abort();
+  res.once?.('close', onClose);
+  const stopRenewal = guestReservation && keepGuestQuotaAlive(guestReservation);
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let sentText = false;
+  const writeDelta = async (delta: string) => {
+    controller.signal.throwIfAborted();
+    if (res.write('data: ' + JSON.stringify({ delta }) + '\n\n') === false) {
+      await once(res, 'drain', { signal: controller.signal });
+    }
+    sentText = true;
+  };
+  const finish = (payload: FigureChatApiResponse, status = 200) => {
+    if (controller.signal.aborted || res.destroyed || res.writableEnded) return;
+    if (!stream) return res.status(status).json(payload);
+    res.end('data: ' + JSON.stringify({ result: payload }) + '\n\n');
+  };
 
   try {
+    if (res.destroyed) throw new Error('Client disconnected');
+    if (stream) {
+      res.status(200);
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store, no-transform');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.write(': connected\n\n');
+      heartbeat = setInterval(() => {
+        if (!controller.signal.aborted && !res.writableNeedDrain) res.write(': keep-alive\n\n');
+      }, 15_000);
+    }
+
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -320,6 +352,8 @@ export default async function handler(req: any, res: any) {
       },
       body: JSON.stringify({
         model,
+        reasoning_effort: getReasoningEffort(model, env.OPENAI_REASONING_EFFORT),
+        ...(stream ? { stream: true } : {}),
         temperature: figureDefinition.temperature ?? 0.1,
         messages: [{ role: 'system', content: systemPrompt }, ...messages]
       }),
@@ -329,7 +363,7 @@ export default async function handler(req: any, res: any) {
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       const restoredQuota = await restoreQuota();
-      res.status(200).json(
+      finish(
         buildFigureChatMockResponse(
           figureId,
           content,
@@ -341,13 +375,13 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    const data = await response.json();
-    const reply = normalizeFigureChatText(data?.choices?.[0]?.message?.content);
+    const reply = normalizeFigureChatText(await readModelReply(response, stream ? writeDelta : undefined));
+    controller.signal.throwIfAborted();
     const finalReply = figureId === 'zhang-yiming' && !usingRemoteFigureSkill ? polishZhangYimingReply(reply, content) : reply;
 
     if (!finalReply) {
       const restoredQuota = await restoreQuota();
-      res.status(200).json(buildFigureChatMockResponse(figureId, content, '模型接口返回了空内容，已自动切到演示模式。', 'mock', restoredQuota));
+      finish(buildFigureChatMockResponse(figureId, content, '模型接口返回了空内容，已自动切到演示模式。', 'mock', restoredQuota));
       return;
     }
 
@@ -357,10 +391,10 @@ export default async function handler(req: any, res: any) {
       const quota = await commitGuestQuotaSlot(reservation);
       if (!quota.enforced) {
         const restoredQuota = await restoreQuota();
-        res.status(503).json(buildFigureChatResponse({
+        finish(buildFigureChatResponse({
           error: 'guest_quota_unavailable', quota: restoredQuota ?? quota, reply: '', mode: 'mock', status: 'offline',
           reason: '游客体验次数暂时无法校验，请稍后重试。', shouldConsume: false
-        }));
+        }), 503);
         return;
       }
       guestReservation = undefined;
@@ -368,7 +402,7 @@ export default async function handler(req: any, res: any) {
     } else if (subject && replyQuota?.resetAt && Date.parse(replyQuota.resetAt) <= Date.now()) {
       replyQuota = await getAccountQuotaSnapshot(subject);
     }
-    res.status(200).json(
+    finish(
       buildFigureChatResponse({
         quota: replyQuota,
         reply: finalReply,
@@ -378,19 +412,19 @@ export default async function handler(req: any, res: any) {
         shouldConsume: true
       })
     );
-  } catch (error: any) {
-    const isTimeout = error?.name === 'AbortError';
+  } catch {
     const restoredQuota = await restoreQuota();
-    res.status(200).json(
-      buildFigureChatMockResponse(
-        figureId,
-        content,
-        isTimeout ? '模型接口响应超时，已自动切到演示模式。' : '当前环境未连上模型 API，已自动切到演示模式。',
-        'mock',
-        restoredQuota
-      )
-    );
+    if (sentText) {
+      finish(buildFigureChatResponse({
+        error: 'stream_interrupted', reply: '', quota: restoredQuota, mode: 'api', status: 'offline',
+        reason: '回复中断，请重新发送。', shouldConsume: false
+      }));
+    } else {
+      finish(buildFigureChatMockResponse(figureId, content, '当前环境未连上模型 API，已自动切到演示模式。', 'mock', restoredQuota));
+    }
   } finally {
-    clearTimeout(timeoutId);
+    clearInterval(heartbeat);
+    stopRenewal?.();
+    res.off?.('close', onClose);
   }
 }

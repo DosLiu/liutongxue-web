@@ -5,8 +5,8 @@ export const FIGURE_CHAT_INPUT_MAX_LENGTH = 400;
 export const FIGURE_CHAT_HEALTHCHECK_TIMEOUT_MS = QUOTA_REQUEST_TIMEOUT_MS + 1000;
 // The digital human health check reads quota before it can refresh knowledge.
 export const FIGURE_CHAT_DIGITAL_HUMAN_HEALTHCHECK_TIMEOUT_MS = QUOTA_REQUEST_TIMEOUT_MS + DIGITAL_HUMAN_REFRESH_TIMEOUT_MS + 2000;
-// Includes knowledge refresh, model response, and confirming or releasing the quota reservation.
-export const FIGURE_CHAT_REQUEST_TIMEOUT_MS = 45000;
+
+export const isNearChatBottom = (stream: HTMLElement) => stream.scrollHeight - stream.clientHeight - stream.scrollTop < 64;
 
 const FIGURE_CHAT_DEBUG_PARAM = 'debug-unlimited';
 const FIGURE_CHAT_DEBUG_ALLOWED = import.meta.env.DEV;

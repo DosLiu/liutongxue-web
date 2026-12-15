@@ -17,7 +17,7 @@ import {
   FIGURE_CHAT_DIGITAL_HUMAN_HEALTHCHECK_TIMEOUT_MS,
   FIGURE_CHAT_HEALTHCHECK_TIMEOUT_MS,
   FIGURE_CHAT_INPUT_MAX_LENGTH,
-  FIGURE_CHAT_REQUEST_TIMEOUT_MS,
+  isNearChatBottom,
   getFigureChatDeveloperUnlimited,
   getFigureChatInitialRemaining,
   getFigureChatQuotaText,
@@ -154,7 +154,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const healthCheckRef = useRef<AbortController | null>(null);
   const chatRequestRef = useRef<AbortController | null>(null);
-  const chatTimeoutRef = useRef<number | undefined>(undefined);
+  const followReplyRef = useRef(true);
   const requestCountRef = useRef(0);
   const sendingRef = useRef(false);
   const hasServerQuotaRef = useRef(false);
@@ -197,10 +197,6 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
 
   useEffect(() => {
     return () => {
-      if (chatTimeoutRef.current !== undefined) {
-        window.clearTimeout(chatTimeoutRef.current);
-        chatTimeoutRef.current = undefined;
-      }
       chatRequestRef.current?.abort();
       chatRequestRef.current = null;
     };
@@ -291,7 +287,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
       }
       return;
     }
-    scrollStreamToBottom(shouldReduceMotion ? 'auto' : 'smooth');
+    if (followReplyRef.current) scrollStreamToBottom(isSending || shouldReduceMotion ? 'auto' : 'smooth');
   }, [messages, isSending, shouldReduceMotion]);
 
   // 自动调整胶囊内输入框高度（单行起步，最多约 6 行，随文字增减与窗口缩放实时变化）
@@ -425,7 +421,12 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
 
     const draft = input;
     const userMessage: ChatMessage = { id: createFigureChatMessageId('user'), role: 'user', content };
-    const requestMessages = [...messages, userMessage]
+    const history = [...messages, userMessage];
+    const assistantId = createFigureChatMessageId('assistant');
+    const showReply = (text: string) => {
+      setMessages([...history, { id: assistantId, role: 'assistant', content: text }]);
+    };
+    const requestMessages = history
       .filter(({ content: text }) => text.trim())
       .slice(-FIGURE_CHAT_HISTORY_LIMIT)
       .map(({ role, content: text }) => ({ role, content: text }));
@@ -434,14 +435,15 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
     // Keep a concurrent health check from setting another guest cookie or overwriting the new balance.
     healthCheckRef.current?.abort();
 
-    setMessages((current) => [...current, userMessage]);
+    followReplyRef.current = true;
+    setMessages(history);
     setInput('');
     setError('');
     setStatusNotice('');
     setIsSending(true);
 
     const rejectMessage = (reason: string, retryHealth: boolean) => {
-      setMessages(current => current.filter(message => message.id !== userMessage.id));
+      setMessages(messages);
       setInput(current => (current.trim() ? current : draft));
       setError(reason);
       if (retryHealth) {
@@ -452,13 +454,14 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
 
     const controller = apiUrl ? new AbortController() : null;
     chatRequestRef.current = controller;
-    const timeoutId = controller ? window.setTimeout(() => controller.abort(), FIGURE_CHAT_REQUEST_TIMEOUT_MS) : undefined;
-    chatTimeoutRef.current = timeoutId;
     try {
       let { replyText, nextStatus, nextNotice, shouldConsume } = createFigureChatLocalFallback({ content, apiUrl, config });
       let receivedQuota = false;
       if (apiUrl && controller) {
-        const { response, payload } = await requestFigureChat(apiUrl, { figureId: config.id, messages: requestMessages }, controller.signal);
+        const { response, payload } = await requestFigureChat(
+          apiUrl, { figureId: config.id, messages: requestMessages }, controller.signal,
+          text => showReply(normalizeAssistantReply(text))
+        );
         if (payload?.quota) {
           receivedQuota = true;
           setServerQuota(payload.quota);
@@ -504,11 +507,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
 
       setServiceStatus(nextStatus);
       setStatusNotice(nextNotice);
-      setMessages((current) => [...current, {
-        id: createFigureChatMessageId('assistant'),
-        role: 'assistant',
-        content: replyText
-      }]);
+      showReply(replyText);
 
       if (shouldConsume && !hasServerQuotaRef.current && !receivedQuota && !isDeveloperUnlimited) {
         const next = Math.max(0, (localRemaining ?? getFigureChatInitialRemaining(config)) - 1);
@@ -518,8 +517,6 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
     } catch {
       rejectMessage('暂时无法连接对话服务，请稍后重试。', true);
     } finally {
-      window.clearTimeout(timeoutId);
-      if (chatTimeoutRef.current === timeoutId) chatTimeoutRef.current = undefined;
       if (chatRequestRef.current === controller) chatRequestRef.current = null;
       setIsSending(false);
       sendingRef.current = false;
@@ -722,7 +719,10 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
         ref={chatStreamRef}
         className="chat-stream"
         aria-label={config.panelAriaLabel}
-        onScroll={(event) => setIsStreamScrolled(event.currentTarget.scrollTop > 6)}
+        onScroll={(event) => {
+          followReplyRef.current = isNearChatBottom(event.currentTarget);
+          setIsStreamScrolled(event.currentTarget.scrollTop > 6);
+        }}
       >
         <div className="chat-stream__inner">
           {messages.length === 0 ? (
@@ -765,7 +765,7 @@ export default function FigureChatPage({ config }: { config: FigureChatConfig })
                 </m.article>
               ))}
 
-              {isSending ? (
+              {isSending && messages[messages.length - 1]?.role !== 'assistant' ? (
                 <m.div
                   className="chat-bubble-row chat-bubble-row--assistant"
                   aria-label={`${config.assistantLabel}正在输入`}

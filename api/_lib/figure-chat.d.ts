@@ -38,6 +38,7 @@ export type RequestBody = {
     figureId?: ChatTargetId;
     bookId?: string;
     messages?: IncomingMessage[];
+    stream?: boolean;
 };
 type FigureChatModelDefinition = {
     systemPrompt: string;

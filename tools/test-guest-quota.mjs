@@ -6,9 +6,9 @@ import { commitGuestQuotaSlot, reserveGuestQuotaSlot, rollbackGuestQuotaSlot, re
 test('guest quota is enforced before model calls and remains separate from account quota', async (t) => {
   const midnight = new Date('2026-01-31T16:00:00.000Z');
   const nextMidnight = '2026-02-01T16:00:00.000Z';
-  t.mock.timers.enable({ apis: ['Date'], now: midnight.getTime() - 120000 });
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'], now: midnight.getTime() - 240000 });
   const savedFetch = globalThis.fetch;
-  const keys = ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'AUTH_LOGIN_ENABLED', 'AUTH_SESSION_SECRET', 'AUTH_KV_ENABLED', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'AUTH_DAILY_LIMIT'];
+  const keys = ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_MODEL', 'OPENAI_REASONING_EFFORT', 'AUTH_LOGIN_ENABLED', 'AUTH_SESSION_SECRET', 'AUTH_KV_ENABLED', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'AUTH_DAILY_LIMIT'];
   const savedEnv = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   t.after(() => {
     globalThis.fetch = savedFetch;
@@ -18,14 +18,20 @@ test('guest quota is enforced before model calls and remains separate from accou
   });
   Object.assign(process.env, {
     OPENAI_API_KEY: 'test-model-key', OPENAI_BASE_URL: 'https://model.invalid/v1',
+    OPENAI_MODEL: 'deepseek-ai/DeepSeek-V4.1-Flash-1017', OPENAI_REASONING_EFFORT: 'high',
     AUTH_SESSION_SECRET: 'test-secret-with-at-least-32-characters', AUTH_KV_ENABLED: 'true',
     KV_REST_API_URL: 'https://kv.invalid', KV_REST_API_TOKEN: 'test-kv-token', AUTH_DAILY_LIMIT: '10'
   });
   delete process.env.AUTH_LOGIN_ENABLED;
   const { default: handler } = await import('../api/chat.ts');
   const invoke = async (method, cookie = '', extraBody = {}) => {
-    const result = { status: 0, headers: {}, body: null };
+    const result = { status: 0, headers: {}, body: null, events: [] };
     const res = {
+      write(chunk) { result.events.push(chunk); return true; },
+      end(chunk) {
+        result.events.push(chunk);
+        result.body = JSON.parse(chunk.slice(6)).result;
+      },
       setHeader(key, value) { result.headers[key] = value; },
       status(code) { result.status = code; return this; }, json(body) { result.body = body; return this; }
     };
@@ -48,6 +54,8 @@ test('guest quota is enforced before model calls and remains separate from accou
   let lostCommitReplies = 0;
   let rollbackUnavailable = false;
   let providerMode = 'ok';
+  let renewals = 0;
+  let lastModelBody;
   let modelReplyTime = null;
   let modelCalls = 0;
   let browserCookie = '';
@@ -106,6 +114,14 @@ test('guest quota is enforced before model calls and remains separate from accou
           }
           return { result: [1, used] };
         }
+        if (script.startsWith('-- guest-renew-v1')) {
+          const [ticket, now, deadline] = parameters;
+          const field = 'pending:' + ticket;
+          if ((hash.get(field) ?? 0) <= now) return { result: 0 };
+          hash.set(field, deadline);
+          renewals++;
+          return { result: 1 };
+        }
         assert.ok(script.startsWith('-- guest-settle-v2'));
         const [ticket, action, now, limit] = parameters;
         const pendingField = `pending:${ticket}`;
@@ -131,6 +147,21 @@ test('guest quota is enforced before model calls and remains separate from accou
     }
     assert.equal(url.href, 'https://model.invalid/v1/chat/completions');
     modelCalls++;
+    lastModelBody = JSON.parse(options.body);
+    if (providerMode === 'slow-stream' || providerMode === 'broken-stream') {
+      if (providerMode === 'slow-stream') {
+        for (let i = 0; i < 4; i++) {
+          t.mock.timers.tick(20000);
+          await new Promise(resolve => setImmediate(resolve));
+          options.signal.throwIfAborted();
+        }
+      }
+      return new Response([
+        'data: {"choices":[{"delta":{"reasoning_content":"private"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"第一段"}}]}\n\n',
+        providerMode === 'slow-stream' ? 'data: {"choices":[{"delta":{"content":"。"}}]}\n\ndata: [DONE]\n\n' : ''
+      ].join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+    }
     if (modelReplyTime !== null) t.mock.timers.setTime(modelReplyTime);
     if (providerMode === 'error') return new Response('private provider error', { status: 500 });
     if (providerMode === 'timeout') throw Object.assign(new Error('timeout'), { name: 'AbortError' });
@@ -252,6 +283,26 @@ test('guest quota is enforced before model calls and remains separate from accou
   assert.equal(signedIn.body.quota.scope, 'account');
   assert.equal(signedIn.body.quota.remaining, 9);
 
+  const streamCookie = await guestCookie();
+  providerMode = 'slow-stream';
+  const streamed = await invoke('POST', streamCookie, { stream: true, reasoning_effort: 'none' });
+  assert.equal(lastModelBody.reasoning_effort, 'high', 'effort is controlled on the server');
+  assert.equal(lastModelBody.stream, true);
+  assert.ok(renewals >= 3, 'a long-running request renews the guest hold');
+  assert.match(streamed.headers['Content-Type'], /text\/event-stream/);
+  assert.ok(streamed.events.some(event => event.includes('"delta":"第一段"')));
+  assert.ok(!streamed.events.join('').includes('private'));
+  assert.equal(streamed.body.reply, '第一段。');
+  assert.equal(streamed.body.quota.remaining, 4);
+  const renewed = renewals;
+  t.mock.timers.tick(25000);
+  assert.equal(renewals, renewed);
+  providerMode = 'broken-stream';
+  const broken = await invoke('POST', streamCookie, { stream: true });
+  assert.equal(broken.body.error, 'stream_interrupted');
+  assert.equal(broken.body.shouldConsume, false);
+  assert.equal(broken.body.quota.remaining, 4, 'a truncated answer is refunded');
+  providerMode = 'ok';
   t.mock.timers.setTime(midnight.getTime() - 1000);
   const crossingCookie = await guestCookie();
   const crossingIdentity = readOrCreateGuestIdentity({ headers: { cookie: crossingCookie } }, { setHeader() {} }).identity;
