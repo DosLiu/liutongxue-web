@@ -168,14 +168,34 @@ a.tool-showcase-card:focus-visible,
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .tools-showcase-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tool-showcase-card--placeholder {
+  .tool-showcase-card--placeholder,
+  .tool-showcase-card:has(> .tool-card-mockup-wrapper > .tool-mockup--browser) {
     grid-column: 1 / -1;
+  }
+
+  .tool-showcase-card--placeholder {
     min-height: 9rem;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .tool-showcase-card:has(> .tool-card-mockup-wrapper > .tool-mockup--browser) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.25rem, 3vw, 2rem);
+    min-height: 0;
+  }
+
+  .tool-showcase-card > .tool-card-mockup-wrapper:has(> .tool-mockup--browser) {
+    height: auto;
+    aspect-ratio: 7 / 4;
+    margin-bottom: 0;
   }
 }
 
