@@ -3,11 +3,16 @@
    ========================================================================== */
 
 .contact-section {
+  --contact-top-offset: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 1px);
   position: relative;
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-height: calc(100vh - var(--contact-top-offset) - var(--site-footer-min-height));
+  min-height: calc(100dvh - var(--contact-top-offset) - var(--site-footer-min-height));
   background: var(--bg-subtle);
   padding: clamp(3rem, 4.75vw, 4.25rem) 0;
-  scroll-margin-top: calc(var(--header-height) + 16px);
+  scroll-margin-top: var(--contact-top-offset);
 }
 
 .contact-container {

@@ -1,7 +1,13 @@
+:root {
+  /* 两行文字、内边距、分隔线与底部安全区共同占用的最小高度。 */
+  --site-footer-min-height: calc(6.3rem + 2px + env(safe-area-inset-bottom, 0px));
+}
+
 .site-footer {
   position: relative;
   z-index: 10;
   width: 100%;
+  min-height: var(--site-footer-min-height);
   background: var(--bg-subtle);
   border-top: 1px solid var(--border-hairline);
   padding: 1.15rem 0 calc(1.4rem + env(safe-area-inset-bottom, 0px));
