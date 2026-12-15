@@ -304,6 +304,10 @@ export default function HomeHeroVinylSection() {
     };
   }, []);
 
+  const openingLyricAfterAi = (
+    <>到底属于哪个年代，00、10、20、<span className="home-lyric-phrase">还是 Z 世代，</span></>
+  );
+
   return (
     <section ref={stageRef} className="home-hero home-hero--vinyl" aria-labelledby="home-hero-title">
       {/* 螺旋飞行星尘微光拖尾（纯光点，不重复文字） */}
@@ -428,7 +432,7 @@ export default function HomeHeroVinylSection() {
             {/* 2× 超采样 GPU 平滑斜线层：sizer 零 CLS 撑开原生高度，hd 层以 2 倍字号水平光栅化后缩回 0.5 倍消除像素台阶 */}
             <div className="home-lyric-setup-stage">
               <div className="home-lyric-setup home-lyric-setup--sizer" aria-hidden="true">
-                <span>AI 到底属于哪个年代，00、10、20、还是 Z 世代，</span>
+                <span><span className="home-lyric-ai-slot">AI</span>{' '}{openingLyricAfterAi}</span>
                 <span>翻开信息课本，答案就算仔细找，也会找不到，背也会背不好，</span>
               </div>
               <p className="home-lyric-setup home-lyric-setup--hd">
@@ -440,7 +444,7 @@ export default function HomeHeroVinylSection() {
                   >
                     AI
                   </span>{' '}
-                  到底属于哪个年代，00、10、20、还是 Z 世代，
+                  {openingLyricAfterAi}
                 </span>
                 <span>翻开信息课本，答案就算仔细找，也会找不到，背也会背不好，</span>
               </p>

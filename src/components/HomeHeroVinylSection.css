@@ -317,6 +317,11 @@
   display: block;
 }
 
+.home-lyric-phrase {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 .home-lyric-setup--sizer {
   visibility: hidden;
   pointer-events: none;

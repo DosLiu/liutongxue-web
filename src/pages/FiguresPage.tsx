@@ -15,7 +15,7 @@ import './FiguresPage.css';
 type FigureEntry = {
   id: string;
   name: string;
-  tagline: string;
+  tagline: readonly string[];
   avatarImageSrc: string;
   avatarObjectPosition?: string;
   avatarOrigin?: string;
@@ -27,7 +27,7 @@ const figureEntries: FigureEntry[] = [
   {
     id: 'steve-jobs',
     name: '乔布斯',
-    tagline: '产品定义、设计判断与极简聚焦',
+    tagline: ['产品定义、', '设计判断', '与极简聚焦'],
     avatarImageSrc: steveJobsAvatar,
     avatarObjectPosition: '50% 22%',
     href: sitePaths.figuresSteveJobs
@@ -35,7 +35,7 @@ const figureEntries: FigureEntry[] = [
   {
     id: 'elon-musk',
     name: '马斯克',
-    tagline: '第一性原理、工程推进与未来产业',
+    tagline: ['第一性原理、', '工程推进', '与未来产业'],
     avatarImageSrc: elonMuskAvatar,
     avatarObjectPosition: '50% 18%',
     href: sitePaths.figuresElonMusk
@@ -43,7 +43,7 @@ const figureEntries: FigureEntry[] = [
   {
     id: 'zhang-yiming',
     name: '张一鸣',
-    tagline: '产品增长、组织效率与延迟满足',
+    tagline: ['产品增长、', '组织效率', '与延迟满足'],
     avatarImageSrc: zhangYimingAvatar,
     avatarObjectPosition: '48% 26%',
     avatarOrigin: '48% 26%',
@@ -56,7 +56,7 @@ const pioneerFigureEntries: FigureEntry[] = [
   {
     id: 'john-von-neumann',
     name: '冯·诺依曼',
-    tagline: '博弈论决策、系统架构与数学建模',
+    tagline: ['博弈论决策、', '系统架构', '与数学建模'],
     avatarImageSrc: johnVonNeumannAvatar,
     avatarObjectPosition: '50% 20%',
     href: sitePaths.figuresJohnVonNeumann
@@ -64,7 +64,7 @@ const pioneerFigureEntries: FigureEntry[] = [
   {
     id: 'alan-turing',
     name: '图灵',
-    tagline: '可计算边界、机器智能与形式化推理',
+    tagline: ['可计算边界、', '机器智能', '与形式化推理'],
     avatarImageSrc: alanTuringAvatar,
     avatarObjectPosition: '50% 20%',
     href: sitePaths.figuresAlanTuring
@@ -92,7 +92,9 @@ function FigurePortraitCard({ entry, priority = false }: { entry: FigureEntry; p
       <div className="figure-card__footer">
         <div className="figure-card__info">
           <h2 className="figure-card__name">{entry.name}</h2>
-          <p className="figure-card__tagline">{entry.tagline}</p>
+          <p className="figure-card__tagline">
+            {entry.tagline.map((phrase) => <span key={phrase}>{phrase}</span>)}
+          </p>
         </div>
         <span className="figure-card__arrow" aria-hidden="true">
           ›
