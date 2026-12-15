@@ -4,9 +4,10 @@
 
 .testimonials-section {
   width: 100%;
-  padding: var(--section-space) 0;
+  padding: clamp(2.25rem, 3.25vw, 3rem) 0;
   background: var(--bg-canvas);
   overflow: hidden;
+  scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
 .testimonials-container {
@@ -18,7 +19,7 @@
 
 .testimonials-header {
   text-align: center;
-  margin-bottom: clamp(3rem, 5.5vw, 4.25rem);
+  margin-bottom: clamp(1.75rem, 3vw, 2.25rem);
 }
 
 .testimonials-title {

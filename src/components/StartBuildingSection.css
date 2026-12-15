@@ -6,7 +6,7 @@
   position: relative;
   width: 100%;
   background: var(--bg-subtle);
-  padding: var(--section-space) 0;
+  padding: clamp(3rem, 4.75vw, 4.25rem) 0;
   scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
@@ -23,7 +23,7 @@
 
 .contact-header {
   max-width: 36rem;
-  margin-bottom: clamp(3rem, 5.5vw, 4.25rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
 }
 
 .contact-title {

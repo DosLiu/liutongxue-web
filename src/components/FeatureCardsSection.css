@@ -7,7 +7,7 @@
   width: 100%;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  padding: var(--section-space) 0;
+  padding: calc(var(--section-space) * 0.75) 0;
 }
 
 .features-container {

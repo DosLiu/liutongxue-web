@@ -6,7 +6,7 @@
   position: relative;
   width: 100%;
   background: var(--bg-subtle);
-  padding: var(--section-space) 0;
+  padding: calc(var(--section-space) * 0.85) 0;
   scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
