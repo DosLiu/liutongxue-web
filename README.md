@@ -41,7 +41,7 @@
 | 页面 | 路径 | 亮点与内容 |
 | :--- | :--- | :--- |
 | **首页** | [`/`](https://ai.liutongxue.com.cn/) | 黑胶唱片首屏、项目卡片、数智灵言、数智履痕，以及 `#contact` 联系区 |
-| **案发现场** | [`/scene/`](https://ai.liutongxue.com.cn/scene/) | 作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、YOLO × 跑跑卡丁车（进行中）、AI 工作日志（整理中） |
+| **案发现场** | [`/scene/`](https://ai.liutongxue.com.cn/scene/) | 作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、YOLO × 跑跑卡丁车（进行中）、AI 工作日志（早期实践） |
 | **本地 AI 群组** | [`/scene/local-ai-group/`](https://ai.liutongxue.com.cn/scene/local-ai-group/) | 多 Bot 群聊协同的只读交互演示 |
 | **思维现场** | [`/figures/`](https://ai.liutongxue.com.cn/figures/) | 人物对话总入口 |
 | **人物对话** | `/figures/<id>/` | 刘同学数字分身，以及乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 |

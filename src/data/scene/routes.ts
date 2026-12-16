@@ -1,7 +1,7 @@
 import type { SceneLogKey } from './types';
 
-// Set to false and redeploy to reopen the project card and all log URLs.
-export const SCENE_LOGS_UNDER_MAINTENANCE = true;
+// Keep the project card and all log URLs in the same maintenance state.
+export const SCENE_LOGS_UNDER_MAINTENANCE = false;
 
 export const sceneRouteSegments: Record<SceneLogKey, string> = {
   digitalResident: 'digital-resident',

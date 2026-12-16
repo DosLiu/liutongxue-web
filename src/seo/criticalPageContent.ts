@@ -3,7 +3,7 @@ import digitalResidentSceneLogCollection from '../data/scene/digital-resident';
 import siteOpsSceneLogCollection from '../data/scene/site-ops';
 import { getSceneCollectionPath, getSceneDetailPath } from '../data/scene';
 import { SCENE_LOGS_UNDER_MAINTENANCE } from '../data/scene/routes';
-import { LOCAL_AI_GROUP_COPY } from '../constants/projectCopy';
+import { AI_WORK_LOGS_COPY, LOCAL_AI_GROUP_COPY } from '../constants/projectCopy';
 import type { SceneLogCollection, SceneLogKey, SceneLogPreview } from '../data/scene';
 
 type SnapshotFaq = {
@@ -737,12 +737,11 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
     ]
   },
   '/scene/ai-logs/': {
-    title: 'AI 工作日志：三支 AI 原生队伍的工作现场 · 刘同学（Liutongxue）',
-    description:
-      '汇总 AI 原生数字居民、AI 原生博客运营团队与 AI 原生建站运营团队的 13 篇工作日志，按时间倒序排列，持续更新。',
+    title: 'AI 工作日志 · 早期实践 · 刘同学（Liutongxue）',
+    description: `${AI_WORK_LOGS_COPY.status}。收录 ${AI_WORK_LOGS_COPY.period} 的 13 篇日志，涵盖社区互动、内容协作和网站搭建。`,
     heading: 'AI 工作日志',
     keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', 'AI 工作日志', 'AI 原生数字居民', 'AI 博客运营团队', 'AI 建站运营团队', '多智能体协作'],
-    lead: '这里汇总三支 AI 原生队伍的全部工作日志，按发布时间倒序排列。',
+    lead: AI_WORK_LOGS_COPY.description,
     sections: [
       {
         title: '日志里有哪些团队',
@@ -753,11 +752,8 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
         }))
       },
       {
-        title: '这些日志记录什么',
-        paragraphs: [
-          '日志覆盖三类真实现场：AI 个体的社区参与、多智能体团队的内容生产，以及把本站从需求做到上线的建站交付。',
-          '它来自 Liutongxue 自己公开的项目日志，不是 figures 那边的人物对话回复。'
-        ]
+        title: '现在回看',
+        paragraphs: [AI_WORK_LOGS_COPY.retrospective]
       }
     ],
     faq: [
@@ -767,7 +763,7 @@ export const criticalPageContent: Record<string, SnapshotDefinition> = {
       },
       {
         question: '这些日志是真实记录吗？',
-        answer: '是的，这些日志公开记录各支 AI 队伍真实的协作、判断与交付过程，并持续更新。'
+        answer: '这些日志归档了早期 AI 实践中的协作、判断与交付过程。'
       }
     ]
   },

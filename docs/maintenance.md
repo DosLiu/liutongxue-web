@@ -148,7 +148,7 @@ flowchart LR
 
 ## 7. AI 工作日志
 
-[routes.ts](../src/data/scene/routes.ts) 中的 `SCENE_LOGS_UNDER_MAINTENANCE` 控制所有日志入口，**当前为 `true`**：构建时汇总页、团队页和详情页都会替换成「AI 工作日志正在整理」维护页（`noindex, follow`），这些页面不进 sitemap，案发现场的日志卡片会贴上检修封条。恢复的步骤是：改为 `false` → 补回 sitemap 条目 → 重新部署。
+[routes.ts](../src/data/scene/routes.ts) 中的 `SCENE_LOGS_UNDER_MAINTENANCE` 控制所有日志入口。启用维护时，构建会为汇总页、团队页和详情页生成「AI 工作日志正在整理」页面（`noindex, follow`），案发现场的日志卡片会贴上检修封条，sitemap 也需要移除对应条目。恢复时将开关设为 `false`，补回 sitemap 条目并部署。
 
 | 团队 | 路径 | 列表数据 | 详情正文 |
 | --- | --- | --- | --- |

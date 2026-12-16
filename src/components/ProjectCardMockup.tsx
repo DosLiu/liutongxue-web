@@ -672,7 +672,7 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
             </svg>
             <span>jianli.liutongxue.com.cn</span>
           </div>
-          <span className="mockup-pill-badge">Zero Code</span>
+          {variant === 'compact' && <span className="mockup-pill-badge">Zero Code</span>}
         </div>
         <div className="mockup-browser-viewport">
           {/* 首页只在首屏能露出预览图的长屏布局提前请求，浏览器按媒体条件选择。 */}

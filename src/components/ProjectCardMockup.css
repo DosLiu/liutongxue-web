@@ -15,7 +15,7 @@
   flex-direction: column;
 }
 
-.tool-card-mockup-wrapper:has(> .tool-mockup--browser, > .tool-mockup--lag-compact) {
+.tool-showcase-card .tool-card-mockup-wrapper:has(> .tool-mockup--browser, > .tool-mockup--lag-compact) {
   border: 0;
   border-radius: var(--radius-md);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
@@ -26,6 +26,7 @@
   background: transparent;
   border: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .tool-mockup {
@@ -376,6 +377,14 @@
 .tool-status-dot--warn {
   background: #febc2e;
   box-shadow: 0 0 0 3px rgba(254, 188, 46, 0.28);
+}
+
+.tool-card-status--muted {
+  color: var(--text-secondary);
+}
+
+.tool-status-dot--muted {
+  background: currentColor;
 }
 
 .tool-card-status--maintenance {

@@ -3,9 +3,42 @@ import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import { MaintenanceTapeOverlay, ProjectCardMockup } from '../components/ProjectCardMockup';
 import { SCENE_PROJECT_CARDS, type SceneProjectCard } from '../constants/sceneProjects';
+import { getSceneLogPreview } from '../data/scene/catalog';
+import { sitePaths } from '../site';
 import './ScenePage.css';
 
 const SceneQrModal = lazy(() => import('../components/SceneQrModal'));
+
+const archiveLogPreviews = [
+  getSceneLogPreview('blogOps', '2026-03-13'),
+  getSceneLogPreview('digitalResident', '2026-03-21'),
+  getSceneLogPreview('siteOps', '2026-04-03')
+].filter((log) => log !== undefined);
+
+function SceneWorkLogsPreview() {
+  return (
+    <div className="tool-mockup tool-mockup--browser scene-work-logs-preview" aria-hidden="true">
+      <div className="mockup-window-bar">
+        <div className="mockup-traffic-lights">
+          <span className="mockup-dot mockup-dot--red" />
+          <span className="mockup-dot mockup-dot--yellow" />
+          <span className="mockup-dot mockup-dot--green" />
+        </div>
+        <div className="mockup-browser-url">
+          <span>{sitePaths.sceneAiLogs}</span>
+        </div>
+      </div>
+      <ol className="scene-work-logs-preview__list">
+        {archiveLogPreviews.map((log) => (
+          <li key={log.id}>
+            <time dateTime={log.publishedAt}>{log.publishedAt.slice(5).replace('-', '.')}</time>
+            <span>{log.title}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 type ProjectCardProps = {
   card: SceneProjectCard;
@@ -21,45 +54,39 @@ function EditorialProjectCard({ card, index, onOpenQr }: ProjectCardProps) {
   const orderNumber = String(index + 1).padStart(2, '0');
   const actionLabel = card.actionLabel ?? '进入现场探索';
   const arrowSymbol = isExternal ? '↗' : '›';
-  const statusModifier = isMaintenance
-    ? ' tool-card-status--maintenance'
-    : card.statusTone === 'accent'
-      ? ' tool-card-status--accent'
-      : card.statusTone === 'warn'
-        ? ' tool-card-status--warn'
-        : '';
-  const dotModifier = isMaintenance
-    ? ' tool-status-dot--maintenance'
-    : card.statusTone === 'accent'
-      ? ' tool-status-dot--accent'
-      : card.statusTone === 'warn'
-        ? ' tool-status-dot--warn'
-        : '';
+  const statusTone = isMaintenance ? 'maintenance' : card.statusTone;
+  const hasCustomTone = statusTone && statusTone !== 'ok';
+  const statusModifier = hasCustomTone ? ` tool-card-status--${statusTone}` : '';
+  const dotModifier = hasCustomTone ? ` tool-status-dot--${statusTone}` : '';
 
   const cardContent = (
     <div className={`scene-editorial-card__grid${isReversed ? ' scene-editorial-card__grid--reverse' : ''}`}>
+      <div className="scene-editorial-card__meta">
+        <span className="scene-editorial-card__index" aria-hidden="true">
+          {orderNumber}
+        </span>
+        {card.status ? (
+          <span className={`tool-card-status${statusModifier}`}>
+            <span className={`tool-status-dot${dotModifier}`} />
+            {card.status}
+          </span>
+        ) : null}
+        {card.tag ? <span className="tool-card-tag">{card.tag}</span> : null}
+      </div>
+
       <div className="scene-editorial-card__visual">
         <div
           className={`tool-card-mockup-wrapper scene-editorial-card__mockup${isPlaceholder ? ' scene-editorial-card__mockup--blueprint' : ''}`}
         >
-          <ProjectCardMockup id={card.id} underMaintenance={isMaintenance} variant="editorial" priority={index === 0} />
+          {card.id === 'ai-work-logs' && !isMaintenance ? (
+            <SceneWorkLogsPreview />
+          ) : (
+            <ProjectCardMockup id={card.id} underMaintenance={isMaintenance} variant="editorial" priority={index === 0} />
+          )}
         </div>
       </div>
 
       <div className="scene-editorial-card__body">
-        <div className="scene-editorial-card__meta">
-          <span className="scene-editorial-card__index" aria-hidden="true">
-            {orderNumber}
-          </span>
-          {card.status ? (
-            <span className={`tool-card-status${statusModifier}`}>
-              <span className={`tool-status-dot${dotModifier}`} />
-              {card.status}
-            </span>
-          ) : null}
-          {card.tag ? <span className="tool-card-tag">{card.tag}</span> : null}
-        </div>
-
         <h2 className="scene-editorial-card__title">{card.title}</h2>
         <p className="scene-editorial-card__description">{card.description || '介绍文案待补充。'}</p>
 

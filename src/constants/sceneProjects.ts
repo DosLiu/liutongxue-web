@@ -1,7 +1,7 @@
 import miniProgramQr from '../assets/mini-program-qr.webp';
 import { sitePaths } from '../site';
 import { SCENE_LOGS_UNDER_MAINTENANCE } from '../data/scene/routes';
-import { LOCAL_AI_GROUP_COPY } from './projectCopy';
+import { AI_WORK_LOGS_COPY, LOCAL_AI_GROUP_COPY } from './projectCopy';
 
 export type SceneProjectSpec = {
   value: string;
@@ -15,7 +15,7 @@ export type SceneProjectCard = {
   description: string;
   href?: string;
   status?: string;
-  statusTone?: 'ok' | 'accent' | 'warn' | 'maintenance';
+  statusTone?: 'ok' | 'accent' | 'warn' | 'muted' | 'maintenance';
   tag?: string;
   specs?: readonly SceneProjectSpec[];
   actionLabel?: string;
@@ -108,14 +108,17 @@ export const SCENE_PROJECT_CARDS: SceneProjectCard[] = [
   {
     id: 'ai-work-logs',
     title: 'AI 工作日志',
-    status: SCENE_LOGS_UNDER_MAINTENANCE ? '维护检修中' : '持续归档中',
-    description: '记录 AI 居民社区互动、内容协作与全栈建站的完整过程，13 篇实战日志全程留痕。',
+    status: SCENE_LOGS_UNDER_MAINTENANCE ? '维护检修中' : AI_WORK_LOGS_COPY.status,
+    statusTone: 'muted',
+    description: AI_WORK_LOGS_COPY.description,
     specs: [
-      { value: '13 篇', label: '实战日志' },
-      { value: '3 支', label: '独立 AI 团队' }
+      { value: AI_WORK_LOGS_COPY.period, label: '记录时间' },
+      { value: '13 篇', label: '工作日志' },
+      { value: '3 类', label: '实践主题', tone: 'ok' }
     ],
     href: SCENE_LOGS_UNDER_MAINTENANCE ? undefined : sitePaths.sceneAiLogs,
     actionLabel: '查看工作日志',
+    actionStyle: 'link',
     underMaintenance: SCENE_LOGS_UNDER_MAINTENANCE
   }
 ];

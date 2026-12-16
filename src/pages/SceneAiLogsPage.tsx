@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
+import { AI_WORK_LOGS_COPY } from '../constants/projectCopy';
 import { loadAllSceneLogEntries, type SceneLogListItem } from '../data/scene/runtime';
 import type { SceneLogKey } from '../data/scene/types';
 import { withBaseUrl } from '../site';
@@ -54,16 +55,24 @@ export default function SceneAiLogsPage() {
       <main className="scene-log-page">
         <div className="scene-log-shell">
           <section className="scene-log-hero" aria-labelledby="scene-ai-logs-title">
+            <p className="scene-log-timeline__date scene-ai-logs__archive-meta">
+              {AI_WORK_LOGS_COPY.status} · {AI_WORK_LOGS_COPY.period}
+            </p>
             <h1 id="scene-ai-logs-title" className="scene-log-title">
               AI 工作日志
             </h1>
-            <p className="section-subtitle">AI 团队的真实工作记录</p>
+            <p className="section-subtitle">{AI_WORK_LOGS_COPY.description}</p>
+          </section>
+
+          <section className="scene-log-timeline__card scene-ai-logs__retrospective" aria-labelledby="scene-ai-logs-retrospective-title">
+            <h2 id="scene-ai-logs-retrospective-title" className="scene-log-timeline__title">现在回看</h2>
+            <p className="scene-log-timeline__text">{AI_WORK_LOGS_COPY.retrospective}</p>
           </section>
 
           <section className="scene-log-timeline" aria-labelledby="scene-ai-logs-list-title">
             <div className="scene-log-timeline__header">
               <h2 id="scene-ai-logs-list-title" className="scene-log-panel__title">
-                工作日志
+                {entries === null ? '日志列表' : `${visibleEntries.length} 篇日志`}
               </h2>
 
               <div className="scene-ai-logs__teams" role="group" aria-label="按团队查看日志">
