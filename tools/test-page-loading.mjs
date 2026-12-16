@@ -4,6 +4,7 @@ import test from 'node:test';
 import { canPrefetch, installCoverPrefetch } from '../src/navigationPrefetch.ts';
 import { TESTIMONIALS } from '../src/constants/testimonials.ts';
 import { createStandbyQuality, standbyCeiling } from '../src/components/roadshow/standbyQuality.ts';
+import { bookBounds, clampMobileCamera, DESKTOP_HOME, limitZoom, mobileFrame, MOBILE_HOME } from '../src/pages/meditationCamera.ts';
 
 const dist = path => new URL(`../dist${path}`, import.meta.url);
 const page = route => readFileSync(dist(route + 'index.html'), 'utf8');
@@ -175,6 +176,43 @@ test('持续卡顿或绘图过慢会逐级降档，恢复需稳定多个窗口�
   assert.equal(quality.profile.name, 'balanced');
   simulate(quality, 60, 6, 1, 56000);
   assert.equal(quality.profile.name, 'full');
+});
+
+test('集思录手机默认 36%，电脑保留原来的默认比例和缩放范围', () => {
+  const html = page('/meditations/');
+  assert.equal(MOBILE_HOME.scale, 0.36);
+  assert.equal(DESKTOP_HOME.scale, 0.92);
+  assert.match(html, /class="meditations-hud__val" data-desktop="92%" data-mobile="36%"/);
+  assert.equal(limitZoom(0, null), 0.52);
+  assert.equal(limitZoom(2, null), 1.32);
+});
+
+test('集思录手机横竖屏的全部和已点亮视图都留出边距，缩到下限不漂移', () => {
+  const html = page('/meditations/');
+  const cards = /class="med-book (is-lit|is-vellum)[^"]*"[^>]*style="left:([\d.-]+)px;top:([\d.-]+)px;--tilt:([\d.-]+deg)/g;
+  const books = [...html.matchAll(cards)].map(([, kind, x, y, tilt]) => ({
+    x: Number(x), y: Number(y), isLit: kind === 'is-lit', tilt
+  }));
+  assert.equal(books.length, html.match(/class="med-book /g).length);
+  const all = bookBounds(books);
+  const lit = bookBounds(books.filter(book => book.isLit));
+  for (const [width, top, bottom] of [[360, 91, 622], [390, 91, 686], [430, 91, 774], [844, 100, 272]]) {
+    const frame = mobileFrame(width, top, bottom, all, lit);
+    const min = limitZoom(0, frame);
+    assert.ok(min > 0 && min < frame.lit.scale && frame.lit.scale < MOBILE_HOME.scale);
+    assert.equal(limitZoom(2, frame), 1.32);
+    for (const [view, bounds] of [[frame.all, all], [frame.lit, lit]]) {
+      const { scale, x, y } = clampMobileCamera(frame, all, frame.cx - view.x * view.scale, frame.cy - view.y * view.scale, view.scale);
+      assert.ok(x + (bounds.x - bounds.width / 2) * scale >= 16);
+      assert.ok(x + (bounds.x + bounds.width / 2) * scale <= width - 16);
+      assert.ok(y + (bounds.y - bounds.height / 2) * scale >= top + 16);
+      assert.ok(y + (bounds.y + bounds.height / 2) * scale <= bottom - 16);
+    }
+    assert.equal(min, frame.all.scale);
+    assert.deepEqual(clampMobileCamera(frame, all, -1000, 1000, min), {
+      x: frame.cx - all.x * min, y: frame.cy - all.y * min, scale: min
+    });
+  }
 });
 
 test('集思录书桌使用缩略图，每本书的资料独立打包', () => {

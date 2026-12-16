@@ -100,6 +100,7 @@
   left: 0;
   width: 2480px;
   height: 1620px;
+  transform: var(--desktop-camera);
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -455,6 +456,21 @@
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+/* 脚本接管前，预渲染页面也应直接显示当前设备的初始视图。 */
+.meditations-hud__val:empty::before {
+  content: attr(data-desktop);
+}
+
+@media (max-width: 767px), (max-width: 979px) and (max-height: 499px) and (pointer: coarse) {
+  .meditations-world {
+    transform: var(--mobile-camera);
+  }
+
+  .meditations-hud__val:empty::before {
+    content: attr(data-mobile);
+  }
 }
 
 .meditations-hud__reset {

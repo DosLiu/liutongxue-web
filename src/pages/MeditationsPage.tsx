@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FIGURE_CHAT_HISTORY_LIMIT } from '../../api/_lib/figure-chat-limits.js';
 import type { FigureChatQuota, IncomingMessage } from '../../api/_lib/figure-chat.js';
 import SiteHeader from '../components/SiteHeader';
@@ -25,6 +25,7 @@ import { useEmailAuth } from '../features/email-auth/useEmailAuth';
 import { isSiteReducedMotion } from '../motion';
 import { sitePaths } from '../site';
 import { acquireBodyScrollLock } from '../utils/bodyScrollLock';
+import { bookBounds, clampMobileCamera, DESKTOP_HOME, limitZoom, mobileFrame, MOBILE_HOME, type MobileFrame } from './meditationCamera';
 import './MeditationsPage.css';
 
 type ChatBubble = {
@@ -49,21 +50,16 @@ type IntroSnapshot = {
 const MEDITATION_BOOK_MAP = new Map<string, MeditationBook>(MEDITATION_BOOKS.map((book) => [book.id, book]));
 const LIT_BOOK_INDEX_MAP = new Map<string, number>(LIT_MEDITATION_BOOKS.map((book, index) => [book.id, index]));
 
-const computeCenteredCamera = (vw: number, vh: number) => {
-  const isNarrow = vw < 768;
-  const scale = isNarrow ? 0.72 : 0.92;
-  const focusX = 1232;
-  const focusY = 822;
-  const minX = vw - MEDITATION_WORLD_WIDTH * scale - 160;
-  const maxX = 160;
-  const minY = vh - MEDITATION_WORLD_HEIGHT * scale - 180;
-  const maxY = 140;
-  return {
-    x: Math.min(maxX, Math.max(minX, vw / 2 - focusX * scale)),
-    y: Math.min(maxY, Math.max(minY, vh / 2 - focusY * scale - 10)),
-    scale,
-    animate: false
-  };
+const ALL_BOUNDS = bookBounds(MEDITATION_BOOKS);
+const LIT_BOUNDS = bookBounds(LIT_MEDITATION_BOOKS);
+type CameraView = 'home' | 'all' | 'lit' | 'manual';
+
+// 在静态 HTML 上先显示对应端的初始比例，挂载后按实际控件位置校准。
+const initialCamera = {
+  x: 640 - DESKTOP_HOME.x * DESKTOP_HOME.scale,
+  y: 390 - DESKTOP_HOME.y * DESKTOP_HOME.scale,
+  scale: DESKTOP_HOME.scale,
+  animate: false
 };
 
 const createBubbleId = () => `med-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -76,6 +72,8 @@ export default function MeditationsPage() {
 
   const stageRef = useRef<HTMLElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
+  const badgeRef = useRef<HTMLDivElement | null>(null);
+  const hudRef = useRef<HTMLDivElement | null>(null);
   const zoomValRef = useRef<HTMLSpanElement | null>(null);
   const stageRectRef = useRef<{ left: number; top: number; width: number; height: number }>({
     left: 0,
@@ -83,8 +81,8 @@ export default function MeditationsPage() {
     width: 1280,
     height: 800
   });
-  // 首帧保持与 SSG 确定性一致避免 React 19 水合告警，挂载后 syncStageRect(true) 立即按真实视口归中
-  const initialCamera = useMemo(() => computeCenteredCamera(1280, 800), []);
+  const mobileFrameRef = useRef<MobileFrame | null>(null);
+  const cameraViewRef = useRef<CameraView>('home');
   const cameraRef = useRef(initialCamera);
   const cameraRafRef = useRef<number>(0);
   const pointerStateRef = useRef({
@@ -138,9 +136,10 @@ export default function MeditationsPage() {
     vh: 800,
     camX: -560,
     camY: -390,
-    camScale: 0.92
+    camScale: DESKTOP_HOME.scale
   });
   const [introBookBloom, setIntroBookBloom] = useState(false);
+  const introLayerRef = useRef<HTMLDivElement | null>(null);
   const introTimersRef = useRef<number[]>([]);
   const introDispersingRef = useRef(false);
 
@@ -241,7 +240,8 @@ export default function MeditationsPage() {
   }, []);
 
   const commitCamera = useCallback(
-    (next: { x: number; y: number; scale: number; animate: boolean }, immediate = false) => {
+    (next: typeof initialCamera, immediate = false, view: CameraView = 'manual') => {
+      cameraViewRef.current = view === 'manual' && next.scale === mobileFrameRef.current?.all.scale ? 'all' : view;
       cameraRef.current = next;
       if (immediate) {
         if (cameraRafRef.current) {
@@ -259,9 +259,9 @@ export default function MeditationsPage() {
   );
 
   const clampCamera = useCallback((x: number, y: number, scale: number) => {
-    const { width: vw, height: vh } = stageRectRef.current;
-    const safeW = vw || (typeof window !== 'undefined' ? window.innerWidth : 1280);
-    const safeH = vh || (typeof window !== 'undefined' ? window.innerHeight : 800);
+    const frame = mobileFrameRef.current;
+    if (frame) return clampMobileCamera(frame, ALL_BOUNDS, x, y, scale);
+    const { width: safeW, height: safeH } = stageRectRef.current;
     const minX = safeW - MEDITATION_WORLD_WIDTH * scale - 160;
     const maxX = 160;
     const minY = safeH - MEDITATION_WORLD_HEIGHT * scale - 180;
@@ -274,21 +274,22 @@ export default function MeditationsPage() {
   }, []);
 
   const focusWorldPoint = useCallback(
-    (wx: number, wy: number, targetScale: number, animate: boolean) => {
-      const { width: vw, height: vh } = stageRectRef.current;
-      const safeW = vw || (typeof window !== 'undefined' ? window.innerWidth : 1280);
-      const safeH = vh || (typeof window !== 'undefined' ? window.innerHeight : 800);
-      const s = Math.min(1.32, Math.max(0.52, targetScale));
-      const next = clampCamera(safeW / 2 - wx * s, safeH / 2 - wy * s - 10, s);
-      commitCamera({ ...next, animate }, true);
+    (wx: number, wy: number, targetScale: number, animate: boolean, view: CameraView = 'manual') => {
+      const { width, height } = stageRectRef.current;
+      const frame = mobileFrameRef.current;
+      const s = limitZoom(targetScale, frame);
+      const next = clampCamera((frame?.cx ?? width / 2) - wx * s, (frame?.cy ?? height / 2 - 10) - wy * s, s);
+      commitCamera({ ...next, animate }, true, view);
+      return next;
     },
     [clampCamera, commitCamera]
   );
 
-  const resetCamera = useCallback(
-    (animate: boolean) => {
-      const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
-      focusWorldPoint(1232, 822, isNarrow ? 0.72 : 0.92, animate);
+  const showView = useCallback(
+    (view: Exclude<CameraView, 'manual'>, animate: boolean) => {
+      const frame = mobileFrameRef.current;
+      const target = frame ? (view === 'home' ? MOBILE_HOME : frame[view]) : DESKTOP_HOME;
+      return focusWorldPoint(target.x, target.y, target.scale, animate, view);
     },
     [focusWorldPoint]
   );
@@ -339,16 +340,8 @@ export default function MeditationsPage() {
     setIsGlobalOpen(false);
     setActiveLitIdx(null);
 
-    const rect = stageRef.current?.getBoundingClientRect();
-    const vw = rect?.width || window.innerWidth || 1280;
-    const vh = rect?.height || window.innerHeight || 800;
-    if (rect) {
-      stageRectRef.current = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-    }
-    const isNarrow = window.innerWidth < 768;
-    const targetScale = isNarrow ? 0.72 : 0.92;
-    const centered = clampCamera(vw / 2 - 1232 * targetScale, vh / 2 - 822 * targetScale - 10, targetScale);
-    commitCamera({ ...centered, animate: false }, true);
+    const { width: vw, height: vh } = stageRectRef.current;
+    const centered = showView('home', false);
     setIntroSnapshot({
       vw,
       vh,
@@ -361,42 +354,59 @@ export default function MeditationsPage() {
 
     // 从容停留 2.8s（含入场 + ~2.1s 静赏），随后丝滑各归其书 / 径向拨云
     introTimersRef.current.push(window.setTimeout(triggerIntroDisperse, 2800));
-  }, [clampCamera, clearIntroTimers, commitCamera, triggerIntroDisperse]);
+  }, [clearIntroTimers, showView, triggerIntroDisperse]);
 
-  // 缓存画布尺寸，并在 resize 时只做边界裁剪，不重置用户已拖好的浏览位置
-  useEffect(() => {
-    const stageEl = stageRef.current;
-    const syncStageRect = (recenter: boolean) => {
-      const rect = stageEl?.getBoundingClientRect();
-      if (rect && rect.width > 0 && rect.height > 0) {
-        stageRectRef.current = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-      }
-      if (recenter) {
-        resetCamera(false);
+  // 自动视图跟随屏幕和工具栏尺寸；手动浏览时保留视野中心的书。
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const badge = badgeRef.current;
+    const hud = hudRef.current;
+    if (!stage || !badge || !hud) return;
+
+    const syncStageRect = (initial = false) => {
+      const { left, top, width, height } = stage.getBoundingClientRect();
+      if (!width || !height) return;
+      const prev = mobileFrameRef.current;
+      const mobile = width < 768 || (width < 980 && height < 500 && window.matchMedia('(pointer: coarse)').matches);
+      const frame = mobile
+        ? mobileFrame(width, badge.getBoundingClientRect().bottom - top, hud.getBoundingClientRect().top - top, ALL_BOUNDS, LIT_BOUNDS)
+        : null;
+      stageRectRef.current = { left, top, width, height };
+      mobileFrameRef.current = frame;
+
+      const view = cameraViewRef.current;
+      if (initial || !!frame !== !!prev) {
+        showView('home', false);
+      } else if (frame && prev && view !== 'manual') {
+        showView(view, false);
       } else {
         const cur = cameraRef.current;
-        commitCamera({ ...clampCamera(cur.x, cur.y, cur.scale), animate: false }, true);
+        if (frame && prev) {
+          focusWorldPoint((prev.cx - cur.x) / cur.scale, (prev.cy - cur.y) / cur.scale, cur.scale, false);
+        } else {
+          commitCamera({ ...clampCamera(cur.x, cur.y, cur.scale), animate: false }, true);
+        }
+      }
+      if (introLayerRef.current) {
+        const { x, y, scale } = cameraRef.current;
+        setIntroSnapshot({ vw: width, vh: height, camX: x, camY: y, camScale: scale });
       }
     };
 
     syncStageRect(true);
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' && stageEl
-        ? new ResizeObserver(() => syncStageRect(false))
-        : null;
-    if (stageEl) resizeObserver?.observe(stageEl);
-
-    const handleResize = () => syncStageRect(false);
+    const handleResize = () => syncStageRect();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(handleResize);
+    for (const element of [stage, badge, hud]) observer?.observe(element);
     window.addEventListener('resize', handleResize);
     return () => {
-      resizeObserver?.disconnect();
+      observer?.disconnect();
       window.removeEventListener('resize', handleResize);
       if (cameraRafRef.current) {
         window.cancelAnimationFrame(cameraRafRef.current);
         cameraRafRef.current = 0;
       }
     };
-  }, [clampCamera, commitCamera, resetCamera]);
+  }, [clampCamera, commitCamera, focusWorldPoint, showView]);
 
   // 单次浏览器会话自动播放 1 次开场动效（兼容 React.StrictMode 双次挂载，受 src/motion.ts 总开关管控）
   useEffect(() => {
@@ -479,7 +489,8 @@ export default function MeditationsPage() {
       const factor = Math.exp(-clampedDy * 0.0022);
 
       const prev = cameraRef.current;
-      const nextScale = Math.min(1.32, Math.max(0.52, prev.scale * factor));
+      const nextScale = limitZoom(prev.scale * factor, mobileFrameRef.current);
+      if (nextScale === prev.scale) return;
       const worldX = (mx - prev.x) / prev.scale;
       const worldY = (my - prev.y) / prev.scale;
       const clamped = clampCamera(mx - worldX * nextScale, my - worldY * nextScale, nextScale);
@@ -505,7 +516,8 @@ export default function MeditationsPage() {
           const rect = stageRectRef.current;
           const mx = (p1.x + p2.x) * 0.5 - rect.left;
           const my = (p1.y + p2.y) * 0.5 - rect.top;
-          const nextScale = Math.min(1.32, Math.max(0.52, pinch.startScale * (dist / pinch.startDist)));
+          const nextScale = limitZoom(pinch.startScale * (dist / pinch.startDist), mobileFrameRef.current);
+          if (mobileFrameRef.current && nextScale === cameraRef.current.scale) return;
           const clamped = clampCamera(mx - pinch.worldX * nextScale, my - pinch.worldY * nextScale, nextScale);
           commitCamera({ ...clamped, animate: false });
         }
@@ -786,9 +798,13 @@ export default function MeditationsPage() {
 
   const handleSelectFilter = (nextFilter: MeditationFilterKey) => {
     setActiveFilter(nextFilter);
+    const mobile = mobileFrameRef.current;
+    if (mobile && (nextFilter === 'all' || nextFilter === 'lit')) {
+      showView(nextFilter, true);
+      return;
+    }
     const target = MEDITATION_ZONE_CENTERS[nextFilter];
-    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
-    focusWorldPoint(target.x, target.y, isNarrow ? Math.min(target.scale, 0.78) : target.scale, true);
+    focusWorldPoint(target.x, target.y, mobile ? Math.min(target.scale, 0.78) : target.scale, true);
   };
 
   const handleSearchChange = (value: string) => {
@@ -831,14 +847,15 @@ export default function MeditationsPage() {
     };
   }, []);
 
-  const handleZoomBy = (delta: number) => {
-    const { width: vw, height: vh } = stageRectRef.current;
-    const safeW = vw || window.innerWidth;
-    const safeH = vh || window.innerHeight;
+  const handleZoomBy = (direction: -1 | 1) => {
+    const { width, height } = stageRectRef.current;
     const cur = cameraRef.current;
-    const cx = (safeW / 2 - cur.x) / cur.scale;
-    const cy = (safeH / 2 - cur.y) / cur.scale;
-    focusWorldPoint(cx, cy, cur.scale + delta, true);
+    const frame = mobileFrameRef.current;
+    const scale = limitZoom(cur.scale + direction * (frame ? 0.06 : 0.14), frame);
+    if (frame && scale === cur.scale) return;
+    const cx = ((frame?.cx ?? width / 2) - cur.x) / cur.scale;
+    const cy = ((frame?.cy ?? height / 2) - cur.y) / cur.scale;
+    focusWorldPoint(cx, cy, scale, true);
   };
 
   const openBookCinema = (litIndex: number) => {
@@ -1110,7 +1127,7 @@ export default function MeditationsPage() {
       <h1 className="sr-only">集思录 · 刘同学的个人思考书桌</h1>
 
       {/* 左上角极轻悬浮状态徽章 */}
-      <div className="meditations-corner-badge">
+      <div ref={badgeRef} className="meditations-corner-badge">
         <span className="meditations-corner-badge__dot" aria-hidden="true" />
         <span className="meditations-corner-badge__meta">
           已点亮 <strong>{LIT_MEDITATION_BOOKS.length}</strong> 本
@@ -1172,8 +1189,9 @@ export default function MeditationsPage() {
           ref={worldRef}
           className="meditations-world"
           style={{
-            transform: `translate3d(${initialCamera.x.toFixed(1)}px, ${initialCamera.y.toFixed(1)}px, 0) scale(${initialCamera.scale.toFixed(3)})`
-          }}
+            '--desktop-camera': `translate3d(${initialCamera.x.toFixed(1)}px, ${initialCamera.y.toFixed(1)}px, 0) scale(${initialCamera.scale.toFixed(3)})`,
+            '--mobile-camera': `translate3d(calc(50vw - ${(MOBILE_HOME.x * MOBILE_HOME.scale).toFixed(2)}px), calc(50dvh - ${(MOBILE_HOME.y * MOBILE_HOME.scale).toFixed(2)}px - 34px), 0) scale(${MOBILE_HOME.scale})`
+          } as React.CSSProperties}
         >
           {MEDITATION_BOOKS.map((book, bookIdx) => {
             const isDimmed = !matchedBookIds.has(book.id);
@@ -1237,17 +1255,20 @@ export default function MeditationsPage() {
       </main>
 
       {/* 右下角缩放控制器 */}
-      <div className={`meditations-hud${isGlobalOpen ? ' is-global-open' : ''}`} aria-label="画布缩放控制">
-        <button type="button" className="meditations-hud__btn" onClick={() => handleZoomBy(-0.14)} aria-label="缩小鸟瞰">
+      <div ref={hudRef} className={`meditations-hud${isGlobalOpen ? ' is-global-open' : ''}`} aria-label="画布缩放控制">
+        <button type="button" className="meditations-hud__btn" onClick={() => handleZoomBy(-1)} aria-label="缩小鸟瞰">
           −
         </button>
-        <span ref={zoomValRef} className="meditations-hud__val" suppressHydrationWarning>
-          {Math.round(initialCamera.scale * 100)}%
-        </span>
-        <button type="button" className="meditations-hud__btn" onClick={() => handleZoomBy(0.14)} aria-label="放大细看">
+        <span
+          ref={zoomValRef}
+          className="meditations-hud__val"
+          data-desktop={`${Math.round(DESKTOP_HOME.scale * 100)}%`}
+          data-mobile={`${Math.round(MOBILE_HOME.scale * 100)}%`}
+        />
+        <button type="button" className="meditations-hud__btn" onClick={() => handleZoomBy(1)} aria-label="放大细看">
           +
         </button>
-        <button type="button" className="meditations-hud__reset" onClick={() => resetCamera(true)}>
+        <button type="button" className="meditations-hud__reset" onClick={() => showView('home', true)}>
           归中
         </button>
         <span className="meditations-hud__sep" aria-hidden="true" />
@@ -1280,6 +1301,7 @@ export default function MeditationsPage() {
       {introPhase !== 'idle' ? (
         <div
           key={introRunId}
+          ref={introLayerRef}
           className={`med-intro med-intro--${MEDITATION_INTRO_MODE}${introPhase === 'dispersing' ? ' is-dispersing' : ''}`}
           role="presentation"
           onClick={triggerIntroDisperse}
