@@ -36,7 +36,6 @@ export const TOOL_SHOWCASE_ITEMS: ToolShowcaseItem[] = [
     id: 'local-ai-group',
     label: '本地AI群组',
     status: '已投入使用',
-    tag: '人人都能拥有自己的 AI 团队',
     description: LOCAL_AI_GROUP_COPY.homeDescription,
     actionLabel: '进入交互演示',
     href: sitePaths.sceneLocalAiGroup

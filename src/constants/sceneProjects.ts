@@ -26,13 +26,15 @@ export type SceneProjectCard = {
   underMaintenance?: boolean;
   /** 仅用于版式预览的空内容占位框 */
   isPlaceholder?: boolean;
+  /** 排在普通案例卡片之后 */
+  pinToBottom?: boolean;
   qr?: {
     caption: string;
     imageSrc?: string;
   };
 };
 
-export const SCENE_PROJECT_CARDS: SceneProjectCard[] = [
+const sceneProjectCards: SceneProjectCard[] = [
   // 简历网站：线上地址 https://jianli.liutongxue.com.cn/（外链自动新窗口打开）
   {
     id: 'resume-site',
@@ -108,6 +110,7 @@ export const SCENE_PROJECT_CARDS: SceneProjectCard[] = [
   {
     id: 'ai-work-logs',
     title: 'AI 工作日志',
+    pinToBottom: true,
     status: SCENE_LOGS_UNDER_MAINTENANCE ? '维护检修中' : AI_WORK_LOGS_COPY.status,
     statusTone: 'muted',
     description: AI_WORK_LOGS_COPY.description,
@@ -121,4 +124,9 @@ export const SCENE_PROJECT_CARDS: SceneProjectCard[] = [
     actionStyle: 'link',
     underMaintenance: SCENE_LOGS_UNDER_MAINTENANCE
   }
+];
+
+export const SCENE_PROJECT_CARDS = [
+  ...sceneProjectCards.filter((card) => !card.pinToBottom),
+  ...sceneProjectCards.filter((card) => card.pinToBottom)
 ];
