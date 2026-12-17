@@ -4,7 +4,7 @@
 
 .testimonials-section {
   width: 100%;
-  padding: clamp(2.25rem, 3.25vw, 3rem) 0;
+  padding: var(--section-space) 0;
   background: var(--bg-canvas);
   overflow: hidden;
   scroll-margin-top: calc(var(--header-height) + 16px);
@@ -19,17 +19,17 @@
 
 .testimonials-header {
   text-align: center;
-  margin-bottom: clamp(1.75rem, 3vw, 2.25rem);
+  margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
 }
 
 .testimonials-title {
   margin: 0;
   font-family: var(--font-display);
   color: var(--text-primary);
-  font-size: clamp(1.875rem, 3.6vw, 3rem);
+  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
   font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.024em;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
   text-wrap: balance;
 }
 
@@ -111,28 +111,28 @@
   }
 }
 
-/* --- Light Mist Gray Quote Card --- */
+/* --- Light Mist Gray Quote Card (28px Radius, Zero Shadow) --- */
 .testimonial-card {
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
-  width: 360px;
-  padding: 22px 24px;
+  gap: 16px;
+  width: 376px;
+  padding: 28px 30px;
   background: var(--bg-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   color: var(--text-primary);
-  transition: background-color 180ms var(--ease-out);
+  transition: background-color 200ms var(--ease-out);
 }
 
 .testimonial-text {
   margin: 0;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 400;
-  line-height: 1.65;
-  letter-spacing: 0;
+  line-height: 1.5;
+  letter-spacing: -0.018em;
 }
 
 .testimonial-author {
@@ -141,10 +141,10 @@
 }
 
 .testimonial-handle {
-  color: var(--text-tertiary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 @media (hover: hover) and (pointer: fine) {

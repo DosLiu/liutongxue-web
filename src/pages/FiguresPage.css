@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FIGURES PAGE — Pure Black Apple Keynote Portrait Theater (#000000)
+   FIGURES PAGE — Apple (España) Pure White Hero + Mist Gray Portrait Gallery
    ========================================================================== */
 
 .figures-page {
@@ -10,52 +10,74 @@
   color: var(--text-primary);
 }
 
-.figures-shell {
+.figures-main {
   flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Pure White Hero Band --- */
+.figures-hero {
   width: 100%;
-  max-width: var(--page-content-max);
-  margin: 0 auto;
+  background: var(--bg-canvas);
   padding:
-    calc(var(--header-height) + env(safe-area-inset-top, 0px) + clamp(3rem, 6vw, 4.75rem))
+    calc(var(--header-height) + env(safe-area-inset-top, 0px) + clamp(3.5rem, 7vw, 5.5rem))
     max(var(--page-gutter), env(safe-area-inset-right, 0px))
-    clamp(4.5rem, 8vw, 6.5rem)
+    clamp(3rem, 5.5vw, 4.5rem)
     max(var(--page-gutter), env(safe-area-inset-left, 0px));
 }
 
-/* --- Hero --- */
-.figures-hero {
+.figures-hero__inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: clamp(3.25rem, 6vw, 4.75rem);
+  width: 100%;
+  max-width: var(--page-content-max);
+  margin: 0 auto;
 }
 
 .figures-title {
   margin: 0;
   font-family: var(--font-display);
   color: var(--text-primary);
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.028em;
+  font-size: clamp(2.75rem, 6.2vw, 5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.034em;
   text-wrap: balance;
 }
 
 .figures-subtitle {
-  margin: 0.65rem auto 0;
-  max-width: 36rem;
+  margin: 0.9rem auto 0;
+  max-width: 38rem;
   font-family: var(--font-display);
   color: var(--text-secondary);
-  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-size: clamp(1.125rem, 1.75vw, 1.375rem);
   font-weight: 400;
   line-height: 1.42;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
+/* --- Mist Gray Gallery Band (#F5F5F7) --- */
+.figures-gallery-band {
+  flex: 1 0 auto;
+  width: 100%;
+  background: var(--bg-subtle);
+  padding: clamp(3rem, 5.5vw, 4.75rem) 0 clamp(4.5rem, 8vw, 6.5rem);
+}
+
+.figures-shell {
+  width: 100%;
+  max-width: var(--page-content-max);
+  margin: 0 auto;
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
+}
+
 .figures-auth-slot {
-  margin-top: 1.15rem;
+  margin-top: 1.35rem;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -70,12 +92,12 @@
   margin: 0;
   padding: 5px 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid transparent;
+  border: none;
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 .figures-auth-hint--pending {
@@ -87,20 +109,18 @@
   min-height: 36px;
   padding: 5px 14px 5px 16px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 9px;
   font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: rgba(245, 245, 247, 0.78);
-  transition: border-color 200ms ease, background-color 200ms ease, transform 180ms var(--ease-out);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--text-deep);
+  transition: background-color 200ms ease, transform 180ms var(--ease-out);
 }
 
 .figures-auth-pill--guest {
@@ -109,20 +129,18 @@
 }
 
 .figures-auth-pill--guest:active {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--bg-hover);
   transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .figures-auth-pill--guest:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(41, 151, 255, 0.48);
-    transform: translateY(-1px);
+    background: var(--bg-hover);
   }
 }
 
 .figures-auth-pill--guest:focus-visible {
-  outline: 2px solid #2997ff;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -130,12 +148,12 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--text-tertiary);
 }
 
 .figures-auth-pill__cta {
-  color: #2997ff;
-  font-weight: 600;
+  color: var(--link-blue);
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -145,14 +163,13 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #30d158;
-  box-shadow: 0 0 8px rgba(48, 209, 88, 0.72);
+  background: var(--status-ok);
 }
 
 .figures-auth-pill__email {
   max-width: min(100%, 13rem);
   overflow: hidden;
-  color: #ffffff;
+  color: var(--text-primary);
   font-weight: 600;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -162,14 +179,14 @@
 
 .figures-auth-pill__tier,
 .figures-auth-pill__quota {
-  color: rgba(245, 245, 247, 0.72);
+  color: var(--text-secondary);
 }
 
 .figures-auth-pill__logout {
   position: relative;
   border: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(245, 245, 247, 0.8);
+  background: var(--bg-hover);
+  color: var(--text-deep);
   min-height: 28px;
   padding: 0 11px;
   border-radius: var(--radius-pill);
@@ -187,15 +204,15 @@
 }
 
 .figures-auth-pill__logout:active {
-  background: rgba(255, 69, 58, 0.24);
-  color: #ff8a82;
+  background: rgba(215, 0, 21, 0.12);
+  color: var(--status-error);
   transform: scale(0.96);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .figures-auth-pill__logout:hover {
-    background: rgba(255, 69, 58, 0.22);
-    color: #ff8a82;
+    background: rgba(215, 0, 21, 0.1);
+    color: var(--status-error);
   }
 }
 
@@ -220,15 +237,15 @@
   outline-offset: 2px;
 }
 
-/* --- 3-Column Dark Theater Portrait Cards + Same-Width 2-Column Pioneer Duo --- */
+/* --- 3-Column Pure White Portrait Cards (28px Radius, Zero Shadow) + 2-Column Duo --- */
 .figures-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.15rem, 2vw, 1.5rem);
+  gap: clamp(1.25rem, 2vw, 1.5rem);
 }
 
 .figures-grid--duo {
-  margin-top: clamp(1.15rem, 2vw, 1.5rem);
+  margin-top: clamp(1.25rem, 2vw, 1.5rem);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -236,15 +253,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--bg-subtle);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  box-shadow: none;
   color: var(--text-primary);
   text-decoration: none;
   cursor: pointer;
   transition:
-    transform 220ms var(--ease-out),
-    box-shadow 240ms var(--ease-out),
+    transform 240ms var(--ease-out),
     background-color 200ms var(--ease-out);
 }
 
@@ -260,9 +276,9 @@
 .figure-card__media {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 4.3;
+  aspect-ratio: 4 / 4.25;
   overflow: hidden;
-  background: #0d0d0e;
+  background: #ffffff;
 }
 
 .figures-grid--duo .figure-card__media {
@@ -273,8 +289,8 @@
   content: '';
   position: absolute;
   inset: auto 0 0 0;
-  height: 36%;
-  background: linear-gradient(to top, var(--bg-subtle) 0%, transparent 100%);
+  height: 22%;
+  background: linear-gradient(to top, #ffffff 0%, transparent 100%);
   pointer-events: none;
   transition: opacity 220ms var(--ease-out);
 }
@@ -285,7 +301,7 @@
   height: 100%;
   object-fit: cover;
   transform: scale(var(--portrait-base-scale));
-  transition: transform 360ms var(--ease-out);
+  transition: transform 420ms var(--ease-out);
 }
 
 .figure-card__footer {
@@ -293,7 +309,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1.25rem 1.35rem 1.35rem;
+  padding: 1.4rem 1.75rem 1.65rem;
 }
 
 .figure-card__info {
@@ -302,18 +318,20 @@
 
 .figure-card__name {
   margin: 0;
+  font-family: var(--font-display);
   color: var(--text-primary);
-  font-size: clamp(1.25rem, 1.8vw, 1.4375rem);
+  font-size: clamp(1.375rem, 1.9vw, 1.625rem);
   font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.012em;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
 }
 
 .figure-card__tagline {
-  margin: 0.3rem 0 0;
+  margin: 0.4rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.45;
+  letter-spacing: -0.014em;
   text-wrap: balance;
 }
 
@@ -324,15 +342,15 @@
 
 .figure-card__arrow {
   flex: 0 0 auto;
-  color: var(--text-tertiary);
-  font-size: 1.35rem;
+  color: var(--link-blue);
+  font-size: 1.45rem;
   line-height: 1;
   transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
 }
 
-/* --- Flagship Cinematic Wide Card: Liu Dongsheng Digital Human --- */
+/* --- Flagship Editorial Wide Card: Liu Dongsheng Digital Human --- */
 .figures-featured {
-  margin-top: clamp(2rem, 4vw, 3rem);
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
 }
 
 .figures-featured-card {
@@ -340,11 +358,11 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: clamp(18.5rem, 29vw, 21rem);
+  min-height: clamp(20rem, 30vw, 22.5rem);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--bg-subtle);
-  box-shadow: var(--shadow-card);
+  background: var(--bg-elevated);
+  box-shadow: none;
   color: var(--text-primary);
 }
 
@@ -353,45 +371,28 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 68%;
+  width: 64%;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 0, 0, 0.04) 7%,
-    rgba(0, 0, 0, 0.13) 14%,
-    rgba(0, 0, 0, 0.28) 22%,
-    rgba(0, 0, 0, 0.48) 30%,
-    rgba(0, 0, 0, 0.68) 38%,
-    rgba(0, 0, 0, 0.85) 46%,
-    rgba(0, 0, 0, 0.95) 54%,
+    rgba(0, 0, 0, 0.08) 12%,
+    rgba(0, 0, 0, 0.42) 28%,
+    rgba(0, 0, 0, 0.85) 48%,
     #000000 62%
   );
   mask-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 0, 0, 0.04) 7%,
-    rgba(0, 0, 0, 0.13) 14%,
-    rgba(0, 0, 0, 0.28) 22%,
-    rgba(0, 0, 0, 0.48) 30%,
-    rgba(0, 0, 0, 0.68) 38%,
-    rgba(0, 0, 0, 0.85) 46%,
-    rgba(0, 0, 0, 0.95) 54%,
+    rgba(0, 0, 0, 0.08) 12%,
+    rgba(0, 0, 0, 0.42) 28%,
+    rgba(0, 0, 0, 0.85) 48%,
     #000000 62%
   );
 }
 
 .figures-featured-card__media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(22, 22, 23, 0.34) 0%,
-    rgba(22, 22, 23, 0.12) 10%,
-    transparent 24%
-  );
-  pointer-events: none;
+  content: none;
 }
 
 .figures-featured-card__avatar-image {
@@ -408,8 +409,8 @@
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  max-width: 34rem;
-  padding: clamp(2rem, 4vw, 3rem) clamp(1.75rem, 4vw, 3.25rem);
+  max-width: 38rem;
+  padding: clamp(2.25rem, 4vw, 3.25rem) clamp(2rem, 4vw, 3.5rem);
 }
 
 .figures-featured-card__eyebrow {
@@ -423,12 +424,9 @@
 
 .figures-featured-card__title {
   margin: 0.7rem 0 0;
+  font-family: var(--font-display);
   color: var(--text-primary);
-  background: linear-gradient(180deg, #ffffff 0%, #c8c8cd 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  font-size: clamp(1.1875rem, 2.35vw, 1.75rem);
+  font-size: clamp(1.1875rem, 2.2vw, 1.75rem);
   font-weight: 600;
   line-height: 1.42;
   letter-spacing: -0.02em;
@@ -438,14 +436,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  margin-top: 1.65rem;
+  margin-top: 1.75rem;
   min-height: 44px;
-  padding: 0 22px;
+  padding: 11px 22px;
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--text-on-accent);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -472,20 +471,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .figure-card:hover {
-    background: var(--bg-elevated);
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  .figure-card:hover .figure-card__media::after {
-    background: linear-gradient(to top, var(--bg-elevated) 0%, transparent 100%);
+    transform: translateY(-3px);
   }
 
   .figure-card:hover .figure-card__image {
-    transform: scale(calc(var(--portrait-base-scale) * 1.035));
+    transform: scale(calc(var(--portrait-base-scale) * 1.03));
   }
 
   .figure-card:hover .figure-card__arrow {
-    color: var(--text-primary);
+    color: var(--link-blue);
     transform: translateX(3px);
   }
 

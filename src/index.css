@@ -1,67 +1,79 @@
 /* ==========================================================================
-   DESIGN TOKENS — Apple 风格视觉与交互体系（见 DESIGN.md）
+   DESIGN TOKENS — Apple (España) Refero 风格视觉与交互体系（本地预览优化版）
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* 字体栈：零外链纯原生系统字体 —— macOS/iOS 命中 SF Pro + 苹方，国产安卓命中 HarmonyOS Sans / MiSans，Windows 命中 Segoe UI + 微软雅黑 */
+  /* 字体栈：优先原生 SF Pro Display / SF Pro Text + 苹方，零外链极速呈现 */
   --font-display: "SF Pro SC", "SF Pro Display", -apple-system, BlinkMacSystemFont,
     "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-sans: "SF Pro SC", "SF Pro Text", -apple-system, BlinkMacSystemFont,
     "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  /* 浅色主体系（默认） */
+  /* Apple (España) 纯浅色体系：Paper (#ffffff) ↔ Canvas (#f5f5f7) 交替节奏 */
   --bg-canvas: #ffffff;
   --bg-subtle: #f5f5f7;
   --bg-elevated: #ffffff;
-  --bg-hover: #ebebef;
-  --bg-glass: rgba(255, 255, 255, 0.78);
+  --bg-hover: #e8e8ed;
+  --bg-glass: rgba(250, 250, 252, 0.82);
   --bg-scrim: rgba(0, 0, 0, 0.36);
 
   --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --text-tertiary: #86868b;
+  --text-deep: #474747;
+  --text-secondary: #707070;
+  --text-tertiary: #777779;
   --text-on-accent: #ffffff;
 
-  --border-hairline: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.16);
+  --border-hairline: rgba(0, 0, 0, 0.1);
+  --border-hairline-solid: #d6d6d6;
+  --border-strong: rgba(0, 0, 0, 0.22);
 
+  /* 单蓝色交互规则：#0071e3 专用于实心 CTA，#0066cc 专用于内联文字链接 */
   --accent: #0071e3;
   --accent-hover: #0077ed;
   --accent-active: #0066cc;
-  --accent-soft: rgba(0, 113, 227, 0.1);
+  --link-blue: #0066cc;
+  --accent-soft: rgba(0, 113, 227, 0.08);
 
-  /* 语义状态色 */
+  /* 语义状态色（Ember #b64400 专用于克制的新品/状态字样） */
   --status-ok: #1d8f4e;
-  --status-warn: #b25e09;
+  --status-warn: #b64400;
+  --status-ember: #b64400;
   --status-error: #d70015;
 
-  /* 阴影：轻、宽、低对比 */
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  --shadow-card-hover: 0 14px 34px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  /* 严格零阴影平面层级：完全由白/灰画布交替与 28px 大圆角界定层次 */
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.06);
 
-  /* 圆角阶梯 */
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  /* 圆角阶梯（对齐 Refero：链接 10px、卡片/产品图 28px、徽章 36px、胶囊 980px） */
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
   --radius-xl: 28px;
-  --radius-pill: 9999px;
+  --radius-badge: 36px;
+  --radius-pill: 980px;
 
-  /* 布局与节奏 */
-  --header-height: 56px;
-  --page-content-max: 1080px;
+  /* 布局与留白节奏（1200px 版心 · 44px 顶栏 · 100–120px 区块间距） */
+  --header-height: 44px;
+  --page-content-max: 1200px;
   --chat-content-max: 780px;
-  --page-gutter: clamp(1.25rem, 4vw, 3rem);
-  --section-space: clamp(5.5rem, 10vw, 9rem);
+  --page-gutter: clamp(1.25rem, 4.5vw, 3.5rem);
+  --section-space: clamp(6.25rem, 9vw, 7.5rem);
 
-  /* 动效曲线（对齐 emil-design-eng） */
+  /* 动效曲线 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-height: 48px;
+  }
 }
 
 /* 局部深黑反差区块 / 深色页面（数智履痕、思维现场页） */
@@ -118,8 +130,9 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-size: 1.0625rem;
-  line-height: 1.55;
-  letter-spacing: -0.011em;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
 }
 
 /* 应用型全屏交互页禁止下拉刷新误触（防止 Android Chrome / 微信下滑清空内存中的对话记录） */
@@ -284,9 +297,10 @@ img {
 }
 
 .brand-wordmark__text {
-  font-size: 1.0625rem;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -306,13 +320,13 @@ img {
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
+  padding: 0.3rem 0;
+  color: var(--text-deep);
+  font-size: 0.8125rem;
   font-weight: 400;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   transition: color 160ms var(--ease-out), transform 120ms var(--ease-out);
 }
 
@@ -472,12 +486,12 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
+  min-height: 28px;
   padding: 0 14px;
   margin-left: 0.25rem;
   color: var(--text-on-accent);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -795,21 +809,21 @@ img {
   margin-top: 2rem;
 }
 
-/* Shared Apple Dual Pill CTAs (Solid Blue + Outline Blue) */
+/* Shared Apple Dual Pill CTAs (Solid Electric Blue + Ghost Ink Outline) */
 .apple-btn-primary,
 .apple-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 22px;
-  font-size: 1rem;
+  padding: 11px 22px;
+  font-size: 1.0625rem;
   font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
   text-decoration: none;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--accent);
+  border: 1px solid transparent;
   white-space: nowrap;
   transition:
     background-color 180ms var(--ease-out),
@@ -821,6 +835,7 @@ img {
 .apple-btn-primary {
   color: var(--text-on-accent);
   background: var(--accent);
+  border-color: var(--accent);
 }
 
 .apple-btn-primary:active {
@@ -830,14 +845,15 @@ img {
 }
 
 .apple-btn-secondary {
-  color: var(--accent);
+  color: var(--text-primary);
   background: transparent;
+  border-color: var(--text-primary);
 }
 
 .apple-btn-secondary:active {
-  color: var(--text-on-accent);
-  background: var(--accent-active);
-  border-color: var(--accent-active);
+  color: var(--bg-canvas);
+  background: var(--text-primary);
+  border-color: var(--text-primary);
   transform: scale(0.97);
 }
 
@@ -867,9 +883,9 @@ img {
   }
 
   .apple-btn-secondary:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--text-on-accent);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg-canvas);
   }
 
   .mobile-nav-toggle:hover {

@@ -51,11 +51,12 @@
   gap: 0.2rem;
   min-height: 36px;
   padding: 0 4px 0 0;
-  color: var(--accent);
+  color: var(--link-blue);
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: -0.014em;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   white-space: nowrap;
   transition: opacity 140ms var(--ease-out), transform 120ms var(--ease-out);
 }

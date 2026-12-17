@@ -173,7 +173,7 @@ export default defineConfig({
                   {
                     tag: 'style',
                     children:
-                      pathname === '/figures/' || pathname === '/roadshow/'
+                      pathname === '/roadshow/'
                         ? 'html,body{margin:0;background:#000000;color:#f5f5f7;}'
                         : 'html,body{margin:0;background:#ffffff;color:#1d1d1f;}',
                     injectTo: 'head-prepend' as const
@@ -212,7 +212,7 @@ export default defineConfig({
               tag: 'meta',
               attrs: {
                 name: 'theme-color',
-                content: pathname === '/figures/' || pathname === '/roadshow/' ? '#000000' : '#ffffff'
+                content: pathname === '/roadshow/' ? '#000000' : '#ffffff'
               },
               injectTo: 'head'
             },
@@ -220,7 +220,7 @@ export default defineConfig({
               tag: 'meta',
               attrs: {
                 name: 'color-scheme',
-                content: pathname === '/figures/' || pathname === '/roadshow/' ? 'dark' : 'light'
+                content: pathname === '/roadshow/' ? 'dark' : 'light'
               },
               injectTo: 'head'
             },

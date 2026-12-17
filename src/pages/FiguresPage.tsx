@@ -114,104 +114,110 @@ export default function FiguresPage() {
       : `每日 ${auth.dailyLimit} 次额度`;
 
   return (
-    <div className="figures-page" data-surface="dark">
-      <SiteHeader activeKey="figures" surface="dark" />
+    <div className="figures-page">
+      <SiteHeader activeKey="figures" />
 
-      <main className="figures-shell">
+      <main className="figures-main">
         <section className="figures-hero" aria-labelledby="figures-title">
-          <h1 id="figures-title" className="figures-title">
-            顶级思维面对面
-          </h1>
-          <p className="figures-subtitle">与行业传奇，展开一场跨时空的深度对话</p>
-          <div className="figures-auth-slot">
-            {auth.loginReady ? (
-              auth.authenticated && auth.user ? (
-                <div className="figures-auth-pill" aria-live="polite">
-                  <span className="figures-auth-pill__dot" aria-hidden="true" />
-                  <span className="figures-auth-pill__email">{auth.user.displayName || auth.user.emailMasked}</span>
-                  {auth.user.memberTier === 'free' ? <span className="figures-auth-pill__tier">免费会员</span> : null}
-                  <span className="figures-auth-pill__sep" aria-hidden="true" />
-                  <span className="figures-auth-pill__quota">{accountQuotaText}</span>
+          <div className="figures-hero__inner">
+            <h1 id="figures-title" className="figures-title">
+              顶级思维面对面
+            </h1>
+            <p className="figures-subtitle">与行业传奇，展开一场跨时空的深度对话</p>
+            <div className="figures-auth-slot">
+              {auth.loginReady ? (
+                auth.authenticated && auth.user ? (
+                  <div className="figures-auth-pill" aria-live="polite">
+                    <span className="figures-auth-pill__dot" aria-hidden="true" />
+                    <span className="figures-auth-pill__email">{auth.user.displayName || auth.user.emailMasked}</span>
+                    {auth.user.memberTier === 'free' ? <span className="figures-auth-pill__tier">免费会员</span> : null}
+                    <span className="figures-auth-pill__sep" aria-hidden="true" />
+                    <span className="figures-auth-pill__quota">{accountQuotaText}</span>
+                    <button
+                      type="button"
+                      className="figures-auth-pill__logout"
+                      onClick={() => void auth.logout()}
+                    >
+                      退出
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    className="figures-auth-pill__logout"
-                    onClick={() => void auth.logout()}
+                    className="figures-auth-pill figures-auth-pill--guest"
+                    onClick={() => setIsLoginOpen(true)}
                   >
-                    退出
+                    <span>游客每天可体验 5 次对话</span>
+                    <span className="figures-auth-pill__sep" aria-hidden="true" />
+                    <span className="figures-auth-pill__cta">
+                      邮箱登录解锁 {auth.dailyLimit} 次 <span aria-hidden="true">›</span>
+                    </span>
                   </button>
-                </div>
+                )
+              ) : !auth.loaded ? (
+                <span className="figures-auth-hint figures-auth-hint--pending" aria-hidden="true">
+                  正在同步对话额度…
+                </span>
               ) : (
-                <button
-                  type="button"
-                  className="figures-auth-pill figures-auth-pill--guest"
-                  onClick={() => setIsLoginOpen(true)}
-                >
-                  <span>游客每天可体验 5 次对话</span>
-                  <span className="figures-auth-pill__sep" aria-hidden="true" />
-                  <span className="figures-auth-pill__cta">
-                    邮箱登录解锁 {auth.dailyLimit} 次 <span aria-hidden="true">›</span>
-                  </span>
-                </button>
-              )
-            ) : !auth.loaded ? (
-              <span className="figures-auth-hint figures-auth-hint--pending" aria-hidden="true">
-                正在同步对话额度…
-              </span>
-            ) : (
-              <p className="figures-auth-hint">游客每天可体验 5 次对话</p>
-            )}
-          </div>
-        </section>
-
-        <section className="figures-grid" aria-label="当代科技与商业人物">
-          {figureEntries.map((entry, idx) => (
-            <FigurePortraitCard key={entry.id} entry={entry} priority={idx < 2} />
-          ))}
-        </section>
-
-        <section className="figures-grid figures-grid--duo" aria-label="计算与人工智能奠基双星">
-          {pioneerFigureEntries.map((entry) => (
-            <FigurePortraitCard key={entry.id} entry={entry} />
-          ))}
-        </section>
-
-        <section className="figures-featured" aria-labelledby="figures-digital-intro-title">
-          <div className="figures-featured-card">
-            <div className="figures-featured-card__media">
-              <img
-                src={liuDongshengWide}
-                alt="刘同学"
-                className="figures-featured-card__avatar-image"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-
-            <div className="figures-featured-card__body">
-              <p className="figures-featured-card__eyebrow">一个持续进化中的刘同学</p>
-              <h2 id="figures-digital-intro-title" className="figures-featured-card__title">
-                把我走过的路，和想过的事，
-                <br className="figures-desktop-br" />
-                用数字分身，跨越时空与你交谈
-              </h2>
-              <a
-                className="figures-featured-card__cta"
-                href={sitePaths.figuresLiuDongsheng}
-                aria-label="进入刘同学的数字分身对话"
-              >
-                <span>开始对话</span>
-                <span className="figures-featured-card__cta-arrow" aria-hidden="true">›</span>
-              </a>
+                <p className="figures-auth-hint">游客每天可体验 5 次对话</p>
+              )}
             </div>
           </div>
         </section>
+
+        <div className="figures-gallery-band">
+          <div className="figures-shell">
+            <section className="figures-grid" aria-label="当代科技与商业人物">
+              {figureEntries.map((entry, idx) => (
+                <FigurePortraitCard key={entry.id} entry={entry} priority={idx < 2} />
+              ))}
+            </section>
+
+            <section className="figures-grid figures-grid--duo" aria-label="计算与人工智能奠基双星">
+              {pioneerFigureEntries.map((entry) => (
+                <FigurePortraitCard key={entry.id} entry={entry} />
+              ))}
+            </section>
+
+            <section className="figures-featured" aria-labelledby="figures-digital-intro-title">
+              <div className="figures-featured-card">
+                <div className="figures-featured-card__media">
+                  <img
+                    src={liuDongshengWide}
+                    alt="刘同学"
+                    className="figures-featured-card__avatar-image"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+
+                <div className="figures-featured-card__body">
+                  <p className="figures-featured-card__eyebrow">一个持续进化中的刘同学</p>
+                  <h2 id="figures-digital-intro-title" className="figures-featured-card__title">
+                    把我走过的路，和想过的事，
+                    <br className="figures-desktop-br" />
+                    用数字分身，跨越时空与你交谈
+                  </h2>
+                  <a
+                    className="figures-featured-card__cta"
+                    href={sitePaths.figuresLiuDongsheng}
+                    aria-label="进入刘同学的数字分身对话"
+                  >
+                    <span>开始对话</span>
+                    <span className="figures-featured-card__cta-arrow" aria-hidden="true">›</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
       </main>
 
-      <SiteFooter surface="dark" />
+      <SiteFooter />
 
       <DeferredEmailLogin
         open={isLoginOpen}
-        theme="dark"
+        theme="light"
         dailyLimit={auth.dailyLimit}
         defaultCooldownSeconds={auth.cooldownSeconds}
         onClose={() => setIsLoginOpen(false)}

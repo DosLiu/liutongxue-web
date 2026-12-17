@@ -5,20 +5,20 @@
 .tool-card-mockup-wrapper {
   width: 100%;
   min-width: 0;
-  height: 156px;
-  margin-bottom: 1.25rem;
+  height: 164px;
+  margin-bottom: 1.35rem;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
+  border: none;
   display: flex;
   flex-direction: column;
 }
 
 .tool-showcase-card .tool-card-mockup-wrapper:has(> .tool-mockup--browser, > .tool-mockup--lag-compact) {
-  border: 0;
+  border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+  box-shadow: none;
 }
 
 .tool-card-mockup-wrapper:has(> .tool-mockup--applet) {

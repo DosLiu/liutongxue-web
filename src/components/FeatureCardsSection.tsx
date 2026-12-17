@@ -81,7 +81,6 @@ export default function FeatureCardsSection() {
   return (
     <section
       className="features-section"
-      data-surface="dark"
       aria-labelledby="features-title"
     >
       <div className="features-container">

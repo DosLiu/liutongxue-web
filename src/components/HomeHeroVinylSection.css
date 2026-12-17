@@ -3,15 +3,15 @@
    ========================================================================== */
 
 .home-hero--vinyl {
-  --vinyl-ink: #141416;
+  --vinyl-ink: #1d1d1f;
   --vinyl-yellow: #ffd60a;
   position: relative;
   overflow: hidden;
-  min-height: min(84svh, 760px);
+  min-height: min(86svh, 800px);
   padding:
-    calc(var(--header-height) + env(safe-area-inset-top, 0px) + clamp(3rem, 6.5vw, 5rem))
+    calc(var(--header-height) + env(safe-area-inset-top, 0px) + clamp(3.5rem, 7.5vw, 6.25rem))
     var(--page-gutter)
-    clamp(4rem, 7.5vw, 6rem);
+    clamp(4.5rem, 8.5vw, 7rem);
   background-color: var(--bg-canvas);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0) 74%, var(--bg-canvas) 100%),
@@ -22,16 +22,16 @@
 .home-hero__inner.home-hero__inner--vinyl {
   position: relative;
   z-index: 2;
-  max-width: 62rem;
+  max-width: 68rem;
   container-type: inline-size;
 }
 
 .home-hero__title.home-hero__title--vinyl {
-  font-size: min(5rem, 7.1vw);
-  font-size: min(5rem, 8cqi);
+  font-size: min(5.5rem, 7.6vw);
+  font-size: min(5.5rem, 8.2cqi);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.032em;
+  line-height: 1.04;
+  letter-spacing: -0.036em;
   white-space: nowrap;
 }
 
@@ -42,13 +42,13 @@
 }
 
 .home-hero__subtitle {
-  margin: clamp(0.875rem, 1.65vw, 1.375rem) 0 0;
+  margin: clamp(1rem, 1.8vw, 1.5rem) 0 0;
   color: var(--text-secondary);
-  font-size: min(1.5rem, 4.3vw, calc(0.75rem + 1.2vw));
-  font-size: min(1.5rem, 4.9cqi, calc(0.75rem + 1.2vw));
-  font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: 0.01em;
+  font-size: min(1.375rem, 4.1vw, calc(0.8125rem + 1.05vw));
+  font-size: min(1.375rem, 4.6cqi, calc(0.8125rem + 1.05vw));
+  font-weight: 400;
+  line-height: 1.42;
+  letter-spacing: -0.014em;
   white-space: nowrap;
 }
 
@@ -428,12 +428,12 @@
 }
 
 .home-hero__actions--vinyl {
-  margin-top: 3.25rem;
-  gap: 1rem;
+  margin-top: clamp(2.75rem, 4.8vw, 3.75rem);
+  gap: 0.875rem;
 }
 
 .home-hero__btn-secondary {
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 /* --- Mobile Responsive (<= 640px) --- */
