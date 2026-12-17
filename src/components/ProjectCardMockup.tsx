@@ -658,7 +658,7 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
   if (id === 'resume-site') {
     return (
       <div className="tool-mockup tool-mockup--browser" aria-hidden="true">
-        <div className="mockup-window-bar">
+        <div className="mockup-window-bar mockup-window-bar--resume">
           <div className="mockup-traffic-lights">
             <span className="mockup-dot mockup-dot--red" />
             <span className="mockup-dot mockup-dot--yellow" />
@@ -672,7 +672,6 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
             </svg>
             <span>jianli.liutongxue.com.cn</span>
           </div>
-          {variant === 'compact' && <span className="mockup-pill-badge">Zero Code</span>}
         </div>
         <div className="mockup-browser-viewport">
           {/* 首页只在首屏能露出预览图的长屏布局提前请求，浏览器按媒体条件选择。 */}
