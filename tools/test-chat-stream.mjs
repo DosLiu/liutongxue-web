@@ -1,12 +1,75 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getReasoningEffort, readModelReply } from '../api/_lib/chat-stream.js';
+import { parseConnectTimeout, requestModelReply } from '../api/_lib/model-request.js';
 import { requestFigureChat } from '../src/features/figure-chat/request.ts';
 
 const eventHeaders = { 'Content-Type': 'text/event-stream; charset=utf-8' };
 const encode = text => new TextEncoder().encode(text);
 const event = data => 'data: ' + JSON.stringify(data) + '\r\n\r\n';
 const modelEvent = delta => event({ choices: [{ delta }] });
+
+test('model connect timeout is in milliseconds and only an explicit zero disables it', () => {
+  for (const value of [undefined, '', '  ', '-1', '5.5', '10s', '2147483648']) {
+    assert.equal(parseConnectTimeout(value), 30000);
+  }
+  assert.equal(parseConnectTimeout(' 60000 '), 60000);
+  assert.equal(parseConnectTimeout('0'), 0);
+});
+
+const send = (onDelta, signal = new AbortController().signal) => requestModelReply('https://provider.invalid/private', {
+  apiKey: 'secret-auth', payload: { messages: ['secret-message'], stream: true }, signal, onDelta
+});
+
+test('a failed connection is retried once before streaming, with no sensitive error data in logs', async t => {
+  const logs = [];
+  t.mock.method(console, 'warn', line => logs.push(line));
+  t.mock.method(console, 'error', line => logs.push(line));
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    new Response(modelEvent({ content: '完成' }) + 'data: [DONE]\n\n', { headers: eventHeaders }));
+  fetch.mock.mockImplementationOnce(async (url, init) => {
+    const cause = Object.assign(new Error('secret-error'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
+    throw new TypeError(url + init.headers.Authorization + init.body, { cause });
+  });
+  const deltas = [];
+  assert.deepEqual(await send(text => deltas.push(text)), { ok: true, reply: '完成' });
+  assert.deepEqual(deltas, ['完成']);
+  assert.equal(fetch.mock.callCount(), 2);
+  const [a, b] = fetch.mock.calls.map(call => call.arguments[1]);
+  assert.ok(a.dispatcher && a.dispatcher === b.dispatcher);
+  assert.equal(a.body, b.body);
+  assert.equal(logs.length, 1);
+  assert.doesNotMatch(logs[0], /secret|provider|private/);
+  const log = JSON.parse(logs[0]);
+  assert.equal(log.code, 'UND_ERR_CONNECT_TIMEOUT');
+  assert.equal(log.attempt, 1);
+  assert.equal(log.retry, true);
+});
+
+test('never replay HTTP errors, ambiguous socket failures or a response that has started', async t => {
+  const logs = [];
+  t.mock.method(console, 'error', line => logs.push(line));
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('secret-body', { status: 429 }));
+  assert.deepEqual(await send(), { ok: false });
+  fetch.mock.mockImplementation(async () => { throw Object.assign(new Error('secret'), { code: 'ECONNRESET' }); });
+  await assert.rejects(send());
+  fetch.mock.mockImplementation(async () => new Response(modelEvent({ content: '部分' }), { headers: eventHeaders }));
+  const deltas = [];
+  await assert.rejects(send(text => deltas.push(text)));
+  assert.deepEqual(deltas, ['部分']);
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.doesNotMatch(logs.join(''), /secret|部分/);
+  assert.deepEqual(logs.map(line => JSON.parse(line).stage), ['http', 'fetch', 'read']);
+  assert.equal(JSON.parse(logs[0]).status, 429);
+});
+
+test('disconnect during the retry delay cancels the second attempt', async t => {
+  const controller = new AbortController();
+  t.mock.method(console, 'warn', () => queueMicrotask(() => controller.abort()));
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw Object.assign(new Error(), { code: 'EAI_AGAIN' }); });
+  await assert.rejects(send(undefined, controller.signal), { name: 'AbortError' });
+  assert.equal(fetch.mock.callCount(), 1);
+});
 
 test('reasoning defaults to high for DeepSeek V4 only and respects supported overrides', () => {
   const id = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';

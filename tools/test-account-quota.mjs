@@ -20,6 +20,8 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
   let used = 0;
   let modelCalls = 0;
   let providerFailure = false;
+  let connectFailures = 0;
+  let reservations = 0;
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(input);
     if (url.hostname === 'kv.invalid') {
@@ -33,6 +35,7 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
         if (failure === 'null-count' && command === 'EVAL') return { result: null };
         if (failure === 'command') return { error: 'storage error' };
         if (command === 'EVAL' && typeof script === 'string' && script.startsWith('-- account-quota-reserve-v1')) {
+          reservations++;
           const limit = Number(limitArg);
           if (used >= limit) return { result: [0, used] };
           used += 1;
@@ -47,6 +50,10 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
     }
     assert.equal(url.href, 'https://model.invalid/v1/chat/completions');
     modelCalls++;
+    if (connectFailures > 0) {
+      connectFailures--;
+      throw new TypeError('fetch failed', { cause: Object.assign(new Error('private'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) });
+    }
     return providerFailure ? new Response('', { status: 500 }) : Response.json({ choices: [{ message: { content: '测试回复' } }] });
   };
   const { default: handler } = await import('../api/chat.ts');
@@ -106,6 +113,21 @@ test('account quota blocks paid calls when storage is unavailable and preserves 
   const failedModel = await invoke();
   assert.equal(failedModel.body.shouldConsume, false);
   assert.equal(used, 0, 'failed model calls refund the reservation');
+  providerFailure = false;
+  const beforeRetry = modelCalls;
+  const beforeReservations = reservations;
+  connectFailures = 1;
+  const retried = await invoke();
+  assert.equal(modelCalls, beforeRetry + 2);
+  assert.equal(reservations, beforeReservations + 1);
+  assert.equal(retried.body.mode, 'api');
+  assert.equal(retried.body.quota.remaining, 9, 'a successful retry only consumes one slot');
+  connectFailures = 2;
+  const failedRetry = await invoke();
+  assert.equal(modelCalls, beforeRetry + 4);
+  assert.equal(reservations, beforeReservations + 2);
+  assert.equal(failedRetry.body.shouldConsume, false);
+  assert.equal(used, 1, 'a double connection failure refunds just the new reservation');
   delete process.env.OPENAI_API_KEY;
   failure = 'network';
   const demo = await invoke();

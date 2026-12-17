@@ -1,5 +1,6 @@
 // Server-only: never import this module into the browser bundle.
 import { DIGITAL_HUMAN_REFRESH_TIMEOUT_MS } from './figure-chat-limits.js';
+import { logModelFailure } from './model-request.js';
 import { sanitizeRemoteSkillMarkdown } from './remote-skill.js';
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -915,6 +916,7 @@ async function runLightweightLlmBookTriage({ catalog, messages, mode, maxBooks, 
 
   const controller = new AbortController();
   const timeoutMs = Number.isFinite(llmConfig?.timeoutMs) ? llmConfig.timeoutMs : LLM_ROUTER_TIMEOUT_MS;
+  const started = Date.now();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -947,13 +949,15 @@ async function runLightweightLlmBookTriage({ catalog, messages, mode, maxBooks, 
       signal: controller.signal
     });
     if (!response.ok) {
+      logModelFailure('router', started, { status: response.status, timeoutMs });
       await response.body?.cancel().catch(() => undefined);
       return null;
     }
     const data = await response.json();
     const content = data?.choices?.[0]?.message?.content;
     return parseRouterJsonBookIds(content, catalog, maxBooks);
-  } catch {
+  } catch (error) {
+    logModelFailure('router', started, { error, timeoutMs });
     return null;
   } finally {
     clearTimeout(timeoutId);

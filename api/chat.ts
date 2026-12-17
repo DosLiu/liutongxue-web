@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { readSessionFromRequest } from './_lib/auth.js';
-import { getReasoningEffort, readModelReply } from './_lib/chat-stream.js';
+import { getReasoningEffort } from './_lib/chat-stream.js';
+import { requestModelReply } from './_lib/model-request.js';
 import { assertAllowedPostRequest, readJsonBody } from './_lib/http.js';
 import {
   applyFigureChatCors,
@@ -344,24 +345,20 @@ export default async function handler(req: any, res: any) {
       }, 15_000);
     }
 
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
+    const response = await requestModelReply(`${baseUrl}/chat/completions`, {
+      apiKey,
+      payload: {
         model,
         reasoning_effort: getReasoningEffort(model, env.OPENAI_REASONING_EFFORT),
         ...(stream ? { stream: true } : {}),
         temperature: figureDefinition.temperature ?? 0.1,
         messages: [{ role: 'system', content: systemPrompt }, ...messages]
-      }),
+      },
+      onDelta: stream ? writeDelta : undefined,
       signal: controller.signal
     });
 
     if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined);
       const restoredQuota = await restoreQuota();
       finish(
         buildFigureChatMockResponse(
@@ -375,7 +372,7 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    const reply = normalizeFigureChatText(await readModelReply(response, stream ? writeDelta : undefined));
+    const reply = normalizeFigureChatText(response.reply);
     controller.signal.throwIfAborted();
     const finalReply = figureId === 'zhang-yiming' && !usingRemoteFigureSkill ? polishZhangYimingReply(reply, content) : reply;
 
@@ -420,7 +417,10 @@ export default async function handler(req: any, res: any) {
         reason: '回复中断，请重新发送。', shouldConsume: false
       }));
     } else {
-      finish(buildFigureChatMockResponse(figureId, content, '当前环境未连上模型 API，已自动切到演示模式。', 'mock', restoredQuota));
+      const reason = figureId === 'liu-dongsheng'
+        ? '数字分身暂时无法连接模型，请稍后再试。'
+        : '当前环境未连上模型 API，已自动切到演示模式。';
+      finish(buildFigureChatMockResponse(figureId, content, reason, 'mock', restoredQuota));
     }
   } finally {
     clearInterval(heartbeat);
