@@ -1,6 +1,6 @@
 // Server-only: never import this module into the browser bundle.
 import { DIGITAL_HUMAN_REFRESH_TIMEOUT_MS } from './figure-chat-limits.js';
-import { logModelFailure } from './model-request.js';
+import { fetchModel, logModelFailure } from './model-request.js';
 import { sanitizeRemoteSkillMarkdown } from './remote-skill.js';
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -10,7 +10,6 @@ const MAX_INDEX_BYTES = 256 * 1024;
 const MAX_CATALOG_BOOKS = 128;
 const MAX_FILES_PER_BOOK = 4;
 const MAX_SELECTED_BOOKS = 3;
-const LLM_ROUTER_TIMEOUT_MS = 2500;
 const USER_AGENT = 'liutongxue-bookshelf-skill';
 
 export const BOOKSHELF_SKILL_REPOSITORY = 'DosLiu/shujia-skill';
@@ -914,13 +913,11 @@ async function runLightweightLlmBookTriage({ catalog, messages, mode, maxBooks, 
     ? '当前对话对象是刘同学数字分身。若问题主要是个人履历、合作联系、日常寒暄或与书架方法论无关，必须返回 {"books":[]}；仅在确实需要某几本书的方法论支撑时，选择最相关的 1 到 3 个 bookId。'
     : '当前对话对象是「集思录」整座书架助手。请根据用户问题从下方书目中选出最相关的 1 到 3 个 bookId；若是泛问书单目录则返回 {"books":[]}。';
 
-  const controller = new AbortController();
-  const timeoutMs = Number.isFinite(llmConfig?.timeoutMs) ? llmConfig.timeoutMs : LLM_ROUTER_TIMEOUT_MS;
+  const signal = llmConfig.signal;
   const started = Date.now();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(`${baseUrl}/chat/completions`, {
+    const response = await fetchModel(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -946,10 +943,10 @@ async function runLightweightLlmBookTriage({ catalog, messages, mode, maxBooks, 
           }
         ]
       }),
-      signal: controller.signal
+      signal
     });
     if (!response.ok) {
-      logModelFailure('router', started, { status: response.status, timeoutMs });
+      logModelFailure('router', started, { status: response.status });
       await response.body?.cancel().catch(() => undefined);
       return null;
     }
@@ -957,10 +954,9 @@ async function runLightweightLlmBookTriage({ catalog, messages, mode, maxBooks, 
     const content = data?.choices?.[0]?.message?.content;
     return parseRouterJsonBookIds(content, catalog, maxBooks);
   } catch (error) {
-    logModelFailure('router', started, { error, timeoutMs });
+    signal?.throwIfAborted();
+    logModelFailure('router', started, { error });
     return null;
-  } finally {
-    clearTimeout(timeoutId);
   }
 }
 
@@ -1034,7 +1030,7 @@ export async function selectBookshelfBooksForQuery({
     }
   }
 
-  // 6. Local fallback (e.g. moderate score 2.4-3.99, or triage disabled/timed out)
+  // 6. Local fallback when triage is disabled, fails or has no usable result.
   const fallbackIds = scored
     .filter((item, idx) => item.score >= minThreshold && (idx === 0 || item.score >= topScore * 0.5))
     .slice(0, maxBooks)

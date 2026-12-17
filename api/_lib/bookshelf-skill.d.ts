@@ -45,7 +45,7 @@ export type BookshelfRouterLlmConfig = {
   baseUrl?: string;
   model?: string;
   routerModel?: string;
-  timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 export type BookshelfSelectionResult = {

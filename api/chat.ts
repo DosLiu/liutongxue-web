@@ -228,90 +228,6 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  let usingRemoteFigureSkill = false;
-  const bookshelfLlmConfig = {
-    enabled: env.BOOKSHELF_LLM_ROUTER_ENABLED !== 'false',
-    apiKey,
-    baseUrl,
-    model,
-    routerModel: env.BOOKSHELF_ROUTER_MODEL?.trim() || model
-  };
-  if (figureId === 'liu-dongsheng') {
-    const [knowledgeResult, catalogResult] = await Promise.allSettled([
-      loadDigitalHumanKnowledge(env.DIGITAL_HUMAN_GITHUB_TOKEN),
-      bookshelfSkillsEnabled ? loadBookshelfCatalog(remoteSkillToken) : Promise.resolve(null)
-    ]);
-    if (knowledgeResult.status === 'rejected') {
-      const quota = await restoreQuota();
-      res.status(200).json(buildFigureChatMockResponse(figureId, content, '数字分身资料暂时无法连接，请稍后再试。', 'offline', quota));
-      return;
-    }
-    const knowledge = knowledgeResult.value;
-    systemPrompt = buildDigitalHumanSystemPrompt(knowledge);
-    usingStaleKnowledge = Boolean(knowledge.stale);
-
-    if (bookshelfSkillsEnabled && catalogResult.status === 'fulfilled' && catalogResult.value) {
-      try {
-        const catalog = catalogResult.value;
-        const selection = await selectBookshelfBooksForQuery({
-          catalog,
-          messages,
-          mode: 'digital-human',
-          llmConfig: bookshelfLlmConfig
-        });
-        const bookshelfSnapshots = selection.bookIds.length
-          ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
-          : [];
-        const appendix = buildDigitalHumanBookshelfAppendix(bookshelfSnapshots, catalog);
-        if (appendix) {
-          systemPrompt = `${systemPrompt}\n${appendix}`;
-        }
-      } catch {
-        // Keep core digital human prompt when bookshelf skill sync is transiently unavailable.
-      }
-    }
-  } else if (figureId === 'bookshelf' && bookshelfSkillsEnabled) {
-    try {
-      const catalog = await loadBookshelfCatalog(remoteSkillToken);
-      if (hasBookshelfBookSkill(bookId, catalog)) {
-        const snapshots = [await loadBookshelfBookSkill(bookId, remoteSkillToken, catalog)];
-        if (snapshots.length) {
-          systemPrompt = buildBookshelfSystemPrompt(bookId, snapshots, catalog);
-        }
-      } else {
-        const selection = await selectBookshelfBooksForQuery({
-          catalog,
-          messages,
-          mode: 'bookshelf',
-          llmConfig: bookshelfLlmConfig
-        });
-        const snapshots = selection.bookIds.length
-          ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
-          : [];
-        systemPrompt = buildBookshelfSystemPrompt('all', snapshots, catalog);
-      }
-    } catch {
-      // Preserve single-book scoping when remote bookshelf sync fails, otherwise keep BOOKSHELF_FALLBACK_SYSTEM_PROMPT.
-      const singleBookFallback = bookId ? buildBookshelfBookFallbackPrompt(bookId) : '';
-      if (singleBookFallback) {
-        systemPrompt = singleBookFallback;
-      }
-    }
-  } else if (figureId === 'bookshelf' && bookId) {
-    const singleBookFallback = buildBookshelfBookFallbackPrompt(bookId);
-    if (singleBookFallback) {
-      systemPrompt = singleBookFallback;
-    }
-  } else if (shouldUseRemoteFigureSkill) {
-    try {
-      const remoteSkill = await loadRemoteFigureSkill(figureId, remoteSkillToken);
-      systemPrompt = buildRemoteFigureSkillSystemPrompt(figureId, remoteSkill);
-      usingRemoteFigureSkill = true;
-    } catch {
-      // Keep the built-in systemPrompt as fallback when remote skill loading fails.
-    }
-  }
-
   const stream = body.stream === true;
   const controller = new AbortController();
   const onClose = () => controller.abort();
@@ -345,6 +261,92 @@ export default async function handler(req: any, res: any) {
       }, 15_000);
     }
 
+    let usingRemoteFigureSkill = false;
+    const bookshelfLlmConfig = {
+      signal: controller.signal,
+      enabled: env.BOOKSHELF_LLM_ROUTER_ENABLED !== 'false',
+      apiKey,
+      baseUrl,
+      model,
+      routerModel: env.BOOKSHELF_ROUTER_MODEL?.trim() || model
+    };
+    if (figureId === 'liu-dongsheng') {
+      const [knowledgeResult, catalogResult] = await Promise.allSettled([
+        loadDigitalHumanKnowledge(env.DIGITAL_HUMAN_GITHUB_TOKEN),
+        bookshelfSkillsEnabled ? loadBookshelfCatalog(remoteSkillToken) : Promise.resolve(null)
+      ]);
+      if (knowledgeResult.status === 'rejected') {
+        const quota = await restoreQuota();
+        finish(buildFigureChatMockResponse(figureId, content, '数字分身资料暂时无法连接，请稍后再试。', 'offline', quota));
+        return;
+      }
+      const knowledge = knowledgeResult.value;
+      systemPrompt = buildDigitalHumanSystemPrompt(knowledge);
+      usingStaleKnowledge = Boolean(knowledge.stale);
+
+      if (bookshelfSkillsEnabled && catalogResult.status === 'fulfilled' && catalogResult.value) {
+        try {
+          const catalog = catalogResult.value;
+          const selection = await selectBookshelfBooksForQuery({
+            catalog,
+            messages,
+            mode: 'digital-human',
+            llmConfig: bookshelfLlmConfig
+          });
+          const bookshelfSnapshots = selection.bookIds.length
+            ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
+            : [];
+          const appendix = buildDigitalHumanBookshelfAppendix(bookshelfSnapshots, catalog);
+          if (appendix) {
+            systemPrompt = `${systemPrompt}\n${appendix}`;
+          }
+        } catch {
+          // Keep core digital human prompt when bookshelf skill sync is transiently unavailable.
+        }
+      }
+    } else if (figureId === 'bookshelf' && bookshelfSkillsEnabled) {
+      try {
+        const catalog = await loadBookshelfCatalog(remoteSkillToken);
+        if (hasBookshelfBookSkill(bookId, catalog)) {
+          const snapshots = [await loadBookshelfBookSkill(bookId, remoteSkillToken, catalog)];
+          if (snapshots.length) {
+            systemPrompt = buildBookshelfSystemPrompt(bookId, snapshots, catalog);
+          }
+        } else {
+          const selection = await selectBookshelfBooksForQuery({
+            catalog,
+            messages,
+            mode: 'bookshelf',
+            llmConfig: bookshelfLlmConfig
+          });
+          const snapshots = selection.bookIds.length
+            ? await loadBookshelfSkillsByIds(selection.bookIds, remoteSkillToken, catalog)
+            : [];
+          systemPrompt = buildBookshelfSystemPrompt('all', snapshots, catalog);
+        }
+      } catch {
+        // Preserve single-book scoping when remote bookshelf sync fails, otherwise keep BOOKSHELF_FALLBACK_SYSTEM_PROMPT.
+        const singleBookFallback = bookId ? buildBookshelfBookFallbackPrompt(bookId) : '';
+        if (singleBookFallback) {
+          systemPrompt = singleBookFallback;
+        }
+      }
+    } else if (figureId === 'bookshelf' && bookId) {
+      const singleBookFallback = buildBookshelfBookFallbackPrompt(bookId);
+      if (singleBookFallback) {
+        systemPrompt = singleBookFallback;
+      }
+    } else if (shouldUseRemoteFigureSkill) {
+      try {
+        const remoteSkill = await loadRemoteFigureSkill(figureId, remoteSkillToken);
+        systemPrompt = buildRemoteFigureSkillSystemPrompt(figureId, remoteSkill);
+        usingRemoteFigureSkill = true;
+      } catch {
+        // Keep the built-in systemPrompt as fallback when remote skill loading fails.
+      }
+    }
+
+    controller.signal.throwIfAborted();
     const response = await requestModelReply(`${baseUrl}/chat/completions`, {
       apiKey,
       payload: {

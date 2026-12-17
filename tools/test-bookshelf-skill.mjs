@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import {
   BOOKSHELF_SKILL_BOOKS,
   buildBookshelfCatalogIndexText,
@@ -74,6 +75,7 @@ test('bookshelf index.json, all 14 books, and Scheme B hybrid routing integrate 
   let accountUsage = 0;
   let modelRequests = [];
   let triageBehavior = 'ok';
+  let onTriage;
   const mockIndexJson = buildMockIndexJson();
 
   const resolveBookDoc = (filePath, isRaw) => {
@@ -200,6 +202,7 @@ test('bookshelf index.json, all 14 books, and Scheme B hybrid routing integrate 
 
     // Detect lightweight LLM triage call
     if (payload.messages?.[0]?.content?.includes('书籍方法论路由器')) {
+      await onTriage?.(options.signal);
       if (triageBehavior === 'malformed') {
         return Response.json({ choices: [{ message: { content: 'not valid json' } }] });
       }
@@ -291,15 +294,16 @@ test('bookshelf index.json, all 14 books, and Scheme B hybrid routing integrate 
   const { default: handler } = await import('../api/chat.ts');
   const cookie = await buildSessionCookie({ subject: 'bookshelf-test-user', expiresAt: new Date(now + 3600000).toISOString() }, { headers: {} });
 
-  const invoke = async (body) => {
+  const invoke = async (body, events = new EventEmitter()) => {
     modelRequests = [];
-    const result = { statusCode: 0, body: null };
-    const res = {
+    const result = { statusCode: 0, body: null, frames: [] };
+    const res = Object.assign(events, {
       setHeader() {},
       status(code) { result.statusCode = code; return this; },
       json(payload) { result.body = payload; return this; },
-      end() { return this; }
-    };
+      write(frame) { result.frames.push(frame); return true; },
+      end(frame) { result.frames.push(frame); return this; }
+    });
     await handler({ method: 'POST', headers: { cookie }, body }, res);
     return result;
   };
@@ -416,4 +420,40 @@ test('bookshelf index.json, all 14 books, and Scheme B hybrid routing integrate 
   const mergedCatalog = parseBookshelfCatalogJson(remoteWithoutWodefendou, { source: 'api', sha });
   assert.equal(mergedCatalog.books.length, 14, 'remote index missing wodefendou must auto-merge builtin entry');
   assert.ok(mergedCatalog.bookMap.wodefendou, 'wodefendou must be present after auto-merge');
+
+  const messages = [{ role: 'user', content: '最近带团队总是推不动，会议上大伙儿都点头，散会之后全没动静，该怎么破？' }];
+  await t.test('slow book selection keeps the stream alive and supplies the selected books to both chats', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    onTriage = (signal) => {
+      t.mock.timers.tick(60_000);
+      signal.throwIfAborted();
+    };
+    for (const figureId of ['liu-dongsheng', 'bookshelf']) {
+      const { frames } = await invoke({ figureId, stream: true, messages });
+      assert.equal(frames[0], ': connected\n\n');
+      assert.equal(frames.filter((frame) => frame === ': keep-alive\n\n').length, 4);
+      assert.equal(modelRequests.length, 2);
+      assert.ok(modelRequests[1].messages[0].content.includes('查隐含假设与关键省略'));
+      assert.equal(JSON.parse(frames.at(-1).slice(6)).result.mode, 'api');
+      const count = frames.length;
+      t.mock.timers.tick(15_000);
+      assert.equal(frames.length, count, 'heartbeats must stop after completion');
+    }
+  });
+
+  await t.test('disconnect during selection aborts the router, skips the main reply and refunds quota', async () => {
+    const events = new EventEmitter();
+    const usageBefore = accountUsage;
+    let routerSignal;
+    onTriage = (signal) => {
+      routerSignal = signal;
+      events.emit('close');
+      signal.throwIfAborted();
+    };
+    const { frames } = await invoke({ figureId: 'bookshelf', stream: true, messages }, events);
+    assert.equal(routerSignal.aborted, true);
+    assert.equal(modelRequests.length, 1);
+    assert.equal(accountUsage, usageBefore);
+    assert.deepEqual(frames, [': connected\n\n']);
+  });
 });

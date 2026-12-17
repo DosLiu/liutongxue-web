@@ -120,7 +120,7 @@ flowchart LR
 
 - [meditationsBooks.ts](../src/data/meditationsBooks.ts) 保存书目、封面、书桌坐标和详情加载函数。打开书籍后再加载 [对应详情](../src/data/meditations/)。服务端书目注册表（路由关键词、Skill 文件路径）是 [bookshelf-skill.js](../api/_lib/bookshelf-skill.js) 中的 `BOOKSHELF_SKILL_BOOKS`。
 - 远端目录取自 `DosLiu/shujia-skill` 的 `index.json`。内置注册表中已有、但远端 `index.json` 尚未登记的书会被自动并入目录。
-- 开关：`BOOKSHELF_SKILLS_ENABLED=false` 关闭远程书架，`BOOKSHELF_LLM_ROUTER_ENABLED=false` 只用关键词路由，`BOOKSHELF_ROUTER_MODEL` 指定路由使用的模型（默认与对话模型相同，超时 2.5 秒）。
+- `BOOKSHELF_SKILLS_ENABLED=false` 关闭远程书架，`BOOKSHELF_LLM_ROUTER_ENABLED=false` 只用关键词路由，`BOOKSHELF_ROUTER_MODEL` 指定选书模型（默认与对话模型相同）。智能选书等待模型返回结果，失败时沿用本地策略。
 
 ### 上架一本书
 
@@ -179,9 +179,9 @@ flowchart LR
 
 服务端变量 `OPENAI_REASONING_EFFORT` 只用于 DeepSeek V4 系列主回复。未配置时默认 `high`，可选 `low`、`high`、`max` 或 `none`（关闭思考）。设为 `auto`、留空或填写其他值时省略该字段，由服务商决定。变更 Vercel 变量后需要重新部署。选书路由保持独立。
 
-服务端变量 `MODEL_CONNECT_TIMEOUT_MS` 控制主回复每次建立连接的时限。默认值为 `30000` 毫秒，显式设为 `0` 可关闭 Undici 的建连计时器。若建连超时、域名解析失败或连接被拒绝，服务端等 300 毫秒后最多重试一次，两次共用一次额度预留。两次均超时，连接阶段可能耗时约 60 秒。若收到 HTTP 错误、开始读取回复或用户已断开，服务端不会重发。失败时按原流程退回额度。
+服务端变量 `MODEL_CONNECT_TIMEOUT_MS` 控制选书和主回复每次建立连接的时限。默认值为 `30000` 毫秒，显式设为 `0` 可关闭 Undici 的建连计时器。只有主回复在建连超时、域名解析失败或连接被拒绝时，服务端才会等 300 毫秒后重试一次，两次共用一次额度预留。两次均超时，连接阶段可能耗时约 60 秒。若收到 HTTP 错误、开始读取回复或用户已断开，服务端不会重发。失败时按原流程退回额度。
 
-主回复连接建立后，应用不另设思考或生成时限。流每 15 秒发送一次心跳。平台仍有[函数运行时长上限](https://vercel.com/docs/functions/configuring-functions/duration)，上游服务也可能中断。选书仍限时 2.5 秒，失败后沿用本地策略。健康检查、资料同步和 Redis 的独立超时保持不变。
+连接建立后，应用不另设选书、思考或生成时限。选书期间也会续期游客额度预留，流每 15 秒发送一次心跳。平台仍有[函数运行时长上限](https://vercel.com/docs/functions/configuring-functions/duration)，上游服务也可能中断。健康检查、资料同步和 Redis 的独立超时保持不变。
 
 排查时在 Vercel 函数日志搜索 `model_request_failed`。用 `stage` 区分选书（`router`）、建连（`connect`）、其他请求异常（`fetch`）、HTTP 错误（`http`）、读取中断（`read`）和空回复（`empty`）。`attempt` 表示当前尝试次数，`retry` 表示是否准备重试。日志只记录阶段、尝试次数、耗时、时限、状态码和已知错误码，省略请求内容、凭据与上游原始报错。
 

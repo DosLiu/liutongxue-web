@@ -10,6 +10,12 @@ export function parseConnectTimeout(value) {
 
 const connectTimeoutMs = parseConnectTimeout(process.env.MODEL_CONNECT_TIMEOUT_MS);
 const dispatcher = new Agent({ connectTimeout: connectTimeoutMs });
+
+// Selection and generation share connection settings, never an overall response deadline.
+export function fetchModel(url, init) {
+  return fetch(url, { ...init, dispatcher });
+}
+
 const connectFailures = new Set([
   'UND_ERR_CONNECT_TIMEOUT', 'ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH'
 ]);
@@ -24,11 +30,11 @@ function failedToConnect(error) {
 }
 
 // Never log the URL, headers, request/response bodies, raw messages or exception stacks.
-export function logModelFailure(stage, started, { error, status, attempt = 1, retry = false, timeoutMs } = {}) {
+export function logModelFailure(stage, started, { error, status, attempt = 1, retry = false } = {}) {
   const code = error?.cause?.code ?? error?.code;
   const record = JSON.stringify({
     event: 'model_request_failed', stage, attempt, retry, elapsedMs: Date.now() - started,
-    ...(timeoutMs === undefined ? { connectTimeoutMs } : { timeoutMs }),
+    connectTimeoutMs,
     status, code: knownErrors.has(code) ? code : error?.name === 'AbortError' ? 'ABORTED'
       : error instanceof SyntaxError ? 'INVALID_JSON' : undefined
   });
@@ -38,7 +44,7 @@ export function logModelFailure(stage, started, { error, status, attempt = 1, re
 
 export async function requestModelReply(url, { apiKey, payload, signal, onDelta }) {
   const init = {
-    dispatcher, signal, method: 'POST',
+    signal, method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   };
@@ -49,7 +55,7 @@ export async function requestModelReply(url, { apiKey, payload, signal, onDelta 
     signal.throwIfAborted();
     started = Date.now();
     try {
-      response = await fetch(url, init);
+      response = await fetchModel(url, init);
       break;
     } catch (error) {
       if (signal.aborted) throw error;
