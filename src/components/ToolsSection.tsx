@@ -38,7 +38,45 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
 
   const cardClassName = `tool-showcase-card${isMaintenance ? ' tool-showcase-card--maintenance' : ''}`;
   const actionLabel = tool.actionLabel ?? '进入现场探索';
-  const actionArrow = tool.isExternal ? '↗' : '›';
+  const actionContent = (
+    <>
+      <span>{actionLabel}</span>
+      <span className="tool-action-arrow" aria-hidden="true">
+        {tool.isExternal ? '↗' : '›'}
+      </span>
+    </>
+  );
+
+  let footerAction = <span className="tool-card-footer-action">{actionContent}</span>;
+  if (isMaintenance) {
+    footerAction = (
+      <span className="tool-card-footer-action tool-card-footer-action--disabled">
+        内容整理中，暂未开放
+      </span>
+    );
+  } else if (tool.qr) {
+    footerAction = (
+      <button
+        type="button"
+        className="tool-card-footer-action"
+        aria-label={`${tool.label}：${actionLabel}`}
+        aria-haspopup="dialog"
+        onClick={() => onOpenQr(tool)}
+      >
+        {actionContent}
+      </button>
+    );
+  } else if (tool.href) {
+    footerAction = (
+      <a
+        href={tool.href}
+        className="tool-card-footer-action"
+        {...(tool.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      >
+        {actionContent}
+      </a>
+    );
+  }
 
   const innerContent = (
     <>
@@ -61,58 +99,16 @@ function ToolCard({ tool, index, onOpenQr }: ToolCardProps) {
 
         {tool.description ? <p className="tool-card-description">{tool.description}</p> : null}
 
-        {isMaintenance ? (
-          <div className="tool-card-footer-action tool-card-footer-action--disabled">
-            <span>内容整理中，暂未开放</span>
-          </div>
-        ) : (
-          <div className="tool-card-footer-action">
-            <span>{actionLabel}</span>
-            <span className="tool-action-arrow" aria-hidden="true">
-              {actionArrow}
-            </span>
-          </div>
-        )}
+        <div className="tool-card-footer">{footerAction}</div>
       </div>
     </>
   );
 
-  if (!isMaintenance && tool.qr) {
-    return (
-      <article
-        className={`${cardClassName} tool-showcase-card--interactive`}
-        {...reveal}
-      >
-        {innerContent}
-        <button
-          type="button"
-          className="tool-card-stretched-btn"
-          aria-label={`${tool.label}：${actionLabel}`}
-          aria-haspopup="dialog"
-          onClick={() => onOpenQr(tool)}
-        />
-      </article>
-    );
-  }
-
-  if (isMaintenance || !tool.href) {
-    return (
-      <div className={cardClassName} {...reveal}>
-        {isMaintenance ? <div className="card-body-dimmed">{innerContent}</div> : innerContent}
-        {isMaintenance ? <MaintenanceTapeOverlay /> : null}
-      </div>
-    );
-  }
-
   return (
-    <a
-      href={tool.href}
-      className={cardClassName}
-      {...(tool.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      {...reveal}
-    >
-      {innerContent}
-    </a>
+    <article className={cardClassName} {...reveal}>
+      {isMaintenance ? <div className="card-body-dimmed">{innerContent}</div> : innerContent}
+      {isMaintenance ? <MaintenanceTapeOverlay /> : null}
+    </article>
   );
 }
 

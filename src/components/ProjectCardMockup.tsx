@@ -215,7 +215,7 @@ function LocalAiGroupMockup({ variant = 'compact' }: { variant?: 'compact' | 'ed
   );
 }
 
-function AppletBobaArtwork({ editorial }: { editorial: boolean }) {
+function AppletBobaArtwork({ editorial, artworkId }: { editorial: boolean; artworkId?: string }) {
   const uid = useId().replace(/:/g, '');
   const clipId = `boba-cup-clip-${uid}`;
   const liquidClipId = `boba-liquid-clip-${uid}`;
@@ -250,7 +250,8 @@ function AppletBobaArtwork({ editorial }: { editorial: boolean }) {
 
   return (
     <svg
-      className="mockup-boba-svg"
+      id={artworkId}
+      className={artworkId ? undefined : 'mockup-boba-svg'}
       viewBox="0 0 116 164"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -320,6 +321,13 @@ function AppletBobaArtwork({ editorial }: { editorial: boolean }) {
           <path d="M63.1 42.5L40.5 141" stroke="rgba(255,255,255,0.26)" strokeWidth="1.7" strokeLinecap="round" />
 
           {/* 半透明冰块（顺应真实水平液面轻柔漂浮） */}
+          {editorial && (
+            <g fill={`url(#${iceId})`} stroke={iceEdge} strokeWidth="0.55" opacity="0.72">
+              <rect x="52" y="74" width="11" height="10" rx="2.8" transform="rotate(-19 57.5 79)" />
+              <rect x="49" y="91" width="11" height="11" rx="3" transform="rotate(18 54.5 96.5)" />
+              <rect x="79" y="92" width="9" height="9" rx="2.6" transform="rotate(-16 83.5 96.5)" />
+            </g>
+          )}
           <rect
             x="33"
             y="71"
@@ -379,6 +387,31 @@ function AppletBobaArtwork({ editorial }: { editorial: boolean }) {
 
       {/* 杯身外轮廓 */}
       <path d={cupPath} stroke={glassEdge} strokeWidth="2" />
+    </svg>
+  );
+}
+
+function AppletBobaWallpaper() {
+  const uid = useId().replace(/:/g, '');
+  const cupId = `boba-wallpaper-cup-${uid}`;
+  const patternId = `boba-wallpaper-pattern-${uid}`;
+
+  return (
+    <svg className="mockup-boba-wallpaper" aria-hidden="true">
+      <defs>
+        <AppletBobaArtwork editorial={false} artworkId={cupId} />
+        <pattern
+          id={patternId}
+          width="70"
+          height="108"
+          patternUnits="userSpaceOnUse"
+          patternTransform="translate(12 9) rotate(-16)"
+        >
+          <use href={`#${cupId}`} x="-5" y="0" width="40" height="57" />
+          <use href={`#${cupId}`} x="30" y="54" width="40" height="57" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
     </svg>
   );
 }
@@ -713,8 +746,12 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
   }
 
   const isEditorial = variant === 'editorial';
+  const isHomeApplet = id === 'mini-program' && !isEditorial;
   return (
-    <div className="tool-mockup tool-mockup--applet" aria-hidden={isEditorial || undefined}>
+    <div
+      className={`tool-mockup ${isHomeApplet ? 'tool-mockup--applet-home' : 'tool-mockup--applet'}`}
+      aria-hidden={isEditorial || undefined}
+    >
       {isEditorial ? (
         <span className="mockup-applet-copy">
           快乐是真的<span className="mockup-applet-continuation">热量是假的</span>
@@ -725,9 +762,13 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
           <span className="mockup-applet-metric"><strong>0</strong>卡</span>
         </div>
       )}
-      <div className="mockup-boba-stage">
-        <AppletBobaArtwork editorial={isEditorial} />
-      </div>
+      {isHomeApplet ? (
+        <AppletBobaWallpaper />
+      ) : (
+        <div className="mockup-boba-stage">
+          <AppletBobaArtwork editorial={isEditorial} />
+        </div>
+      )}
     </div>
   );
 }

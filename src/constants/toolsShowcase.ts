@@ -11,7 +11,7 @@ export type ToolShowcaseItem = {
   status?: string;
   actionLabel?: string;
   isExternal?: boolean;
-  /** 点击卡片直接弹窗展示二维码 */
+  /** 点击卡片底部入口弹窗展示二维码 */
   qr?: {
     caption: string;
     imageSrc?: string;

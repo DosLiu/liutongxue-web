@@ -51,43 +51,8 @@
   background: var(--bg-elevated);
   box-shadow: none;
   color: var(--text-primary);
-  text-decoration: none;
   text-align: left;
   overflow: hidden;
-  transition:
-    transform 240ms var(--ease-out),
-    background-color 200ms var(--ease-out);
-}
-
-a.tool-showcase-card,
-.tool-showcase-card--interactive {
-  width: 100%;
-  cursor: pointer;
-}
-
-a.tool-showcase-card:active,
-.tool-showcase-card--interactive:active {
-  transform: scale(0.985);
-}
-
-a.tool-showcase-card:focus-visible,
-.tool-showcase-card--interactive:has(.tool-card-stretched-btn:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.tool-card-stretched-btn {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.tool-card-stretched-btn:focus-visible {
-  outline: none;
 }
 
 .tool-card-content {
@@ -115,17 +80,36 @@ a.tool-showcase-card:focus-visible,
   letter-spacing: -0.016em;
 }
 
+.tool-card-footer {
+  display: flex;
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+
 .tool-card-footer-action {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-top: auto;
-  padding-top: 0.9rem;
   color: var(--link-blue);
   font-size: 1.0625rem;
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: -0.02em;
+}
+
+.tool-card-footer-action:is(a, button) {
+  cursor: pointer;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.tool-card-footer-action:is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tool-card-footer-action:is(a, button):active > span:first-child {
+  text-decoration: underline;
 }
 
 .tool-action-arrow {
@@ -159,19 +143,11 @@ a.tool-showcase-card:focus-visible,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  a.tool-showcase-card:hover,
-  .tool-showcase-card--interactive:hover {
-    transform: translateY(-3px);
-  }
-
-  a.tool-showcase-card:hover .tool-card-footer-action > span:first-child,
-  .tool-showcase-card--interactive:hover .tool-card-footer-action > span:first-child {
+  .tool-card-footer-action:is(a, button):hover > span:first-child {
     text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
-  a.tool-showcase-card:hover .tool-action-arrow,
-  .tool-showcase-card--interactive:hover .tool-action-arrow {
+  .tool-card-footer-action:is(a, button):hover .tool-action-arrow {
     transform: translateX(3px);
   }
 }
@@ -223,17 +199,11 @@ a.tool-showcase-card:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-motion="system"] .tool-showcase-card,
   :root[data-motion="system"] .tool-action-arrow {
-    transition: opacity 180ms ease, box-shadow 180ms ease;
+    transition: none;
   }
 
-  :root[data-motion="system"] a.tool-showcase-card:hover,
-  :root[data-motion="system"] .tool-showcase-card--interactive:hover,
-  :root[data-motion="system"] a.tool-showcase-card:hover .tool-action-arrow,
-  :root[data-motion="system"] .tool-showcase-card--interactive:hover .tool-action-arrow,
-  :root[data-motion="system"] a.tool-showcase-card:active,
-  :root[data-motion="system"] .tool-showcase-card--interactive:active {
+  :root[data-motion="system"] .tool-card-footer-action:hover .tool-action-arrow {
     transform: none;
   }
 }

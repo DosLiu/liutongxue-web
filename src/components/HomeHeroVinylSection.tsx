@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import vinylAudioUrl from '../assets/home/ai-daodi-shuyu-nage-niandai.mp3';
 import { isSiteReducedMotion } from '../motion';
 import { sitePaths } from '../site';
+import { useVinylScratch } from './useVinylScratch';
 import './HomeHeroVinylSection.css';
 
 const HERO_HOLD_MS = 2300;
@@ -58,6 +59,8 @@ export default function HomeHeroVinylSection() {
       if (error.name !== 'AbortError' && audio.paused) setVinylPlayback('error');
     });
   };
+
+  const vinylGesture = useVinylScratch(vinylAudioRef, vinylAudioUrl, toggleVinylPlayback);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -327,8 +330,9 @@ export default function HomeHeroVinylSection() {
             <button
               type="button"
               className="home-vinyl-disc-btn"
-              onClick={toggleVinylPlayback}
               aria-label={VINYL_PLAYBACK_LABELS[vinylPlayback]}
+              title="轻点播放，左右拖动可搓碟"
+              {...vinylGesture}
             >
               <svg className="home-vinyl-disc-svg" viewBox="0 0 180 180" fill="none" aria-hidden="true">
                 <defs>

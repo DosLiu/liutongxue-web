@@ -192,9 +192,15 @@
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: default;
+  cursor: grab;
   display: block;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.home-vinyl-disc-btn.is-scratching {
+  cursor: grabbing;
 }
 
 .home-vinyl-disc-btn:focus-visible {
@@ -213,11 +219,13 @@
 
 .home-vinyl-spin-group {
   transform-origin: 90px 90px;
+  rotate: var(--vinyl-scratch-angle, 0deg);
   animation: home-vinyl-spin 14s linear infinite;
 }
 
 .home-vinyl-wrap:not(.is-playing) .home-vinyl-spin-group,
-.home-hero--vinyl.is-offscreen .home-vinyl-spin-group {
+.home-hero--vinyl.is-offscreen .home-vinyl-spin-group,
+.home-vinyl-disc-btn.is-scratching .home-vinyl-spin-group {
   animation-play-state: paused;
 }
 
@@ -241,6 +249,10 @@
 
 .home-vinyl-wrap:not(.is-playing) .home-vinyl-tonearm {
   transform: rotate(-24deg);
+}
+
+.home-vinyl-disc-btn.is-scratching + .home-vinyl-tonearm {
+  transform: rotate(0deg);
 }
 
 /* --- Tilted Warm-Yellow Backsheet --- */

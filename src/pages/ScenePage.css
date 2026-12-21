@@ -369,13 +369,14 @@
 
 @media (max-width: 767px) {
   .scene-editorial-card__grid {
+    --scene-mobile-card-padding: 1.35rem;
     grid-template:
       'meta' max-content
       'visual' max-content
       'body' 1fr
       / minmax(0, 1fr);
     gap: 1rem;
-    padding: 1.35rem;
+    padding: var(--scene-mobile-card-padding);
     min-height: 0;
   }
 
@@ -386,6 +387,15 @@
   .scene-editorial-card__mockup {
     height: 192px;
     border-radius: 20px;
+  }
+
+  .scene-editorial-card__visual:has(.tool-mockup--applet) {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+  }
+
+  .scene-editorial-card__mockup:has(> .tool-mockup--applet) {
+    height: clamp(12.25rem, 54vw, 14rem);
   }
 }
 
