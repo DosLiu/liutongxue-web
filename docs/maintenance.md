@@ -125,7 +125,7 @@ flowchart LR
 ### 上架一本书
 
 1. 把原图放在 `src/assets/meditations/<id>-cover.webp`。在装有 FFmpeg 的本机执行 `node tools/book-thumbnails.mjs <id>`，一并提交生成的 `thumbs/<id>-thumb.webp`。部署无需安装 FFmpeg。
-2. 在 [meditationsBooks.ts](../src/data/meditationsBooks.ts) 中添加书目和坐标。书桌尺寸为 2480 × 1620。点亮时设置 `isLit: true`，导入 `thumbnailSrc` 和 `coverSrc`，填写 `thesis` 和 `loadDetails: () => import('./meditations/<id>')`。在 `src/data/meditations/<id>.ts` 中按 `MeditationBookDetails` 类型默认导出 `coreIdea`、`principles`、`scenarios`、`starterPrompts`。
+2. 在 [meditationsBooks.ts](../src/data/meditationsBooks.ts) 中添加书目和坐标。书桌尺寸为 2760 × 1980。点亮时设置 `isLit: true`，导入 `thumbnailSrc` 和 `coverSrc`，填写 `thesis` 和 `loadDetails: () => import('./meditations/<id>')`。在 `src/data/meditations/<id>.ts` 中按 `MeditationBookDetails` 类型默认导出 `coreIdea`、`principles`、`scenarios`、`starterPrompts`。
 3. [bookshelf-skill.js](../api/_lib/bookshelf-skill.js)：在 `BOOKSHELF_SKILL_BOOKS` 中加入同 `id` 的条目（`files`、`brief`、`aliases`、`strongTerms`、`sceneTerms`、`nonTriggers`）。
 4. `DosLiu/shujia-skill` 仓库：提交 `<id>/SKILL.md`（以及可选的 `references/`），并更新 `index.json`。
 5. （可选）[meditationsPreview.ts](../src/data/meditationsPreview.ts) 的 `buildLocalPreviewFallback` 中加入本地预览用的兜底回复。

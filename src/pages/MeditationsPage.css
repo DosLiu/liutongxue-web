@@ -96,8 +96,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 2480px;
-  height: 1620px;
+  width: 2760px;
+  height: 1980px;
   transform: var(--desktop-camera);
   transform-origin: 0 0;
   will-change: transform;

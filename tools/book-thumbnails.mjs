@@ -19,7 +19,7 @@ for (const name of covers) {
   execFileSync('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y', '-i', join(directory, name),
     '-frames:v', '1', '-vf', 'scale=288:-2:flags=lanczos', '-c:v', 'libwebp',
-    '-quality', '82', '-compression_level', '6', file
+    '-quality', '74', '-compression_level', '6', file
   ]);
   console.log(id, statSync(file).size);
 }

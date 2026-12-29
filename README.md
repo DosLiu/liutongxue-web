@@ -45,7 +45,7 @@
 | **本地 AI 群组** | [`/scene/local-ai-group/`](https://ai.liutongxue.com.cn/scene/local-ai-group/) | 多 Bot 群聊协同的只读交互演示 |
 | **思维现场** | [`/figures/`](https://ai.liutongxue.com.cn/figures/) | 人物对话总入口 |
 | **人物对话** | `/figures/<id>/` | 刘同学数字分身，以及乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 |
-| **集思录** | [`/meditations/`](https://ai.liutongxue.com.cn/meditations/) | 书桌式书架，**14 本书**已点亮，可与单本书或整个书架对话 |
+| **集思录** | [`/meditations/`](https://ai.liutongxue.com.cn/meditations/) | 书桌式书架，**29 本书**已点亮，可与单本书或整个书架对话 |
 | **路演大厅** | [`/roadshow/`](https://ai.liutongxue.com.cn/roadshow/) | 演播厅场景：巨幕待机播放 3D 粒子动画，点击展架上的 PPT 盒即可巨幕全屏放映 |
 
 > **顶部导航**：首页 · 案发现场 · 思维现场 ·「关于我的」（集思录 / 路演大厅）· 与我链接

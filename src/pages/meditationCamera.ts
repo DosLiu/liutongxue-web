@@ -1,7 +1,7 @@
 import type { MeditationBook } from '../data/meditationsBooks';
 
-export const MOBILE_HOME = { x: 1373, y: 885, scale: 0.36 };
-export const DESKTOP_HOME = { x: 1232, y: 822, scale: 0.92 };
+export const MOBILE_HOME = { x: 1385, y: 987, scale: 0.36 };
+export const DESKTOP_HOME = { x: 1385, y: 987, scale: 0.92 };
 export const MAX_ZOOM = 1.32;
 
 // 与 .med-book 的宽度和宽高比一致。包含每本书自身的旋转，避免开场动画影响测量。
