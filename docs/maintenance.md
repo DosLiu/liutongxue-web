@@ -218,8 +218,9 @@ flowchart LR
 - `VITE_SITE_URL` 与 `VITE_CANONICAL_SITE_URL` 不一致，或设置了 `VITE_FORCE_NOINDEX=1` 时，整站输出 `noindex`（用于预览 / 测试构建）。测试域名 `test.liutongxue.com.cn` 另由 [vercel.json](../vercel.json) 下发 `X-Robots-Tag`。
 - 分享图：发布用的 PNG 放在 [public/og/](../public/og/)（1200 × 630），可编辑的源稿是 [design/og/liutongxue-share.svg](../design/og/liutongxue-share.svg)。
 - `/tools/*` 是历史地址，由 `vercel.json` 301 重定向到 `/scene/`。
+- **IndexNow 主动推送**：密钥文件位于 [public/5d8c303b6057864762400271d03dc704.txt](../public/5d8c303b6057864762400271d03dc704.txt)，每次上线新页面或更新内容后，可运行 `npm run indexnow` 将 `sitemap.xml` 中的全部 URL 推送至 IndexNow（同步通知 Bing、Yandex、Naver 等），也可运行 `npm run indexnow -- / /scene/` 只推送指定路径，或加 `--dry-run` 预览请求体。
 
-**更换正式域名**时，需要同步修改：`VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`ALLOWED_ORIGINS`、`vite.config.ts` 与 `smoke-check.mjs` 的默认值、`DEFAULT_ALLOWED_ORIGINS`、`vercel.json` 中的测试域名，以及 `robots.txt`、`sitemap.xml`、`llms.txt`、`llms-full.txt` 中的站点地址。
+**更换正式域名**时，需要同步修改：`VITE_SITE_URL`、`VITE_CANONICAL_SITE_URL`、`ALLOWED_ORIGINS`、`vite.config.ts`、`smoke-check.mjs` 与 `submit-indexnow.mjs` 的默认值、`DEFAULT_ALLOWED_ORIGINS`、`vercel.json` 中的测试域名，以及 `robots.txt`、`sitemap.xml`、`llms.txt`、`llms-full.txt` 中的站点地址。
 
 ## 10. 发布流程
 

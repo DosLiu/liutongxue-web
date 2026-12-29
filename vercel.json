@@ -103,7 +103,7 @@
       ]
     },
     {
-      "source": "/(llms\\.txt|llms-full\\.txt)",
+      "source": "/(llms\\.txt|llms-full\\.txt|5d8c303b6057864762400271d03dc704\\.txt)",
       "headers": [
         {
           "key": "Content-Type",

@@ -15,6 +15,7 @@
     "check:guest-quota": "node --test tools/test-guest-quota.mjs",
     "check:account-quota": "node --test tools/test-account-quota.mjs",
     "check": "npm run build && npm run check:smoke && npm run check:loading && npm run check:digital-human && npm run check:remote-skill && npm run check:bookshelf-skill && npm run check:chat-review && npm run check:guest-quota && npm run check:account-quota",
+    "indexnow": "node tools/submit-indexnow.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
