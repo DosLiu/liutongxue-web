@@ -721,8 +721,8 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
             className="mockup-browser-preview"
             src={resumeSiteHero}
             alt=""
-            width={1280}
-            height={576}
+            width={1012}
+            height={456}
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
