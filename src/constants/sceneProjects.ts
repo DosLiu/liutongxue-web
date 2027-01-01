@@ -79,15 +79,16 @@ const sceneProjectCards: SceneProjectCard[] = [
     actionLabel: '进入交互演示'
   },
   {
-    id: 'yolo-kart',
-    title: 'YOLO 视觉 × 跑跑卡丁车',
-    status: '进行中',
-    statusTone: 'warn',
-    description: '在本机用 YOLO 训练端侧视觉小模型，实时识别竞速弯道、小地图与氮气状态，探索本地视觉自主跑图闭环。',
+    id: 'kart-rl',
+    title: 'PPO 强化学习 × 跑跑卡丁车',
+    status: '训练完成',
+    statusTone: 'ok',
+    description:
+      '端侧从零训练、直出原生按键，让纸箱车自悟 180° 掉头全程倒车漂移，矿山单圈从 2 分 14 秒刷进 1 分 16 秒。',
     specs: [
-      { value: 'YOLO', label: '端侧训练' },
-      { value: '赛道识别', label: '弯道与小地图' },
-      { value: '氮气检测', label: '竞速状态' }
+      { value: '8.55 亿步', label: '37.2 小时端侧训练' },
+      { value: '96 路并行', label: '纯 CPU 200x+ 仿真' },
+      { value: '01:16.83', label: '纸箱车矿山单圈', tone: 'ok' }
     ]
   },
   {

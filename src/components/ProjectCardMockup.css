@@ -845,74 +845,104 @@
 }
 
 /* ==========================================================================
-   YOLO 视觉 × 跑跑卡丁车 — 统一 236px macOS 满铺轻视窗 + 游戏感透视大弯道
+   强化学习 × 跑跑卡丁车 — macOS 视窗 + 16:9 宣传片直播播放器
    ========================================================================== */
 
-.tool-mockup--yolo {
-  height: 100%;
+.tool-mockup--kart-video {
+  height: auto;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--bg-elevated);
 }
 
-.mockup-yolo-stage {
+.tool-mockup--kart-video .mockup-pill-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+.mockup-kart-stage {
   position: relative;
-  flex: 1;
-  min-height: 0;
-  background: #f3f5f9;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.mockup-yolo-svg {
+.mockup-kart-video {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  background: #000000;
 }
 
-.mockup-yolo-foot {
-  height: 32px;
-  flex-shrink: 0;
-  padding: 0 12px;
+.mockup-kart-standby {
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: #ffffff;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  justify-content: center;
+  gap: 0.45rem;
+  text-align: center;
+  background: #161617;
+  color: #f5f5f7;
 }
 
-.mockup-yolo-chip {
+.mockup-kart-standby__icon {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 0.15rem;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 2.5px 9px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+}
+
+.mockup-kart-standby__icon svg {
+  width: 20px;
+  height: 20px;
+  transform: translateX(1px);
+}
+
+.mockup-kart-standby__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #f5f5f7;
+}
+
+.mockup-kart-standby__hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #a1a1a6;
+}
+
+.mockup-kart-standby__hint code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.09);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #f5f5f7;
+}
+
+.mockup-kart-standby__meta {
+  margin-top: 0.2rem;
+  padding: 0.2rem 0.65rem;
   border-radius: var(--radius-pill);
-  background: rgba(254, 188, 46, 0.15);
-  color: var(--status-warn);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mockup-yolo-chip i {
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 50%;
-  background: #f59e0b;
-  flex-shrink: 0;
-}
-
-.mockup-yolo-meta {
-  font-size: 11px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-@media (max-width: 820px) {
-  .mockup-yolo-meta {
-    display: none;
-  }
+  background: rgba(29, 143, 78, 0.18);
+  color: #4ade80;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

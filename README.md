@@ -41,7 +41,7 @@
 | 页面 | 路径 | 亮点与内容 |
 | :--- | :--- | :--- |
 | **首页** | [`/`](https://ai.liutongxue.com.cn/) | 黑胶唱片首屏、项目卡片、数智灵言、数智履痕，以及 `#contact` 联系区 |
-| **案发现场** | [`/scene/`](https://ai.liutongxue.com.cn/scene/) | 作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、YOLO × 跑跑卡丁车（进行中）、AI 工作日志（早期实践） |
+| **案发现场** | [`/scene/`](https://ai.liutongxue.com.cn/scene/) | 作品墙：简历网站、「就喝1杯」小程序、本地 AI 群组、PPO 强化学习 × 跑跑卡丁车（含进化宣传片）、AI 工作日志（早期实践） |
 | **本地 AI 群组** | [`/scene/local-ai-group/`](https://ai.liutongxue.com.cn/scene/local-ai-group/) | 多 Bot 群聊协同的只读交互演示 |
 | **思维现场** | [`/figures/`](https://ai.liutongxue.com.cn/figures/) | 人物对话总入口 |
 | **人物对话** | `/figures/<id>/` | 刘同学数字分身，以及乔布斯、马斯克、张一鸣、冯·诺依曼、图灵 |
@@ -82,7 +82,7 @@ flowchart LR
 
 - **前端** — Vite 5 多入口 + React 19 + TypeScript，动效采用 CSS 和 Web Animations API。不使用 CSS 框架，每个组件配独立 CSS 文件，颜色统一走 CSS 变量，整体遵循 Apple 风格（见 [DESIGN.md](DESIGN.md)）。
 - **构建** — `tsc` → `vite build` → [prerender-ssg.mjs](tools/prerender-ssg.mjs) 预渲染 **12 个核心路由**，客户端随后水合。
-- **SEO / GEO** — 构建期自动注入 canonical、OG / Twitter 卡片、JSON-LD（主体 / 面包屑 / FAQ）与 robots，同时提供 `sitemap.xml`、`llms.txt`、`llms-full.txt`。
+- **SEO / GEO** — 构建期自动注入 canonical、OG / Twitter 卡片、JSON-LD（主体 / 面包屑 / FAQ / VideoObject）与 robots，同时提供 `sitemap.xml`、`llms.txt`、`llms-full.txt` 与 IndexNow 主动推送（`npm run indexnow`）。
 - **后端** — Vercel Serverless。人物与书架提示词从 GitHub Skill 仓库热加载（约每 5 分钟刷新），拉取失败时依次降级为缓存 → 内置提示词 → 演示回复，访客端不报错。
 
 ---
@@ -115,6 +115,7 @@ npm run dev       # 本地开发
 npm run build     # 类型检查 + 构建 + SSG，输出 dist/
 npm run preview   # 本地预览 dist/
 npm run check     # 构建 + 全部检查（提交前必跑）
+npm run indexnow  # 主动向 IndexNow 推送 sitemap 中的上线 URL
 ```
 
 > [!TIP]
@@ -177,8 +178,8 @@ liutongxue-web
 │  ├─ chat.ts              # 对话接口
 │  ├─ auth/                # 邮箱验证码登录接口
 │  └─ _lib/                # 服务端共享逻辑（.js + .d.ts，部分由前端复用）
-├─ public/                 # sitemap · robots · llms · 分享图 · 路演 HTML PPT
-├─ tools/                  # SSG、smoke check、node:test
+├─ public/                 # sitemap · robots · llms · IndexNow 密钥 · 分享图 · 宣传片媒体 · 路演 HTML PPT
+├─ tools/                  # SSG、smoke check、IndexNow 推送、node:test
 ├─ docs/maintenance.md     # 维护指南
 ├─ DESIGN.md               # 视觉与交互规范
 └─ vercel.json             # 安全头、缓存、重定向、测试域名 noindex
@@ -203,13 +204,12 @@ liutongxue-web
 
 | 分支 | 用途 |
 | :--- | :--- |
-| `main` | 生产分支，Vercel 自动部署至 [ai.liutongxue.com.cn](https://ai.liutongxue.com.cn/) |
-| `test` | 留档与验收分支，测试域名 `test.liutongxue.com.cn` 统一设为 `noindex` |
+| `main` | 主分支与生产分支，Vercel 自动部署至 [ai.liutongxue.com.cn](https://ai.liutongxue.com.cn/) |
 
 **发布流程**
 
 ```text
-npm run check  ──▶  npm run preview 验收  ──▶  test 分支留档  ──▶  合入 main  ──▶  线上发送消息实测
+npm run check  ──▶  npm run preview 验收  ──▶  推送 main 自动部署  ──▶  npm run indexnow  ──▶  线上实测
 ```
 
 ---

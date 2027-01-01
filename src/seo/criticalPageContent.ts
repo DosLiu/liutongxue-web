@@ -433,9 +433,20 @@ const sceneLogsLabel = SCENE_LOGS_UNDER_MAINTENANCE ? '检修升级中的 AI 工
 
 const buildSceneIndexPage = (): SnapshotDefinition => ({
   title: '案发现场：AI 交付作品与实证 · 刘同学（Liutongxue）',
-  description: `刘同学（Liutongxue）的「案发现场」作品合集，集中展示可亲自验证的 AI 交付成品（0 手写代码的简历网站、微信小程序「就喝1杯」、「本地AI群组」多 Bot 协同工作台只读演示）与${sceneLogsLabel}。`,
+  description: `刘同学（Liutongxue）的「案发现场」作品合集，集中展示可亲自验证的 AI 交付成品（0 手写代码的简历网站、微信小程序「就喝1杯」、「本地AI群组」多 Bot 协同工作台只读演示、「PPO 强化学习 × 跑跑卡丁车」纸箱车倒车漂移实录）与${sceneLogsLabel}。`,
   heading: '案发现场',
-  keywords: ['刘同学', 'Liutongxue', '刘同学（Liutongxue）', '案发现场', '0 手写代码简历网站', '就喝1杯微信小程序', '本地AI群组', 'AI 工作日志'],
+  keywords: [
+    '刘同学',
+    'Liutongxue',
+    '刘同学（Liutongxue）',
+    '案发现场',
+    '0 手写代码简历网站',
+    '就喝1杯微信小程序',
+    '本地AI群组',
+    'PPO 强化学习',
+    '跑跑卡丁车 AI',
+    'AI 工作日志'
+  ],
   lead: '作品与实证 · 每个项目都能点进去验证。这里集中展示刘同学用 AI 交付的真实上线项目与项目演进记录。',
   sections: [
     {
@@ -458,6 +469,12 @@ const buildSceneIndexPage = (): SnapshotDefinition => ({
           href: '/scene/local-ai-group/',
           meta: '本地私有部署 · 1:1 只读演示',
           description: LOCAL_AI_GROUP_COPY.description
+        },
+        {
+          title: 'PPO 强化学习 × 跑跑卡丁车',
+          href: '/scene/',
+          meta: '纯 CPU PPO 端侧训练 · 矿山纸箱车 01:16.83',
+          description: '端侧从零训练、直出原生按键，让纸箱车自悟 180° 掉头全程倒车漂移，矿山单圈从 2 分 14 秒刷进 1 分 16 秒。'
         }
       ]
     },
@@ -478,7 +495,7 @@ const buildSceneIndexPage = (): SnapshotDefinition => ({
   faq: [
     {
       question: '案发现场页面主要展示什么？',
-      answer: `案发现场是刘同学（Liutongxue）的作品与实证展厅，收录已上线的简历网站、微信小程序「就喝1杯」以及${sceneLogsLabel}。`
+      answer: `案发现场是刘同学（Liutongxue）的作品与实证展厅，收录已上线的简历网站、微信小程序「就喝1杯」、「本地AI群组」只读交互演示、「PPO 强化学习 × 跑跑卡丁车」纸箱车倒车漂移进化实录以及${sceneLogsLabel}。`
     },
     {
       question: '简历网站和本站是什么关系？',
@@ -1357,6 +1374,9 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
           mainEntity: {
             '@id': `${absoluteUrl}#itemlist`
           },
+          video: {
+            '@id': `${absoluteUrl}#kart-rl-video`
+          },
           about: [
             {
               '@type': 'Thing',
@@ -1365,6 +1385,10 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
             {
               '@type': 'Thing',
               name: '0 手写代码项目'
+            },
+            {
+              '@type': 'Thing',
+              name: 'PPO 强化学习'
             },
             {
               '@type': 'Thing',
@@ -1396,17 +1420,36 @@ export function createCriticalPagePrimaryStructuredData(pathname: string, absolu
               name: '本地AI群组（本地私有部署 · 多 Bot 群聊协同演示）',
               url: `${canonicalSiteUrl}/scene/local-ai-group/`
             },
+            {
+              '@type': 'ListItem',
+              position: 4,
+              name: 'PPO 强化学习 × 跑跑卡丁车（纸箱车倒车漂移 01:16.83 进化实录）',
+              url: absoluteUrl
+            },
             ...(!SCENE_LOGS_UNDER_MAINTENANCE
               ? [
                   {
                     '@type': 'ListItem',
-                    position: 4,
+                    position: 5,
                     name: sceneLogsLabel,
                     url: `${canonicalSiteUrl}/scene/ai-logs/`
                   }
                 ]
               : [])
           ]
+        },
+        {
+          '@type': 'VideoObject',
+          '@id': `${absoluteUrl}#kart-rl-video`,
+          name: 'PPO 强化学习 × 跑跑卡丁车：纸箱车倒车王进化宣传片',
+          description:
+            '端侧纯 CPU 96 路并行训练 37.2 小时、8.55 亿步，直出原生按键，让纸箱车从零悟出 180° 掉头全程倒车漂移，矿山单圈从 2 分 14 秒刷进 1 分 16 秒 83。',
+          thumbnailUrl: `${canonicalSiteUrl}/media/kart-rl-poster.webp`,
+          contentUrl: `${canonicalSiteUrl}/media/kart-rl-promo.mp4`,
+          uploadDate: '2027-01-01T14:00:00+08:00',
+          duration: 'PT30S',
+          publisher: createPublisherReference(canonicalSiteUrl),
+          inLanguage: 'zh-CN'
         }
       ]
     };

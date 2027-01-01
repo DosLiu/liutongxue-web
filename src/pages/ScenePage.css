@@ -118,9 +118,13 @@
 .scene-editorial-card__mockup:has(
   > .tool-mockup--browser,
   > .tool-mockup--lag-editorial,
-  > .tool-mockup--yolo
+  > .tool-mockup--kart-video
 ) {
   border: 1px solid var(--border-hairline);
+}
+
+.scene-editorial-card__mockup:has(> .tool-mockup--kart-video) {
+  height: auto;
 }
 
 .scene-editorial-card__mockup--blueprint {
@@ -396,6 +400,10 @@
 
   .scene-editorial-card__mockup:has(> .tool-mockup--applet) {
     height: clamp(12.25rem, 54vw, 14rem);
+  }
+
+  .scene-editorial-card__mockup:has(> .tool-mockup--kart-video) {
+    height: auto;
   }
 }
 

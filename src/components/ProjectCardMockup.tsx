@@ -1,8 +1,12 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import resumeSiteHero from '../assets/resume-site-hero.webp';
 import { isSiteReducedMotion } from '../motion';
+import { withBaseUrl } from '../site';
 import { BrandBotIcon, GroupBotIcon, LeadBotIcon } from '../features/local-ai-group/botIcons';
 import './ProjectCardMockup.css';
+
+const KART_RL_PROMO_VIDEO_SRC = withBaseUrl('/media/kart-rl-promo.mp4');
+const KART_RL_PROMO_POSTER_SRC = withBaseUrl('/media/kart-rl-poster.webp');
 
 type ProjectCardMockupProps = {
   id: string;
@@ -416,216 +420,49 @@ function AppletBobaWallpaper() {
   );
 }
 
-function YoloKartMockup() {
-  const uid = useId().replace(/:/g, '');
-  const skyId = `yolo-sky-${uid}`;
-  const groundId = `yolo-ground-${uid}`;
-  const trackId = `yolo-track-${uid}`;
-  const wallId = `yolo-wall-${uid}`;
-  const driftId = `yolo-drift-${uid}`;
+function KartRlVideoMockup() {
+  const [videoMissing, setVideoMissing] = useState(false);
 
   return (
-    <div className="tool-mockup tool-mockup--yolo" aria-hidden="true">
-      <div className="mockup-window-bar">
+    <div className="tool-mockup tool-mockup--kart-video">
+      <div className="mockup-window-bar" aria-hidden="true">
         <div className="mockup-traffic-lights">
           <span className="mockup-dot mockup-dot--red" />
           <span className="mockup-dot mockup-dot--yellow" />
           <span className="mockup-dot mockup-dot--green" />
         </div>
         <div className="mockup-browser-url mockup-browser-url--sans">
-          <span>本地视觉 · 跑跑卡丁车</span>
+          <span>KartRL · 纸箱车进化宣传片</span>
         </div>
-        <span className="mockup-pill-badge mockup-pill-badge--warn">训练中</span>
+        <span className="mockup-pill-badge mockup-pill-badge--ok">01:16.83</span>
       </div>
 
-      <div className="mockup-yolo-stage">
-        <svg className="mockup-yolo-svg" viewBox="0 0 440 166" preserveAspectRatio="xMidYMid slice" fill="none">
-          <defs>
-            <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f7f9fd" />
-              <stop offset="100%" stopColor="#eef2f8" />
-            </linearGradient>
-            <linearGradient id={groundId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#eff2f7" />
-              <stop offset="100%" stopColor="#e8ecf3" />
-            </linearGradient>
-            <linearGradient id={trackId} x1="35%" y1="0%" x2="55%" y2="100%">
-              <stop offset="0%" stopColor="#cfd7e5" />
-              <stop offset="48%" stopColor="#dbe2ee" />
-              <stop offset="100%" stopColor="#cdd6e4" />
-            </linearGradient>
-            <linearGradient id={wallId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f4f6fa" />
-              <stop offset="100%" stopColor="#d8dfe9" />
-            </linearGradient>
-            <linearGradient id={driftId} x1="65%" y1="100%" x2="18%" y2="25%">
-              <stop offset="0%" stopColor="#0071e3" stopOpacity="0.18" />
-              <stop offset="65%" stopColor="#0071e3" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#1d8f4e" stopOpacity="0.04" />
-            </linearGradient>
-          </defs>
-
-          {/* 极简游戏地平线与天空 */}
-          <rect width="440" height="32" fill={`url(#${skyId})`} />
-          <path d="M 0 32 Q 74 20 166 32 Z" fill="#e5eaf3" opacity="0.85" />
-          <path d="M 244 32 Q 344 18 440 32 Z" fill="#e2e8f2" opacity="0.8" />
-          <rect y="32" width="440" height="134" fill={`url(#${groundId})`} />
-          <line x1="0" y1="32" x2="440" y2="32" stroke="rgba(29,29,31,0.06)" strokeWidth="1" />
-
-          {/* 游戏感大角度左弯透视赛道主体 */}
-          <path
-            d="M 94 166 C 122 122, 130 90, 96 72 C 66 57, 28 55, 0 55 L 0 38 C 30 35, 74 33, 136 35 C 296 39, 394 96, 430 166 Z"
-            fill={`url(#${trackId})`}
+      <div className="mockup-kart-stage">
+        {videoMissing ? (
+          <div className="mockup-kart-standby" role="status">
+            <span className="mockup-kart-standby__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8.5 6.4v11.2c0 .8.88 1.28 1.56.86l8.9-5.6a1 1 0 0 0 0-1.72l-8.9-5.6a1 1 0 0 0-1.56.86Z" />
+              </svg>
+            </span>
+            <p className="mockup-kart-standby__title">宣传片 MP4 播放位已就绪</p>
+            <p className="mockup-kart-standby__hint">
+              放入 <code>public/media/kart-rl-promo.mp4</code> 即可直接播放
+            </p>
+            <span className="mockup-kart-standby__meta">矿山曲折滑坡 · 02:14.12 → 01:16.83</span>
+          </div>
+        ) : (
+          <video
+            className="mockup-kart-video"
+            src={KART_RL_PROMO_VIDEO_SRC}
+            poster={KART_RL_PROMO_POSTER_SRC}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label="PPO 强化学习跑跑卡丁车纸箱车倒车王进化宣传片"
+            onError={() => setVideoMissing(true)}
           />
-
-          {/* 内弯弯心红白路肩带 */}
-          <path
-            d="M 94 166 C 122 122, 130 90, 96 72 C 66 57, 28 55, 0 55"
-            stroke="#ffffff"
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 94 166 C 122 122, 130 90, 96 72 C 66 57, 28 55, 0 55"
-            stroke="#ef6459"
-            strokeWidth="5.2"
-            strokeDasharray="10 10"
-          />
-
-          {/* 外弯立面弯道护栏墙 + 竞速游戏导向箭头 */}
-          <path
-            d="M 430 166 C 394 96, 296 39, 136 35 C 74 33, 30 35, 0 38 L 0 31 C 30 28, 74 25, 138 26 C 302 29, 404 84, 440 151 L 440 166 Z"
-            fill={`url(#${wallId})`}
-          />
-          <path
-            d="M 0 31 C 30 28, 74 25, 138 26 C 302 29, 404 84, 440 151"
-            stroke="#ffffff"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M 430 166 C 394 96, 296 39, 136 35 C 74 33, 30 35, 0 38"
-            stroke="rgba(29,29,31,0.12)"
-            strokeWidth="1.2"
-          />
-
-          <g stroke="#0071e3" strokeLinecap="round" strokeLinejoin="round" opacity="0.76">
-            <path d="M 395 110 L 386 105 L 392 99" strokeWidth="2.1" />
-            <path d="M 359 86 L 351 82 L 356.5 76.5" strokeWidth="1.95" />
-            <path d="M 317 66 L 310 62.5 L 315 58" strokeWidth="1.8" />
-            <path d="M 267 50 L 261 47 L 265.2 43.2" strokeWidth="1.6" />
-            <path d="M 208 39 L 203 36.5 L 206.5 33.5" strokeWidth="1.35" opacity="0.72" />
-          </g>
-
-          {/* 透视赛道中心虚线 */}
-          <path
-            d="M 284 166 C 266 108, 206 60, 108 47 C 62 42, 26 45, 0 47"
-            stroke="rgba(255,255,255,0.85)"
-            strokeWidth="2"
-            strokeDasharray="9 8"
-          />
-
-          {/* 贴弯心漂移理想走线光带 + 蓝色虚线轨迹 */}
-          <path
-            d="M 234 166 C 212 119, 158 83, 92 62 C 54 51, 24 50, 0 50 L 0 47 C 26 47, 62 48, 104 56 C 180 75, 250 113, 286 166 Z"
-            fill={`url(#${driftId})`}
-          />
-          <path
-            d="M 260 164 C 232 117, 168 80, 98 60 C 58 50, 24 49, 0 49"
-            stroke="#0071e3"
-            strokeWidth="2"
-            strokeDasharray="6 5"
-            opacity="0.78"
-          />
-
-          {/* 识别框 1：弯道 */}
-          <rect
-            x="66"
-            y="49"
-            width="84"
-            height="48"
-            rx="6"
-            fill="rgba(29, 143, 78, 0.065)"
-            stroke="rgba(29, 143, 78, 0.34)"
-            strokeWidth="1"
-          />
-          <path
-            d="M 66 59 V 49 H 76 M 140 49 H 150 V 59 M 66 87 V 97 H 76 M 140 97 H 150 V 87"
-            stroke="#1d8f4e"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <rect x="66" y="21" width="52" height="20" rx="10" fill="#ffffff" stroke="rgba(29, 143, 78, 0.44)" strokeWidth="1" />
-          <circle cx="77" cy="31" r="2.6" fill="#1d8f4e" />
-          <text
-            x="84"
-            y="35"
-            fill="#1d8f4e"
-            fontFamily="-apple-system, PingFang SC, Microsoft YaHei, sans-serif"
-            fontSize="11"
-            fontWeight="600"
-          >
-            弯道
-          </text>
-
-          {/* 侧滑漂移入弯的极简 Apple 风卡丁车 */}
-          <g transform="translate(248 113) rotate(-22)">
-            <path d="M -14 15 Q -5 28 12 36" stroke="#0071e3" strokeWidth="2.4" strokeLinecap="round" opacity="0.22" />
-            <path d="M 14 15 Q 23 26 38 32" stroke="#0071e3" strokeWidth="2.4" strokeLinecap="round" opacity="0.18" />
-            <ellipse cx="0" cy="14" rx="22" ry="6" fill="rgba(15,23,42,0.11)" />
-            <rect x="-20" y="2" width="7.5" height="14" rx="2.6" fill="#2c2c2e" />
-            <rect x="12.5" y="2" width="7.5" height="14" rx="2.6" fill="#2c2c2e" />
-            <path
-              d="M -14 10 L -11 -6 Q 0 -13.5 11 -6 L 14 10 Q 0 14 -14 10 Z"
-              fill="#ffffff"
-              stroke="rgba(29,29,31,0.2)"
-              strokeWidth="1.3"
-            />
-            <path d="M -3.6 -9.5 L 3.6 -9.5 L 5 10 L -5 10 Z" fill="#0071e3" />
-            <rect x="-15.5" y="-1" width="31" height="4" rx="2" fill="#1d1d1f" />
-            <circle cx="-7.5" cy="10" r="1.9" fill="#f59e0b" />
-            <circle cx="7.5" cy="10" r="1.9" fill="#f59e0b" />
-            <circle cx="0" cy="-6" r="5.8" fill="#1d1d1f" />
-            <path d="M -3.8 -6.8 Q 0 -9.4 3.8 -6.8" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" opacity="0.88" />
-          </g>
-
-          {/* 识别框 2：自车 */}
-          <rect
-            x="210"
-            y="85"
-            width="76"
-            height="56"
-            rx="6"
-            fill="rgba(0, 113, 227, 0.05)"
-            stroke="rgba(0, 113, 227, 0.34)"
-            strokeWidth="1"
-          />
-          <path
-            d="M 210 95 V 85 H 220 M 276 85 H 286 V 95 M 210 131 V 141 H 220 M 276 141 H 286 V 131"
-            stroke="#0071e3"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <rect x="292" y="89" width="52" height="20" rx="10" fill="#ffffff" stroke="rgba(0, 113, 227, 0.44)" strokeWidth="1" />
-          <circle cx="303" cy="99" r="2.6" fill="#0071e3" />
-          <text
-            x="310"
-            y="103"
-            fill="#0071e3"
-            fontFamily="-apple-system, PingFang SC, Microsoft YaHei, sans-serif"
-            fontSize="11"
-            fontWeight="600"
-          >
-            自车
-          </text>
-        </svg>
-      </div>
-
-      <div className="mockup-yolo-foot">
-        <span className="mockup-yolo-chip">
-          <i />
-          端侧 YOLO 视觉识别 · 持续训练中
-        </span>
-        <span className="mockup-yolo-meta">本地小模型</span>
+        )}
       </div>
     </div>
   );
@@ -636,8 +473,8 @@ export function ProjectCardMockup({ id, underMaintenance = false, variant = 'com
     return <LocalAiGroupMockup variant={variant} />;
   }
 
-  if (id === 'yolo-kart') {
-    return <YoloKartMockup />;
+  if (id === 'kart-rl') {
+    return <KartRlVideoMockup />;
   }
 
   if (id === 'ai-work-logs') {
